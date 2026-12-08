@@ -42,3 +42,9 @@ Barberland Sales kartica i odvojeni detalji naloga poput VIP Sales, s vidljivom 
 Barberland + VIP, Barberland + Bundle, Barberland + force-standard → sve 0; djelomični refund umanjuje ispravan bucket; ordinary/VIP/Bundle regresije ostaju; shipping ne ulazi; warm-cache schema se povisi; stari snapshot ne maskira novo potvrđeni izvor; forecast ne dobiva dvostruki prihod ili staru komisiju; izvještaj prikazuje isti rezultat kao kartica.
 
 Korisnik je izričito odabrao **zasad samo specifikaciju**. Ovim korakom nije promijenjen kod woo-sales-dashboarda, nije otvoren implementacijski PR i nije napravljen deploy. Buduća izmjena ide zasebnim zahtjevom/PR-om uz opisane regresijske provjere.
+
+## POC na produkcijskom Nishmanu dok dashboard još nije izmijenjen
+
+Aktualni dashboard ne prepoznaje predloženi Barberland bucket. Sama `_barberland_origin` oznaka još ne jamči nultu proviziju. Lažne testne naloge držati izvan processing/completed i redovnog obračuna; nultu klasifikaciju zasad dokazati projektiranim scenarijima/izoliranom računicom, ne tvrditi da radi na produkciji. Budući Supplier mora imati POC način koji ne pušta takve naloge kroz redovne automatizme.
+
+Prava Nishman narudžba korištena za GLS referencu ostaje prava Nishman prodaja. Transportni prefiks nije razlog da joj se postavi Barberland izvor ili poništi Janova stvarna provizija.

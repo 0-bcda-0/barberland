@@ -15,10 +15,10 @@ Ažurirano: **8. prosinca 2026.**, Europe/Zagreb.
 - Uvoz proizvoda uključuje slike/opise. Poslije se automatski usklađuje zaliha i tehnički nabavni podaci, bez prepisivanja Barberlandovih opisa, slika i prodajnih cijena.
 - Interni standard dostave je **7 EUR po izlaznom paketu**, promjenjiv u postavkama. Partner ne prepisuje stvarni trošak svakog paketa.
 - Kupac plaća **7 EUR ukupne dostave**; kada je vrijednost robe **iznad 40 EUR**, Barberland pokriva dostavu. Za POC doslovno: na točno 40 EUR naplaćuje se 7; konačni granični slučaj treba potvrditi.
-- Frisko koristi WooCommerce. Hogar koristi **Synesis (Pupilla)** za stvarne zalihe, račune i fiskalizaciju; Echosline webshop zasad nema vezu sa Synesis zalihom.
+- Frisko koristi WooCommerce. **Jedina postojeća veza Synesisa s webshopovima jest slanje zalihe na nishman.hr.** Računi se u Synesisu rade ručno, nema automatskog prihvata web narudžbi ili fiskalizacije. Polje Roba/Usluga → Slanje na web: Nishman Da, Echosline Ne. Postojeće 1:1 ograničenje i spajanje Echoslinea na Synesis nisu tema projekta.
 - Nishman i Echosline uključuju se kao uobičajeni dobavljači u operativi, ali bez vanjske fakture Hogar → Hogar. Nishmanova narudžba iz Barberlanda ima **0 Nishmanove provizije Janu**, dok Jan zadržava svoju polovicu Barberlandova dogovorenog rezultata.
 - Partner radi u standardnom WooCommerce pregledu i detalju narudžbe, uz slike, SKU i postojeća polja, s dodanim Barberland/GLS blokom.
-- POC se radi prije kontakta s Friskom na odvojenim testnim kopijama Echoslinea/Nishmana i Barberlanda; odvojene lokacije mogu se simulirati. Stvarne zalihe, fiskalizacija i GLS produkcijski prikup ne aktiviraju se samim testiranjem.
+- **POC ide na produkcijske Echosline i Nishman stranice**, uz ograničeni POC način i popis dopuštenih artikala/naloga; Barberland je postojeći pre-production webshop. Korisnik dopušta kontrolirane privremene izmjene odabranih Echosline količina (npr. ±5), stvarne GLS naljepnice koje se povuku te provjeru prefiksa na postojećim stvarnim Nishman pošiljkama. To nije uključivanje svih produkcijskih tokova odjednom.
 - Neuspjela dostava vraća paket na dogovorenu adresu pošiljatelja; troškove snosi Barberland. Kod djelomično preuzetih narudžbi već isporučeni dio ostaje evidentiran.
 - Potrebna su dva dodatka: **Barberland Hub** na Barberlandu i **Barberland Supplier** kod WooCommerce partnera.
 
@@ -55,6 +55,7 @@ Rok i podjela pouzeća moraju biti prikazani **prije potvrde kupnje**. Nema kori
 | Podaci, stanja i tehnički rubovi | [Arhitektura](docs/engineering/architecture.md) |
 | Kada se smatra da sustav radi | [Scenariji prihvata](docs/engineering/acceptance.md) |
 | Kako testirati prije Friska | [Plan POC-a](docs/engineering/poc-plan.md) |
+| Što dogovoriti prije POC-a i prije stvarne prodaje | [Priprema za prodaju](docs/business/launch-readiness.md) |
 | Nishmanov dashboard i sprječavanje dvostruke provizije | [Integracija provizija](docs/specifications/nishman-commission.md) |
 | Što još treba potvrditi i kojim redom razvijati | [Otvorena pitanja i razvoj](docs/project/roadmap.md) |
 | Izvori vanjskih činjenica | [Izvori](docs/project/sources.md) |

@@ -1,63 +1,78 @@
-# POC prije kontakta s Friskom
+# POC na postojećim produkcijskim webshopovima
 
-Status: plan, ne implementiran ili proveden test. Cilj je dokazati iskustvo dobavljača, razmjenu naloga/zalihe, naljepnice, praćenje, otkazivanje i nultu Nishman proviziju bez ovisnosti o Friskovu pristupu.
+Status: ažurirani plan prema izričitoj korisnikovoj uputi. Nishman i Echosline koriste se na produkciji; Barberland je postojeći pre-production. **Dodaci još nisu implementirani ili instalirani; pokusi nisu provedeni ovim dokumentiranjem.** Staging nije preduvjet koji korisnik mora ponovno odobriti.
 
 ## Okruženja i uloge
 
-| Strana | Uloga |
+| Strana | Uloga i ograničenje |
 | --- | --- |
-| Barberland testna kopija | Hub, kupac, planer, financije i dva management udjela |
-| Echosline testna kopija | Prvi Supplier, simulacija vanjskog partnera/lokacije |
-| Nishman testna kopija | Drugi Supplier, origin marker i provjera Commission to Pay |
-| GLS mock, zatim službeni testni račun ako postoji pristup | PDF/statusi/greške bez produkcijskog prikupa/naplate |
-| Synesis testni ili ugovoreni izolirani put | Provjera jednog stock/accounting vlasnika, bez stvarne fiskalizacije u prvoj fazi |
+| Barberland, postojeći pre-production | Hub; POC kupnja ograničena na operatere/testne korisnike. Ne oslanjati se na to da domena nije poznata. |
+| Echosline, produkcija | Prvi Supplier; samo odabrani artikli i označeni POC nalozi. Korisnik dopušta male privremene izmjene količine, npr. ±5. |
+| Nishman, produkcija | Drugi Supplier; prvo read-only katalog i stock. Stvarna rezervacija tek nakon provjere Synesisova pusha. |
+| Hogarov stvarni GLS | Dopuštene probne naljepnice s potvrđenim povlačenjem; live_label nije automatski live_shipment. |
+| Postojeće stvarne Nishman pošiljke | Jan može probati transportni prefiks i pregledati doznaku; ne mijenja se njihov stvarni prodajni izvor. |
+| Synesis | Nema novog konektora, importa ili automatskih računa. Postojeći izlazni stock prema Nishmanu ostaje. |
 
-Echosline nema povezanu webshop zalihu pa je pogodan za simulirano stanje, ali poslovni webshop nije automatski bezopasan „dummy”. Ne mijenjati njegov javni katalog/zalihe testovima. Koristiti staging ili zaseban eksplicitni sandbox tenant i skup proizvoda; testni događaji ne smiju doći u poslovne narudžbe, stvarni e-mail, Synesis ili produkcijski GLS.
+Nishman/Echosline stvarno su isto skladište, zasebni operativni dobavljači. Mogu imati POC virtualne lokacije radi scenarija bez izmišljanja druge pravne osobe ili duplog fizičkog fonda.
 
-Echosline/Nishman stvarno dijele Hogarovo skladište. POC smije koristiti virtualne warehouse ID-jeve da izvede direct, consolidation i hybrid, ali to nije druga pravna osoba ili stvarna druga zaliha. Produkcija vraća stvarno mapiranje fizičkih fondova. Odvojeni management ne znači dva seta istih komada.
+## Stvarni Synesis tok i opseg
 
-## P0 — priprema i sigurni rubovi
+Korisnik potvrđuje: jedina veza s webshopovima jest slanje zalihe na nishman.hr. U Roba/Usluga → Slanje na web Nishman artikli imaju Da, Echosline Ne. Svi računi izrađuju se ručno u Synesisu. Nema web-order importa, povratne sinkronizacije ili automatskog izdavanja/fiskalizacije računa. Postojeća veza je 1:1; rješavanje više webshopova u jednom Synesisu izvan je ovog projekta.
 
-Potvrditi verzije WP/Woo/PHP, HPOS, checkout, postojeće stock/račun/dostava dodatke i Synesis tok. Seed 8–12 sintetičkih artikala: simple/variation, jedan jeftin, jedan skuplji, jedan zadnji komad, jedan isti SKU na dvije strane. Nabavne cijene su označeni POC cjenik, ne ponuda Friska.
+Posljedica: ne treba graditi Synesis API/fiskalni adapter da bismo počeli POC. Treba ustanoviti prepisuje li postojeći Nishman stock push privremenu Woo rezervaciju prije ručne obrade računa. Taj uži problem se ne može ignorirati pred stvarnu Barberland prodaju Nishman robe.
 
-Dry-run flag zabranjuje live GLS API, stvarnu fiskalizaciju i naplatu te šalje e-mail samo u testni inbox. Na svim ekranima vidljiva TEST oznaka. Izolirani ključevi i namespace. Pripremiti reset samo testnih podataka i backup/rollback.
+## Režimi dodatka
 
-## P1 — katalog i UI jednog partnera
+Odvojiti site_environment=production od operation_mode=poc_limited. Aktivacija Supplier dodatka ne smije automatski obrađivati sve obične narudžbe ili mijenjati cijeli katalog. Dopušteni Hub, ključevi, product/variation ID-jevi i označeni nalozi određuju scope. Izvan scopea dodatak ne dira checkout, stock, e-mailove, proviziju ni postojeći GLS rad.
 
-Instalirati budući Supplier na Echosline test i Hub na Barberland test. Uvoziti slike/opise kao skice, odobriti odabrane proizvode, promijeniti opis lokalno, poslati novu zalihu i dokazati da se tekst ne prepisuje. Jedna testna narudžba automatski se pojavi u standardnom Woo list/detailu partnera sa slikom, SKU, varijantom, količinom, adresom i jasnom radnom uputom. Ne graditi posebnu paralelnu aplikaciju za osnovnu obradu.
+Carrier mode ima dry_run, live_label i kasnije live_shipment. U live_label dopušten je stvarni dokument, ali ne automatski zahtjev za prikup ili naplatu. Treba provjeriti stvarno ponašanje ugovora/adaptera: ako sam poziv implicitno najavljuje prikup, to mora biti vidljivo prije pokusa. Testni PDF se ne predaje vozaču. Korisnik je već dopustio kreiranje/povlačenje labela; ne tražiti istu generičku dozvolu ponovno.
 
-## P2 — zaliha, rezervacija i iznimke
+## P0 — kratka inventura i oporavak
 
-Simulirani stock adapter čuva ograničene količine. Dva istodobna zahtjeva za zadnji komad: samo jedan uspije. Ponovljeni commit ne skida dva puta; istekao token oslobađa samo svoje komade; partnerov prekid ne šalje robu prije potvrde. To dokazuje protokol, ne budući Synesis/Woo konflikt: produkcijsko povezivanje autoritativnog stocka je zaseban gate.
+Zabilježiti WP/Woo/PHP, HPOS, checkout, stock dodatke, e-mail hookove, dashboard status filtere i način dolaska Synesis zalihe. Prije produkcijske instalacije imati odgovarajuću sigurnosnu kopiju i mogućnost brzog gašenja vlastitih hookova; ne planirati vraćanje cijele baze nakon što se dogodi stvarna prodaja.
 
-## P3 — naljepnice i ispis
+Odabrati nekoliko Echosline artikala s dovoljno robe i provjeriti postoji li brojčana količina u Woo ili samo u Synesisu. Ako Woo quantity nema broj, posebno odrediti testnu količinu/overlay i sačuvati manage_stock/backorders postavke; fizičkih 100 komada nije automatski Woo stock=100. Početno dovoljni su simple i jedna varijacija, jedan jeftin i jedan skuplji proizvod. POC nabavni cjenik je ilustrativan, nije Friskov ugovor.
 
-Najprije mock PDF i transportne greške. Zatim uz testni GLS pristup usporediti službeni Woo dodatak i tanki Hub API adapter. Napraviti šest sintetičkih pošiljaka na početnoj poziciji 1: dva A4 lista, drugi slobodan na 3 i 4. Sedmi ispis na 3. Reprint na drugoj poziciji čuva isti broj, timeout ne stvara duplikat. Stvarni pisač/papir testirati bez skeniranja paketa u produkcijski promet.
+## P1 — prva izvediva vertikala
 
-Razdvojiti izradu naljepnice od naručivanja stvarnog prikupa. Bez testnog GLS pristupa POC ostaje mock: to se u demonstraciji jasno navodi.
+Razviti najmanji Hub/Supplier par: sigurno povezivanje, allowlist kataloga, uvoz 3–5 proizvoda na Barberland kao skice, odobravanje, stock prikaz i jedan jasno označen radni nalog u standardnom Echosline Woo order list/detailu. Slike, naziv, SKU, varijanta i količina ostaju vidljivi. Prodajni opisi/cijene postojećeg partnerova webshopa se ne mijenjaju.
 
-## P4 — dva partnera, hibrid i rokovi
+Prvi pokus bez GLS slanja: Barberland testna kupnja → Echosline nalog → rezervacija odabranog artikla → otkaz → auditirano oslobađanje. Ne graditi sve financijske kartice prije ovog temeljnog prolaza.
 
-Dodati Nishman Supplier u testu. Scenariji: samo Echosline; samo Nishman; oba s profitabilnim izravnim paketima; zajednička tura; jedan izravni dio + kasniji zajednički ostatak. Kupac vidi 7 ukupne dostave ili besplatno kad roba prelazi 40, broj paketa, zasebne COD iznose i datume. Testirati 39,99 / 40,00 / 40,01 te vikend i prikup pon–pet 11–15.
+## P2 — kontrolirane količine na Echoslineu
 
-POC raspored ruta je jasno sintetički, unosi se npr. za dva radna dana tjedno. Ne pretvoriti ga u trajni dogovor sa stvarnim dobavljačem.
+Uvesti testni budget po artiklu (npr. najviše 5 komada), jedinstvenu referencu i audit promjene. Ako je početno 100, test -5 daje 95. Ako se u međuvremenu stvarno proda 1, trenutnih 94 + povrat naših 5 treba dati 99, ne početnih 100. Ako je neki vanjski proces prepisao stanje ili se ne može dokazati pripadnost delte, ne vraćati broj naslijepo nego provesti usklađivanje.
 
-## P5 — otkazivanje i praćenje
+Provjeriti retry, dvostruki commit, otkaz, promjenu količine i isteklu privremenu rezervaciju. Test zadnjeg komada na stvarnom javnom artiklu nije nužan prvi produkcijski pokus: konkurentnost dokazati na privatnom POC fondu ili kasnije ograničenim scenarijem. Nije dopušteno lažno ukinuti redovnu prodaju svih artikala radi testa.
 
-Kupac uklanja jedan od dva artikla bez nove narudžbe, uz novi pregled dostave/COD-a. Otkaz prije i poslije izrade naljepnice; utrka s partnerovom predajom; dio predan, dio još kod partnera. Tracker automatski obradi partial delivered, povrat i zakašnjeli događaj. Nema ručnog otvaranja GLS stranice za svaku pošiljku. Mock dostavljeno ne znači stvarna doznaka.
+## P3 — stvarne GLS naljepnice i reference
 
-## P6 — financije i provizije
+Na odobrenim testnim podacima automatski kreirati naljepnicu, spremiti jedan parcel ID, ispisati PDF od pozicije 1–4 i ponoviti ispis bez drugog paketa. Šest naljepnica od pozicije 1 zauzima dva A4 lista; sedma počinje na 3 na drugom listu. Nakon pokusa potvrditi povlačenje pošiljaka/naljepnica u GLS-u i sačuvati audit. Brisanje lokalnog PDF-a nije dokaz GLS otkaza niti jamstvo da ne postoji trošak poziva prema ugovoru.
 
-Centralna naplata 100 / transfer ili nabava 70 / standard 7 → ilustrativno 23 za Barberland; Ivan 11,50 i Jan 11,50 prije ostalih troškova. Prikazati procjenu i potvrđeno raspoloživo odvojeno. Nishmanova ista izvorna prodaja u Barberland Sales ima 0 komisije, čak i uz VIP/bundle/manual override.
+Odvojeni Janov pokus: na nekoliko stvarnih Nishman pošiljaka izraditi ili ispravno zamijeniti jednu važeću naljepnicu s odabranom Client/COD referencom; ostaju stvarni kupac, iznos i prodajni izvor Nishman. Jan pri doznaci provjerava može li se ta referenca upariti s narudžbom. Referentni prefiks za probu nije `_barberland_origin` i ne smije poništiti redovnu Nishman proviziju. Bez izlaganja kupčevih podataka u javnom repozitoriju.
 
-Povrat nakon zaključene isplate daje novu korekciju. Interni Nishman/Echosline saldo postoji, ali nema računa Hogar → Hogar i druge vanjske maloprodaje. Synesis import se prvo simulira i provjerava bez fiskalizacije; tek zaseban test smije dokazati produkcijsku kompatibilnost.
+## P4 — Nishman početno read-only
 
-## P7 — demonstracija za Frisko
+Uvoziti odabrani katalog i stock bez izmjene Synesisa ili Slanje na web postavki. Promatrati barem jedan stvarni update i evidentirati vrijeme/sadržaj promjene na odabranom artiklu. Ako se želi testirati stvarni minus/release, prvo dokazati kako ga vanjski push može prepisati. Ne pretpostaviti ERP potvrdu koju trenutačni tok nema.
 
-Pripremiti prikaz toka: nova narudžba → standardni Woo ekran sa slikama → gotov PDF → gumb/oznaka spremno → automatski statusi → mjesečni obračun. Pokazati koliko je radnji potrebno i koje ostaju čovjeku (fizičko pakiranje/predaja). Ne prikazivati simulirani GLS/Synesis kao već provjerenu produkciju.
+Privremena rezervacija može biti dodatna evidencija uz izvorni stock; konačno razduženje treba uskladiti s postojećim ručnim postupkom. POC ne proširuje projekt na novu Synesis integraciju, ali ne smije tvrditi da samo Woo GET/PUT rješava overwrite.
 
-Izlazni kriteriji: bez duplih narudžbi/naplata/računa; pravilne zalihe; točni COD zbrojevi; jasan hibridni rok; siguran reprint; djelomični otkaz/povrat; nulta Nishman komisija; 50/50 prikaz; uparivanje doznake; oporavak od timeouta; provjerene ovlasti i odsutnost live učinka. Tek nakon toga kontakt/pilot kod Friska prema poslovnom dogovoru.
+## P5 — dva dobavljača, hibrid i kupčeve izmjene
 
-## Što nije dokazano prije stvarnog pilota
+Scenariji: samo jedan izvor; dvije izravne pošiljke; objedinjavanje; hibrid izravno sada + zajednički ostatak kasnije. Lokacije i neke logističke događaje možemo simulirati, dok su dodaci na stvarnim stranicama. Kupčeva dostava 7 ukupno ili 0 iznad 40 robe, COD očuvan po paketima i neovisni rokovi. Testirati 39,99 / 40,00 / 40,01 te radne dane/GLS prozor 11–15.
 
-Friskov stvarni cjenik, njegova točna stock konfiguracija, njegovi rokovi i operativni prihvat; Hogarova kombinacija GLS prikupa/naplate/povrata; reference na stvarnoj doznaci; Synesis automatika i dokumenti u stvarnom Hogaru. Sve ostaje označeno kao vanjska potvrda, ne razlog da se blokira razvoj mock POC-a.
+Otkaz i uklanjanje artikla prije predaje; replan/COD nakon naljepnice; utrka s predajom; dio predan, dio još kod partnera. Automatski tracker na stvarnim dostupnim pošiljkama i zasebno simulacija djelomične dostave/povrata. Ne mijenjati stanje stvarne uredne narudžbe radi simulacije.
+
+## P6 — financije bez kontaminacije postojećeg dashboarda
+
+Postojeći woo-sales-dashboard zasad se ne mijenja, prema izričitoj korisnikovoj odluci. On još ne podržava novi Barberland 0 bucket. Zato lažne POC naloge na Nishmanu držati izvan processing/completed i redovnog obračuna, uz poseban testni status/kontekst. Sam origin meta ili prefiks ne jamči nultu proviziju.
+
+Ispravnost budućeg 0 pravila dokazati specifikacijom/izoliranom računicom; produkcijski prihvat te funkcije čeka kasniju odobrenu izmjenu dashboarda. Pred stvarne Barberland prodaje kroz Nishman to mora biti riješeno, bez zahtjeva da sada mijenjamo taj repozitorij.
+
+Za Barberland prikazati procjenu 100 - 70 - 7 = 23 prije ostalih troškova, Ivan/Jan po 11,50, odvojeno od stvarno odobrene isplate. Nema testne fakture ili bankovne isplate. Pripremiti listu za postojeći ručni račun u Synesisu, ne razvijati automatsku fiskalizaciju.
+
+## P7 — demonstracija i sljedeći gate
+
+Demonstracija: Barberland kupnja → standardni partnerov Woo nalog → PDF → spremno → praćenje → korektan otkaz/obračun. Jasno razlikovati što je stvarno dokazano, što simulirano i što je samo nacrt. Završiti pokus usklađenjem testnih količina i provjerom otvorenih rezervacija/naljepnica.
+
+Prije Friska potrebno je imati ponovljiv prolaz, zaštićenu redovnu prodaju i operativni pregled. Prije stvarne javne Barberland prodaje trebaju ugovori/uvjeti, potvrđeni GLS tok i reference, poslovni cjenik, razriješena nulta Nishman komisija i postupak očuvanja rezervacije uz postojeći stock push. POC ne mora čekati potpis Friskova ugovora da bi razvoj počeo.

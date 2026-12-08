@@ -43,7 +43,7 @@ Koristiti postojeći Woo order list/detail uz filter/oznaku „Barberland”. Za
 
 Primarni gumbi: spremno, preuzmi postojeći PDF, odabir A4 početne pozicije 1–4/skupni ispis, prijavi problem, potvrdi predaju ili fizički povrat. Bez prepisivanja GLS forme, ručnog troška pošiljke ili izračuna isplate. Skupni pregled za ture/obračun može biti dodatna stranica; to ne zamjenjuje standardnu obradu narudžbe. Detalji [ispisa](../operations/gls-labels-tracking.md).
 
-Hogarovi kanali Nishman/Echosline imaju isti standardni radni postupak, ali posebne oznake izvora/pravnog odnosa. Nishman nalog iz Barberlanda dobiva `_barberland_origin = barberland` prije prvog relevantnog statusa; time buduća dashboard integracija proviziju usmjerava na 0. Synesis export mora prepoznati dobavljački interni nalog i izbjeći drugu maloprodajnu fakturu. U POC-u je stock simuliran; nema stvarne fiskalizacije.
+Hogarovi kanali Nishman/Echosline imaju isti standardni radni postupak, ali posebne oznake izvora/pravnog odnosa. Nishman nalog iz Barberlanda dobiva `_barberland_origin = barberland` prije prvog relevantnog statusa; time buduća dashboard integracija proviziju usmjerava na 0. Postojeći Synesis samo šalje Nishmanovu zalihu; računi su ručni. POC smije ograničeno mijenjati odabranu Echosline Woo količinu i prikazati jasno označene naloge, uz očuvanje redovne prodaje i njezine statistike.
 
 Mjesečni obračun je potpisana/ovjerena projekcija s Huba za njegov supplier_id: razdoblje, prihvaćene stavke, odobrenja, saldo i status isplate. Partner može prijaviti neslaganje; ne smije uređivati Hubove zaključene financijske stavke.
 

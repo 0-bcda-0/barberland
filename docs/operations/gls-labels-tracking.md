@@ -61,3 +61,9 @@ Ako GLS dopušta prikaz brenda, koristiti odobreni naziv uz Hogar kao pravnog pr
 ## Što još treba dokazati POC-om
 
 Jedno automatsko kreiranje; siguran reprint na 1–4; skupni PDF 6 naljepnica; sedma na 3; drugi prikup; centralna naplata; otkaz prije prikupa; tracker bez klikanja; referenca u COD izvještaju; stvarna povratna adresa. Javna dokumentacija ne potvrđuje cijeli taj poslovni niz za postojeći račun.
+
+## Odobreni stvarni GLS pokusi
+
+Korisnik dopušta stvarnu izradu pa povlačenje probnih naljepnica, te osobno testiranje prefiksa na nekoliko postojećih stvarnih Nishman pošiljaka. POC stoga ne zahtijeva isključivo testni GLS račun. Mode live_label odvojen je od automatske najave prikupa i stvarnog slanja; očuvati audit i potvrdu povlačenja, ne samo ukloniti PDF lokalno. Jedna stvarna pošiljka smije imati samo jednu važeću naljepnicu.
+
+Za probu reference na pravoj Nishman narudžbi mijenja se samo ugovorena GLS referenca/prefiks, ne prodajni izvor narudžbe, COD, adresa ili Janova redovna Nishman provizija. BL/BLTEST na transportnoj referenci nije kanonski `_barberland_origin`. Jan promatra stvarnu doznaku i javi što se u njoj vidi; ne kreirati drugu aktivnu naljepnicu za isti paket.

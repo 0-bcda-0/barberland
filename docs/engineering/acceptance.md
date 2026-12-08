@@ -107,14 +107,27 @@ Jedan dobavljač, jedna izravna COD pošiljka pod Hogarovim ugovorom, točan pri
 | A70 | Uklanjanje artikla prije predaje | Novi pregled ukupnog iznosa, dostave/COD-a i roka; samo jedna konačna izmjena |
 | A71 | Utrka otkaza i partnerove predaje | Sigurno zaključavanje/ishod; ne lažno potvrđen otkaz predanog paketa |
 | A72 | Otkaz nakon printa | Povučena ili sigurno evidentirana stara naljepnica, nema dva aktivna COD plana |
-| A73 | Echosline POC bez ERP veze | Izolirana simulirana količina, bez promjene stvarnih zaliha ili fakture |
-| A74 | Testni događaj želi live GLS/Synesis | Zaustavljen sandbox granicom, bez stvarne naplate/prikupa/fiskalizacije |
+| A73 | Echosline produkcijski POC bez ERP veze | Samo odobreni artikli/male delte; obična prodaja ostaje aktivna; bez testne fakture |
+| A74 | POC događaj izvan allowlista ili live_label želi fizički prikup | Odbijen prekoračeni scope; dopuštena label proba nije neograničeni live_shipment |
 | A75 | Nishman nalog iz Barberlanda s VIP/Bundle/override | Nulta Nishman komisija; zaseban Barberland Sales prikaz |
 | A76 | Kasno/ponovljeno origin označavanje | Nema pogrešnog povijesnog false snapshota ili stare cache komisije |
 | A77 | Ivan/Jan osnovica 23 | Informativno 11,50 / 11,50; procjena nije automatski odobrena isplata |
 | A78 | Centni ostatak ili kasni refund | Determinističko poravnanje i korekcija, bez trajnog favoriziranja jedne osobe |
 | A79 | Isti Hogar, dva dobavljačka profitna centra | Odvojena operativna salda, bez računa sebi i dvostruke maloprodaje |
-| A80 | Synesis snapshot nakon Woo rezervacije | Ne vraća prodanu količinu niti dvaput oduzima; korelacija potvrđenog ERP dokumenta |
+| A80 | Synesis stock push nakon Woo rezervacije | Otkriven mogući overwrite; nema izmišljene ERP potvrde, prije stvarne prodaje potvrđen postupak očuvanja zaduženja |
 | A81 | Izbornik GLS klijenta drukčiji od imena adrese | Blokirana pretpostavka ugovornog vlasnika; naziv adrese ne odlučuje primatelja naplate |
 
 Ovi scenariji nisu provedeni nad implementacijom. POC plan definira gdje ih treba dokazati.
+
+## Produkcijski POC i ručni računi — novija pojašnjenja
+
+| ID | Scenarij | Očekivanje |
+| --- | --- | --- |
+| A82 | Aktivacija Supplier dodatka na live webshopu | Izvan dopuštenih artikala/naloga nema promjene redovnog checkouta, zalihe, e-maila ili provizije |
+| A83 | Echosline 100, test -5, stvarna prodaja -1, poništenje testa | Ako je delta pouzdana, konačno 99, ne slijepi povrat na 100 |
+| A84 | Vanjski overwrite između testnog minusa i poništenja | Nema slijepog +5; traži se usklađivanje stvarnog stanja |
+| A85 | POC nalog na Nishmanu dok dashboard nije izmijenjen | Ne ulazi u processing/completed redovni obračun; origin meta sam ne rješava proviziju |
+| A86 | Prava Nishman prodaja s GLS probnim prefiksom | Stvarna prodaja/komisija ostaju Nishman; mijenja se samo transportna referenca |
+| A87 | Povlačenje stvarne probne GLS naljepnice | Potvrđeno u GLS-u i sačuvan audit; brisanje PDF-a nije dovoljno |
+| A88 | Novi POC nalog | Nema automatskog Synesis importa ili računa; priprema za postojeći ručni postupak |
+| A89 | Javno dostupan Barberland pre-production | POC kupnja ograničena na operatere, bez oslanjanja na nepoznatu domenu |

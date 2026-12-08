@@ -49,7 +49,7 @@ Zajednički GLS račun ne znači zajednički prikaz svih podataka svim vodstvima
 
 Mjesečni obračun prikazuje obveze i uplate; nije sam po sebi račun ili eRačun. Rok plaćanja i trenutak izdavanja računa nisu ista stvar. Prema službenom objašnjenju Porezne, od 2026. primjenjuju se fazne B2B obveze eRačuna, ovisno o PDV statusu, a proširenje za obveznike izvan PDV-a slijedi od 2027. [S02]
 
-Hogar koristi Synesis od Pupille za račune, fiskalizaciju i poslovne zalihe. Ne implementirati paralelnu vlastitu fiskalizaciju. Synesis adapter i oznake izvorne prodaje moraju spriječiti drugi račun kupcu kada nalog stigne na Nishman/Echosline. Interni upravljački transfer nije novi prodajni račun. Pred produkciju potvrditi tok izvoza/uvoza i dokumente sa Zoranom/knjigovodstvom.
+Hogar koristi Synesis, ali **svi računi izrađuju se ručno**. Jedina sadašnja veza prema webu jest slanje Nishmanove zalihe, bez automatskog importa narudžbi ili izdavanja računa. U POC-u ne razvijati Synesis adapter ni novu fiskalizaciju. Plugin priprema jasan popis za ručnu obradu s jednom izvornom prodajom; interni Nishman/Echosline nalog nije drugi račun kupcu. Buduća automatizacija računa zahtijeva zaseban opseg.
 
 ## Što potvrditi
 

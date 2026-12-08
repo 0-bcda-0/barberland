@@ -63,7 +63,7 @@ Logistički statusi dohvaćaju se automatskim centralnim pozadinskim poslom, po�
 
 Mjesečni obračun iz [financijskog modela](../business/settlements.md) prikazuje obvezu i predloženu isplatu, ne automatski nalog banci. Isti Hogarovi brendovi prikazuju interne rezultate, ne vanjska plaćanja. Pristup managementu Barberlanda ograničen je na njegov kanal.
 
-Dodati management-share modul za Ivana/Jana 50/50: procijenjeno, odobreno raspoloživo i isplaćeno odvojeno; osnovica se prikazuje. Nishman provizija za ovu prodaju je 0, odvojeno od Janova udjela Barberlanda. Adapter za Synesis ne dopušta drugi račun kupcu preko dobavljačkog naloga.
+Dodati management-share modul za Ivana/Jana 50/50: procijenjeno, odobreno raspoloživo i isplaćeno odvojeno; osnovica se prikazuje. Nishman provizija za ovu prodaju je 0, odvojeno od Janova udjela Barberlanda. Sada nema automatskog Synesis importa računa; pripremiti pregled za postojeći ručni postupak i ne duplicirati prodaju preko dobavljačkog naloga.
 
 ## Kupčeve izmjene
 

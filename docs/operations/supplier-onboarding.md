@@ -56,4 +56,4 @@ Ne tražiti od partnera da obračunava maržu, čita cijelu kupčevu košaricu i
 
 Frisko koristi WooCommerce prema korisnikovoj potvrdi. Prije kontakta s njim POC uključuje Echosline i Nishman kao uobičajene operativne dobavljače s odvojenim ekranima/izvještajima. Vodstva: Echosline Zoran, Nishman Jan, Barberland Ivan/Jan. Ista pravna osoba ne znači isti upravljački saldo. [POC plan](../engineering/poc-plan.md).
 
-Partner dobiva automatski PDF i skupni A4 ispis od pozicije 1–4, bez popunjavanja GLS forme. Ponovni ispis nije nova pošiljka. Pri uključenju treba provjeriti Synesis/ostale integracije da interni radni nalog ne stvori drugi račun kupcu.
+Partner dobiva automatski PDF i skupni A4 ispis od pozicije 1–4, bez popunjavanja GLS forme. Ponovni ispis nije nova pošiljka. Kod Hogara sada nema automatskog web-order/Synesis računa, nego samo izlazni Nishman stock i ručni računi. Pri onboardingu drugih partnera njihove stvarne integracije treba zasebno pregledati; ne preslikavati Hogarov tok na sve.

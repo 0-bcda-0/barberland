@@ -16,7 +16,7 @@ Dokumentacija i istraživanje su napravljeni; Hub/Supplier nisu implementirani, 
 - GLS prikup prema korisniku pon–pet 11–15; priprema i cutoff po partneru.
 - Hibrid: izravni dio prvi, objedinjeni ostatak kasnije.
 - Samostalni cijeli/djelomični otkaz kad se roba može sigurno zaustaviti, automatski tracking i odvojena evidencija doznake.
-- POC prije Friska, Echosline/Nishman kao izolirani testni dobavljači.
+- POC prije Friska na produkcijskom Echoslineu/Nishmanu u ograničenom POC načinu; Barberland postojeći pre-production. Male Echosline količinske promjene i GLS label probe odobrene su korisnikovom uputom.
 
 ## Otvoreno za produkciju
 
@@ -29,16 +29,16 @@ Dokumentacija i istraživanje su napravljeni; Hub/Supplier nisu implementirani, 
 | O07 | Točno 40 EUR i eventualna područja/iznimke | Vodstvo | POC pretpostavka: >40 besplatno, na 40 naplatiti 7 |
 | O08 | Ruta/cutoff/priprema i stvarna obrada | Svaki partner | GLS prozor nije raspored svih partnera |
 | O10 | Nabavna obveza, dospijeće, obračunski dan, odobrenja povrata | Ugovorne strane | Mjesečni izvještaj ne zamjenjuje račun |
-| O11 | Točan Synesis stock/rezervacijski i dokumentni tok | Zoran/knjigovodstvo/razvoj | Woo-only POC ne dokazuje ERP atomiku |
+| O11 | Kako postojeći Synesis → Nishman push utječe na Woo rezervacije | Zoran/razvoj | Nema novog ERP konektora; Nishman prvo read-only, prije stvarne prodaje očuvati nedovršena zaduženja |
 | O12 | COD reference u izvještaju i bankovnoj doznaci | Zoran/GLS | Provjeriti stvarni izvoz, ne mijenjati naziv adrese kao zamjenu |
-| O13 | Synesis izvoz samo jedne maloprodaje, profitni centri | Knjigovodstvo/razvoj | Nalog dobavljaču ne fiskalizirati kao drugu kupnju |
-| O14 | WP/Woo/PHP, HPOS, checkout i staging pristupi | Razvoj | Potrebno prije implementacije/deploya POC-a |
+| O13 | Referenca i popis za postojeći ručni račun | Zoran/knjigovodstvo | Nema automatskog web-order importa ili fiskalizacije; ne graditi taj adapter u POC-u |
+| O14 | WP/Woo/PHP, HPOS, checkout i produkcijski pristupi/POC scope | Razvoj | Potrebno prije implementacije/deploya POC-a |
 | O15 | Pakiranje/povrat i pripadajuće naknade | Komercijala | Nije dogovoreno i ne izmišljati |
 | O16 | Puna osnovica 50/50: troškovi, porezi, rezerve, način isplate | Ivan/Jan/Zoran | Omjer potvrđen; procjena nije neto primitak osobe |
 
 ## POC prije komercijalnog kontakta
 
-Detaljan [plan P0–P7](../engineering/poc-plan.md): izolacija i inventura integracija; Echosline Supplier + Hub; rezervacije; GLS mock/test i A4; drugi partner/hibrid; otkaz/praćenje; financije i Nishman izvor; demonstracija. Ne čeka se prvi vanjski cjenik ili Friskov pristup da bi se napravio mock POC.
+Detaljan [plan P0–P7](../engineering/poc-plan.md): izolacija i inventura integracija; Echosline Supplier + Hub; rezervacije; GLS mock/test i A4; drugi partner/hibrid; otkaz/praćenje; financije i Nishman izvor; demonstracija. Ne čeka se prvi vanjski cjenik ili Friskov pristup. Produkcijske stranice ne znače neograničen live način; dopušteni artikli/nalozi i stock delte su odvojeni od obične prodaje.
 
 ## Redoslijed izrade
 
@@ -62,3 +62,9 @@ Broj paketa/lokacija, doprinos po standardu, povrati i nepreuzimanja, stvarni ag
 ## Kasnije
 
 Kartice, promocije, bankovno automatsko izvršavanje isplata, drugi dostavljači/ERP-i, naplata partneru preko njegova ugovora, optimizacija ruta i eventualno novo društvo. Trenutačni zahtjev za planom ne uključuje automatski izradu/deploy tih funkcija.
+
+## Precizirani postojeći tok i prvi zadatak
+
+Synesis samo šalje Nishman stock, Slanje na web Nishman Da / Echosline Ne; računi su ručni. Postojeću 1:1 vezu i rješavanje više webshopova ne mijenjamo. Prvi implementacijski zadatak je najmanji Hub/Supplier prolaz Echosline 3–5 proizvoda → Barberland skice → označen Woo nalog → kontrolirana rezerva → otkaz i usklađen povrat. Tek nakon toga dodavati GLS i drugi izvor.
+
+[Priprema za stvarnu prodaju](../business/launch-readiness.md) razdvaja interne pokuse od ugovora/uvjeta za kupce. Izrada/instalacija koda nije provedena samim ažuriranjem dokumentacije.

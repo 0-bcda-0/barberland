@@ -4,7 +4,7 @@ Status: dizajn za buduću implementaciju. Nisu odabrane produkcijske verzije, mi
 
 ## Granice sustava
 
-Hub na Barberlandu koordinira prodajni kanal i financije; Supplier lokalno štiti izvorni stock_pool i prikazuje radni nalog. GLS adapter centralno komunicira preko Hogarova ugovora. Računovodstveni adapter povezuje račune/eRačune i isplate, bez izmišljanja fiskalizacijskog sustava u logističkom modulu.
+Hub na Barberlandu koordinira prodajni kanal i financije; Supplier lokalno štiti izvorni stock_pool i prikazuje radni nalog. GLS adapter centralno komunicira preko Hogarova ugovora. Trenutačni računi su ručni; Hub priprema reference/pregled za ručni postupak. Računovodstveni adapter ostaje moguća kasnija granica, ne zahtjev prvog POC-a.
 
 Zahtjev je pouzdan modularan WordPress dodatak, ne nužno zaseban mikroservis. Trajni red poslova i periodični worker/cron nužni su i na slabije posjećenim trgovinama; ne oslanjati se samo na posjete webu za izvršenje poslova.
 
@@ -98,6 +98,6 @@ Buduća nova pravna osoba ne mijenja povijesnog prodavatelja starih narudžbi. P
 
 Hibrid ima neovisne rasporede otpreme nakon potvrđene dostupnosti svih dijelova. Standardni partnerov Woo order UI je primaran. Središnji tracker automatski usklađuje aktivne pakete; Nishmanov analitički dashboard zadržava svoju malu arhitekturu bez tracking polling-a.
 
-Synesis je fizički stock/accounting autoritet Hogara; privremene rezervacije i committed-neizvezene stavke moraju se koordinirati s potvrdom ERP dokumenta. Dobavljački interne/same-entity operacije ne stvaraju drugi račun kupcu. Echosline POC koristi izolirano simulirano stanje.
+Jedina postojeća Synesis veza je izlazni stock prema Nishmanu; svi računi ručni. Nema automatske potvrde uvoza naloga. Produkcijski POC odvojen je operation_mode zastavicom i allowlistom od običnih narudžbi. Echosline smije imati odobrene male testne delte; Nishman prvo read-only zbog vanjskog stock pusha. Dobavljačke same-entity operacije nisu drugi račun kupcu.
 
 Kupčeva izmjena ima zasebno requested/locked/transport_pending/applied/rejected/exception stanje. Ne zamjenjuje obični customer status. PrintJob ne kreira pošiljku. ManagementAllocation ne izvršava bankovnu uplatu i ne povećava Nishmanovu proviziju za Barberland nalog.

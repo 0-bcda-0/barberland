@@ -36,9 +36,9 @@ Spremiti snapshot cijene i pravila na kupčevoj i partnerovoj narudžbi. Promjen
 
 Za svaki fizički fond jedan autoritativni izvor. WooCommerce partnera može biti taj izvor samo ako stvarno prati fizičko stanje. Ako ga hrani ERP, integrirati taj odnos bez dvije konkurentne rezervacije.
 
-Korisnik potvrđuje da Synesis (Pupilla) čuva stvarnu zalihu Nishmana/Echoslinea i vodi Hogarove račune/fiskalizaciju. Echosline webshop zasad nema tu stock vezu, pa njegov obični in-stock status ne dokazuje raspoloživu količinu. POC koristi izolirano zadanu simuliranu količinu; produkcijski adapter mora čuvati Synesis kao fizički autoritet uz koordinirane privremene Woo/Hub rezervacije. Dohvat ERP snapshot-a ne smije vratiti već prodanu, a još neproknjiženu količinu.
+Korisnik je precizirao postojeći tok: Synesis šalje samo zalihu na nishman.hr. Polje Roba/Usluga → Slanje na web za Nishman je Da, za Echosline Ne. Svi računi rade se ručno, nema povratnog importa web narudžbi ili automatske fiskalizacije. Postojeća 1:1 konfiguracija ostaje; dodavanje Echoslinea u Synesis web vezu izvan je opsega. Echosline POC koristi odabrane stvarne Woo artikle s kontroliranim privremenim promjenama, dopuštenima od korisnika.
 
-Prije produkcije odrediti kako se rezervacije i committed-neizvezene stavke usklađuju sa Synesis potvrdom/dokumentom (referenca i watermark), da se isti prodani komad ne oduzme dvaput ili poništi novim ERP snapshotom. Javno opisana Synesis Woo veza ne dokazuje tu konkretnu atomsku rezervaciju. [S10]
+Nishman prvo uključiti read-only i ustanoviti kada/kako Synesisov push prepisuje Woo količinu. Ako Woo privremeno smanji 100 na 95, novi izvoz 100 može poništiti tu rezervaciju dok račun nije ručno napravljen. Postojeći proces ne daje automatski ERP acknowledgement ni watermark. Prije puštanja stvarnih Barberland narudžbi za taj stock potvrditi operativno ili tehničko očuvanje nedovršenih zaduženja. Ne izmišljati da opći Synesis konektor već rješava naš višekanalni problem. [S10]
 
 Barberland čuva prikaz raspoložive količine, ali ne upravlja drugom neovisnom zalihom istih komada. Izvorna prodaja na Nishmanu/Frisku, Barberlandova narudžba, ručna promjena i fizički povrat moraju završiti u istoj evidenciji.
 
@@ -65,3 +65,7 @@ Kod prekida veze ne koristiti beskonačno staru zalihu. Prag svježine i sigurno
 ## Ukinuti proizvod
 
 Brisanje/isključenje izvornog proizvoda zaustavlja nove narudžbe na Barberlandu. Ne brisati povijesne stavke, slike korištene u narudžbi ni financijske dokumente. Promjena tipa/varijacije ide na pregled mapiranja. Ponovno povezivanje ne smije pogrešno spojiti artikl s recikliranim SKU-om.
+
+## Kontrolirani POC na stvarnoj Echosline količini
+
+Odabrati nekoliko dovoljno dostupnih artikala. Zabilježiti product/variation, početno stanje, verziju/vrijeme, POC nalog i testnu deltu. Pokušaj 100 → 95 → povrat 5 dopušten je korisnikovom uputom. Ako se u međuvremenu stvarno proda 1 pa je stanje 94, poništenje naše -5 treba dati 99, ne slijepo vratiti početnih 100. Ako je vanjski proces prepisao količinu ili se ne može pouzdano odvojiti promjena, obustaviti automatski rollback i uskladiti stanje; ne dodavati 5 naslijepo. Ne mijenjati cijeli katalog ili paliti/ugasiti Slanje na web za stvarne artikle radi testa.

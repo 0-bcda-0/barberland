@@ -22,7 +22,10 @@
 - Partnerov UI je standardni WooCommerce order list/detail s proširenjima, ne obavezni drugi custom ekran.
 - Kupčeva ukupna dostava je 7 EUR, besplatna kada roba prelazi 40 EUR. Ne vraćati staru cijenu 5 EUR; na točno 40 POC pretpostavku jasno označiti.
 - Hibrid isporuke odobren je: izravni dio ne čeka turu za ostatak, nakon zajedničke potvrde dostupnosti; otkaz/povrat rješavati po stavci/paketu.
-- Hogarov produkcijski stock/accounting autoritet je Synesis, ne neograničeni Woo-only fond Echoslinea. POC koristi izolirano simulirano stanje.
+- Synesis trenutno samo šalje Nishmanovu zalihu; Slanje na web Nishman Da / Echosline Ne. Svi računi su ručni. Nema web-order importa ili automatske fiskalizacije; ne izmišljati ERP adapter kao preduvjet POC-a. Postojeća 1:1 konfiguracija i njezina promjena izvan su opsega.
+- POC je na produkcijskom Echoslineu/Nishmanu, Barberland pre-production. Poštovati korisnikovo dopuštenje za ograničene Echosline izmjene količina i GLS label probe. Aktivacija dodatka ne smije zahvatiti obične narudžbe; zasebni operation_mode i allowlist.
+- Privremeni stock rollback mora očuvati konkurentnu stvarnu prodaju; ne vraćati slijepo staru apsolutnu količinu. Nishman prvo read-only zbog Synesisova izvoza.
+- Testni nalozi ne smiju povećati stvarnu proviziju: postojeći woo-sales-dashboard još ne podržava Barberland 0 bucket. Testovi izvan njegovih processing/completed statusa; stvarna Nishman prodaja za GLS prefiks zadržava Nishman prodajni izvor.
 - Cilj je minimalan rad partnera. Automatiziraj potvrdu uz provjeru zalihe; ručna potvrda svake narudžbe nije zadano pravilo.
 - Početno samo pouzeće, bez kupona/sniženja. Novčani model mora podržati kasnije druge načine plaćanja bez poistovjećivanja pošiljatelja s primateljem novca.
 - Standard 7 EUR nije stvarni GLS račun. Ne zahtijevaj od partnera trošak po paketu; stvarni ukupni GLS trošak prati Hogar zasebno.

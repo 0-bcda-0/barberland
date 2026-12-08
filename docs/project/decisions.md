@@ -66,7 +66,7 @@ Korisnik je predložio da se za neisplativu već primljenu narudžbu kaže da ar
 | D25 | Hogar koristi Synesis (Pupilla) | Stvarni autoritet zaliha i fiskalizacije; ne duplicirati račune |
 | D26 | Partner treba standardni Woo ekran narudžbe | Standardni list/detail, slike, naziv, SKU, varijacije i Barberland blok |
 | D27 | Automatska izrada GLS naljepnice, partner preuzima PDF | Odvojiti jednu pošiljku od ponovnih ispisa; A4 početna pozicija 1–4 |
-| D28 | POC prije kontakta s Friskom, Echosline kao testni dobavljač | Simulirati zasebnu lokaciju na testnim kopijama; bez utjecaja na poslovne zalihe |
+| D28 | POC prije kontakta s Friskom, Echosline kao testni dobavljač | Prvotni staging prijedlog zamijenjen korisnikovom odlukom o produkcijskim stranicama; vidi D40–D44 |
 | D29 | Echosline webshop nema Synesis zalihu; Nishman/Echosline fizički isto skladište | POC ne dokazuje stvarni ERP stock; virtualne lokacije samo testna konfiguracija |
 | D30 | Ivan i Jan dijele rezultat Barberlanda 50/50 | Dva pokazatelja udjela, stanje procijenjeno/potvrđeno/isplaćeno, osnovica još detaljno definirati |
 | D31 | Nishman vodi Jan; Echosline i Hogar Zoran | Zasebni operativni dobavljači/profitni centri, isti pravni Hogar |
@@ -80,3 +80,16 @@ Korisnik je predložio da se za neisplativu već primljenu narudžbu kaže da ar
 | D39 | Praćenje ne smije zahtijevati ručni GLS pregled | Centralni periodični dohvat statusa i parcel-level agregacija |
 
 Zahtjev „možda ažurirati woo-sales-dashboard” razrađen je u zasebnoj integracijskoj specifikaciji. Korisnik je na izričit upit odabrao **zasad samo specifikaciju**, bez izmjene koda tog repozitorija. Stvarno izdavanje/deploy nije autoriziran ovim dokumentiranjem.
+
+## Pojasnjenje produkcijskog POC-a — novija odluka
+
+| ID | Potvrda korisnika | Posljedica |
+| --- | --- | --- |
+| D40 | Nishman i Echosline su produkcija; Barberland postojeći pre-production | Ne zahtijevati staging kao preduvjet; ograničeni POC način na stvarnim stranicama |
+| D41 | Dopuštene privremene ±5 promjene izdašno dostupnog Echosline artikla | Allowlist, audit i usklađen povrat samo testne promjene, bez brisanja stvarne prodaje |
+| D42 | Dopušteno kreirati pa povući stvarne GLS naljepnice | Live-label pokus odvojiti od stvarnog prikupa/naplate; povlačenje mora biti potvrđeno |
+| D43 | Jan može na par postojećih pravih Nishman pošiljaka probati prefiks | Zadržati pravi COD, prodajni izvor i jednu aktivnu naljepnicu; test reference nije Barberland prodaja |
+| D44 | Synesis samo šalje stock na nishman.hr, svi računi ručni | Nema web-order importa, povratne veze ni automatske fiskalizacije; ranije pretpostavke uklonjene |
+| D45 | Roba/Usluga → Slanje na web: Nishman Da, Echosline Ne; postojeća veza 1:1 | Ne širiti projekt na rješavanje više webshopova u Synesisu |
+
+Novi model POC-a zamjenjuje stariji prijedlog odvojenih testnih kopija. Produkcijska instalacija i stvarni pokusi još nisu provedeni ovim zapisivanjem. Korisnikova dopuštenja ne traže se ponovno; konkretne pristupe i termin treba imati za izvođenje.

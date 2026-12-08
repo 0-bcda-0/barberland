@@ -18,6 +18,8 @@ Provjereno 2026-12-08. Izvori potvrđuju opće mogućnosti/pravila, ne Hogarov p
 | S10 | [Pupilla: povezivanje Synesisa i WooCommercea](https://www.pupilla.hr/povezivanje-na-woocommerce-web-shop/) | Proizvođač opisuje prijenos artikala/zalihe i narudžbi/računa | Opći opis ne potvrđuje konkretno Hogarovo povezivanje, atomsku rezervaciju ili višekanalno razduženje |
 | S11 | [WooCommerce: My Account](https://woocommerce.com/document/the-my-account-page/) | Osnovna kupčeva akcija otkaza za određene statuse | Ne rješava naš processing COD, hibrid ili koordinirano povlačenje naljepnica |
 | S12 | [woo-sales-dashboard](https://github.com/0-bcda-0/woo-sales-dashboard/tree/378e9261c00af642e09b3794ab9bebc2c998448a) | Pregledani stvarni kod komisije, snapshotova, izvještaja i cachea | Ovo je referentni Git commit, ne dokaz instalirane verzije; zasad samo specifikacija izmjene |
+| S13 | [Your Europe: prodaja na daljinu](https://europa.eu/youreurope/business/selling-in-eu/selling-goods-services/ecommerce-distance-selling/index_en.htm) | Opće predugovorne informacije prema potrošačima | Nije provjera konkretnih registracija ili uvjeta Hogara |
+| S14 | [AZOP: voditelj, izvršitelj i zajednički voditelji](https://azop.hr/ugovor-izmedu-voditelja-obrade-i-izvrsitelja-obrade/) | Uloge prema stvarnim okolnostima i pravno uređenje obrade u ime voditelja | Ne kvalificira automatski svaki logistički odnos jednako |
 
 ## Tvrdnje koje još nisu potvrđene izvana
 
@@ -31,5 +33,7 @@ Provjereno 2026-12-08. Izvori potvrđuju opće mogućnosti/pravila, ne Hogarov p
 ## Činjenice koje je naknadno potvrdio korisnik
 
 Preprodaja bez vlastitog lagera je odabrana; Frisko koristi WooCommerce; Hogar koristi Synesis; Echosline webshop nema Synesis zalihu; oba Hogarova dobavljača fizički su isto skladište; Ivan/Jan vode Barberland 50/50; Jan vodi Nishman, Zoran Echosline/Hogar; prikup GLS-a pon–pet 11–15. To su korisničke potvrde, ne rezultat našeg pristupa produkciji.
+
+Novije pojašnjenje: oba dobavljačka webshopa su produkcijska, Barberland pre-production; Synesis **samo šalje stock Nishmanu**, računi su ručni. Slanje na web za Nishman Da, za Echosline Ne; postojeća veza 1:1, promjena te arhitekture izvan opsega. Korisnik dopušta male privremene Echosline stock delte, stvarne GLS naljepnice/povlačenje i vlastite probe prefiksa na pravim Nishman pošiljkama. Te činjenice nadjačavaju ranije pretpostavke o stagingu i automatskom ERP toku.
 
 Ove stavke ne označavati potvrđenima na temelju toga što tehnički izgledaju izvedivo.
