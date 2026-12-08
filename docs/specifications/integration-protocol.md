@@ -1,0 +1,84 @@
+# Integracijski protokol — nacrt v1
+
+**Ovo su projektirani endpointi, ne postojeći API ni potvrđeni GLS format.** Primjeri koriste sintetičke identifikatore. Nema implementacije, ključeva ni stvarnih podataka kupaca.
+
+## Komunikacija
+
+HTTPS, server–server, tenant ograničenje i autentikacija po partneru. Predloženi HMAC-SHA256 pokriva metodu, kanonski path+query, hash sirovog tijela, timestamp i nonce. Sve promjenjive naplate i identiteti moraju biti unutar potpisa. Dogovoriti kanonikalizaciju i toleranciju sata u prototipu; ne pretpostaviti sigurnost samo zbog jednog shared secret polja.
+
+Predložena zaglavlja: X-BL-Key-Id, X-BL-Timestamp, X-BL-Nonce, X-BL-Signature, Idempotency-Key. Trajno poslovno dedupliciranje nije zamjena za kratkoročnu zaštitu od replaya; ponavljanje nakon isteka nonce-a mora biti sigurno prema idempotency ključu. Ključ rotirati s prijelaznim razdobljem, nikad ispisati u log.
+
+Webhook prijem znači da je događaj trajno spremljen; tek tada 2xx. Red poslova obrađuje događaj nakon potvrde. API s prihvatom u red vraća operation_id; ne tvrdi da je posao završen.
+
+## Supplier endpointi
+
+Predloženi namespace /wp-json/barberland-supplier/v1.
+
+| Metoda i put | Svrha |
+| --- | --- |
+| GET /health | Ovlaštena provjera verzije i sposobnosti |
+| GET /catalog?cursor=... | Odobreni proizvodi, nabavni podaci, lokacije |
+| GET /inventory?cursor=... | Snapshot autoritativnih fondova i revizija |
+| POST /reservations | Atomski rezervirati partnerov dio |
+| GET /reservations/{id} | Oporavak nakon timeouta |
+| POST /reservations/{id}/commit | Pretvoriti u trajni radni nalog bez drugog skidanja |
+| POST /reservations/{id}/release | Idempotentno osloboditi privremenu rezervaciju |
+| GET /orders/{external_reference} | Provjera postojeće radne narudžbe |
+| POST /orders/{id}/cancel | Zahtjev otkaza, ne neistinit dokaz povrata robe |
+| POST /orders/{id}/instruction | Verzionirana izmjena još nepokrenute isporuke |
+| POST /orders/{id}/label | Dostava ograničeno dostupne partnerove naljepnice |
+| POST /settlements | Dostava njegove nepromjenjive projekcije obračuna |
+
+## Hub endpointi
+
+Predloženi namespace /wp-json/barberland-hub/v1.
+
+| Metoda i put | Svrha |
+| --- | --- |
+| POST /supplier-events | Promjene zalihe, kataloški kandidati, spremnost, predaja i povrat |
+| POST /settlement-disputes | Dobavljačeva prijava neslaganja uz njegov dokument |
+| GET /operations/{id} | Status ranije primljene operacije |
+
+GLS transport koristi zaseban centralni adapter. Supplier ne poziva GLS s glavnim Hogarovim računom. Nije pretpostavljeno da GLS ima webhook ili idempotency ključ istog formata; treba prilagoditi potvrđenim mogućnostima.
+
+## Omotnica događaja
+
+Obavezno: protocol_version, event_id, tenant_id, supplier_id, source_site_id, aggregate_type, aggregate_id, aggregate_revision, occurred_at UTC, correlation_id i payload. Novac kao cijeli broj centi + currency + tax_basis. Datumi u transportu UTC; radni rasporedi Europe/Zagreb.
+
+Revizije su po određenom agregatu/fondu, ne proizvoljno globalni timestamp. Događaji smiju stići izvan redoslijeda. Isto event_id s drukčijim tijelom je sukob za audit, ne nova promjena. Stara stock revizija ne može vratiti već prodanu količinu.
+
+## Rezervacija
+
+Zahtjev: client_reservation_reference, hub_order_reference, quote_version, location_id, line_items s source product/variation, stock_pool_id, quantity i očekivanim pricing_revision. Odgovor: accepted, reservation_id, expires_at, state, potvrđene cijene/verzije i stavke ili strukturirana odbijenica.
+
+Status uspješno dobivenog HTTP odgovora nije sam po sebi prihvat svih količina. Partial acceptance nije zadana kupčeva suglasnost. Ako cijeli dio nije moguć, vratiti stvarni razlog i koordinirano osloboditi ostatak.
+
+Komitiranje koristi isti token/referencu i dodatnu versioned uputu isporuke. Isti zahtjev uvijek vraća istu narudžbu. Ako token istekne prije commita, ne pokušavati tiho novu kupnju bez nove provjere.
+
+## Uputa isporuke
+
+Obavezna polja: hub_order_reference, supplier_order_reference, instruction_version, mode (DIRECT_TO_CUSTOMER ili HOLD_FOR_BARBERLAND_PICKUP), legal_seller_id, location_id, pickup_window ili pickup_batch_id, prep_deadline, payment_method COD, collection_owner HOGAR u primarnom modelu, shipment_reference, cod_amount_minor i return_address_id.
+
+Za zajedničku turu partnerova interna faza nema kupčev COD: cod_amount_minor je 0, a konačna naplata nalazi se na Hogarovoj završnoj pošiljci. Kod izravnog slanja COD je maloprodajni dio kupca, nikad partnerovih 70 % nabave. Partner ne smije povećati COD za vlastitu neodobrenu dostavu.
+
+Adresa/kontakt kupca samo za izravnu isporuku i ovlaštene dokumente. Za preuzimanje dovoljni su interni broj, artikli i tura. Nijedan partner ne vidi tuđe artikle, cijene ili maržu.
+
+## Kodovi rezultata
+
+- 200/201: potvrđen rezultat uključujući idempotentan prethodni rezultat.
+- 202: trajno prihvaćeno za obradu uz operation_id, još nije izvršeno.
+- 400: neispravan schema/novac/količina.
+- 401/403: autentikacija ili neovlašteni tenant/podatak.
+- 409: neusklađena revizija, drukčiji payload za isti ključ ili stanje koje ne dopušta prijelaz.
+- 422: stvarni poslovni razlog poput nedovoljne količine, isteka rezerve ili nemoguće pripreme; definirati konačnu podjelu s 409 u prototipu.
+- 429/5xx: privremeno; backoff i kontrolirani ponovni pokušaj.
+
+Timeout nije dokaz neuspjeha: prvo dohvat postojeće operacije/rezervacije/narudžbe. Trajni retry red, ograničeni pokušaji, alarm i alat za oporavak. Ponovno slanje istog događaja koristi istu poslovnu referencu.
+
+## Pouzeća i obračuni
+
+shipment_reference mora jednoznačno povezati Hub, partnera, GLS parcel_id, COD referencu, kupčevu stavku i poslovni kanal. Točne GLS duljine/format potvrditi prema aktualnom API-ju i ugovoru; ne koristiti ovaj nacrt kao GLS payload.
+
+Potvrda doznake nosi provider_reference, settlement_date, gross_collected, deductions i net_transferred. Ukupna bankovna uplata može pokrivati više paketa i kanala; treba kontrolni zbroj i red neusklađenih stavki. Primljeni izvještaj s istom referencom ne smije ponovno knjižiti uplatu.
+
+Mjesečni obračun: settlement_id, period_start/end, revision, line_events, opening_balance, obligations, collections, credits, prior_transfers, closing_balance i status. Potpis/sažetak mora omogućiti dokaz koja je verzija poslana partneru. Izvještaj nije instrukcija banci za plaćanje.

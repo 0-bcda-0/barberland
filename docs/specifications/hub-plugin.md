@@ -1,0 +1,71 @@
+# Barberland Hub — specifikacija
+
+Status: predloženi naziv i dizajn; nema implementacije. Instalira se na barberland.hr. U nastavku MUST znači zahtjev buduće izvedbe, ne tvrdnju da funkcija postoji.
+
+## Moduli i odgovornosti
+
+| Modul | Odgovornost |
+| --- | --- |
+| Partneri | Pravna osoba, izvorne stranice, lokacije, ključevi, ugovor i ovlaštenja |
+| Katalog | Uvoz, odobravanje, mapiranje, nabavne cijene i uvjeti kupivosti |
+| Zaliha | Prikaz, svježina, rezervacije i usklađivanje izvora |
+| Planer isporuke | Pravilo tri načina, ekonomika, raspored i rok |
+| Orkestracija narudžbe | Snapshot plana, koordinacija rezervacija i partnerovi nalozi |
+| GLS adapter | Centralne naljepnice, prikupi, praćenje i reference |
+| Pouzeće | Podjela naplate i uparivanje doznaka |
+| Obračuni | Vanjske obveze, interni transferi, korekcije i izvještaji |
+| Operativa | Ture, priprema, predaja, povrati i interni alarmi |
+
+## Konfiguracija
+
+- legal_entity: Hogarovi potvrđeni registrirani podaci; business_unit BARBERLAND; currency EUR; timezone Europe/Zagreb.
+- outbound_shipping_standard: početno 700 centi; eksplicitna porezna osnovica; verzija i datum primjene.
+- minimum_contribution: konfigurabilno, vrijednost nije dogovorena; ne izmisliti 10 EUR ili drugi prag kao odluku korisnika.
+- customer_shipping_policy: radno 500 centi, besplatno iznad 4000; potvrditi jednakost na pragu i osnovicu prije objave.
+- pickup_schedule: dani, cutoff, priprema, kalendar; „svaka dva dana” nije dovoljan operativni unos.
+- pickup_cost_standard, handling_cost_standard i return_cost_policy: odabrati prije izračuna stvarne održivosti objedinjavanja.
+- supplier: direct_enabled, consolidation_enabled, lokacije i rokovi, cjenik, izvor zalihe, internal_same_entity, settlement_terms.
+- gls_account: čuva se samo centralno i ne šalje Supplieru. Nikad u git ili obični izvoz postavki.
+- feature_flags: COD uključen; kartični gateway i promocije izvan MVP-a; supplier_collects adapter isključen dok nije ugovoren.
+
+## Planiranje na checkoutu
+
+1. Provjeri postoje li odobrene ponude, važeće nabavne vrijednosti i dovoljno svježa dostupnost.
+2. Grupiraj po stvarnom mjestu otpreme i izvedivoj konfiguraciji paketa, ne slijepo po brendu.
+3. Izračunaj ukupni prihod, nabavu i standardni doprinos opcija na istoj osnovici.
+4. Primijeni jedno mjesto → direct; više mjesta uz dovoljno doprinosa → multi_direct; inače dostupna/održiva consolidation.
+5. Ako za kombinaciju nema izvedivog plana, ponudi istinitu korekciju košarice prije potvrde. Ne prihvati kupnju kao „možda”.
+6. Izračunaj datume, jednu ukupnu kupčevu dostavu, broj paketa i COD raspodjelu.
+7. Sačuvaj plan_version/hash ponude. Pri završnoj potvrdi ponovno provjeri uvjete; bitna promjena zahtijeva osvježenu kupčevu potvrdu, bez tihe promjene ukupnog iznosa/roka.
+
+Klasični checkout i Checkout Blocks ne smiju imati različitu poslovnu logiku. Odabir početno podržanog checkouta i verzija mora se zabilježiti u pilotu. Blokiranje kupnje valja provesti serverski, ne samo JS porukom.
+
+## Orkestracija
+
+Kupčeva Woo narudžba je jedina primarna prodajna narudžba. Radni partnerovi nalozi i rezervacije nisu nova maloprodaja kupcu. Nakon potvrđenih rezervacija svih partnera šalje se commit svakome; ako se dogodi djelomični commit, blokira se dispeč i obnavlja koordinacija. Predloženi protokol mora imati lease/durable odluku, kako pogubljen zahtjev ne bi proizveo nevidljivu rezervaciju.
+
+Narudžba sadrži snapshot prodajnih i nabavnih cijena, partnera/lokacija, pravnog modela, isporuke, standarda 7, obećanih datuma, COD iznosa i evidencije izvornog prihvata. Kasnija izmjena postavki ne smije prepisati taj snapshot.
+
+## GLS i minimalni partnerov rad
+
+Nakon spremnosti partnera Hub obavlja poziv za pošiljku/prikup i dostavlja njegovu naljepnicu. Koji GLS servis/kod/endpoints točno podržava cijelu kombinaciju treba potvrditi: ne prepisivati interni API projekta u navodno postojeću GLS funkciju.
+
+Kod timeouta prije ponovnog kreiranja provjeriti postojeću pošiljku prema referenci; ako GLS nema podršku pouzdanom pronalasku, označiti internu transportnu iznimku umjesto automatskog stvaranja još jednog COD-a. Ispis već postojeće naljepnice nije novo slanje.
+
+Za zajedničku turu Hub generira skupni popis po partneru i popis pakiranja po kupcu. Preuzimanje i završno slanje imaju odvojene reference.
+
+## Financije i prikazi
+
+Odvojeni statusi naloga, paketa, naplate i obračuna. GLS status delivered ne zatvara bankovnu naplatu. Omogućiti centralni uvoz/adapter izvještaja COD doznaka; ako API nije dostupan, kontrolirani centralni CSV uvoz je prihvatljiv prijedlog, bez dobavljačeva ručnog rada.
+
+Mjesečni obračun iz [financijskog modela](../business/settlements.md) prikazuje obvezu i predloženu isplatu, ne automatski nalog banci. Isti Hogarovi brendovi prikazuju interne rezultate, ne vanjska plaćanja. Pristup managementu Barberlanda ograničen je na njegov kanal.
+
+## Administracija
+
+Stranice: pregled zdravlja veza; partneri; kandidati kataloga; kupčeve narudžbe s podnalozima; paketi i GLS; ture; pouzeća/doznake; obračuni; povrati; audit i red neuspjelih poslova.
+
+Važne akcije: sigurno ponovno poslati događaj; povući snapshot; obnoviti vezu; prijaviti stvarni manjak; promijeniti još neposlani plan uz audit i po potrebi novu kupčevu suglasnost; odobriti obračun; evidentirati uplatu; dodati korekciju. Nema gumba koji prepiše potvrđenu naplatu bez traga.
+
+## Izvan prve izvedbe
+
+Kartice, promocije, bankovno automatsko izvršavanje isplata, vlastita fiskalizacija, puni ERP konektori, podrška za svaki custom bundle i složena optimizacija ruta nisu implicitni MVP. Arhitektura ostavlja sučelja za proširenje.

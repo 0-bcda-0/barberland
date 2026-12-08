@@ -1,0 +1,50 @@
+{
+  "schema_status": "design_example_not_implemented",
+  "currency": "EUR",
+  "tax_basis": "illustrative_cash_amounts_not_tax_calculation",
+  "sign_convention": "positive_supplier_balance_means_hogar_owes_supplier",
+  "cases": [
+    {
+      "id": "central-free-shipping",
+      "customer_total_minor": 10000,
+      "supplier_purchase_minor": 7000,
+      "supplier_shipping_allowance_minor": 0,
+      "supplier_collected_minor": 0,
+      "hogar_shipping_standard_minor": 700,
+      "expected_supplier_balance_minor": 7000,
+      "expected_channel_remainder_minor": 2300
+    },
+    {
+      "id": "central-with-customer-shipping",
+      "policy_override": "illustrates_shipping_charge_not_default_free_shipping_threshold",
+      "customer_total_minor": 10500,
+      "supplier_purchase_minor": 7000,
+      "supplier_shipping_allowance_minor": 0,
+      "supplier_collected_minor": 0,
+      "hogar_shipping_standard_minor": 700,
+      "expected_supplier_balance_minor": 7000,
+      "expected_channel_remainder_minor": 2800
+    },
+    {
+      "id": "supplier-collects-free-shipping-future-adapter",
+      "customer_total_minor": 10000,
+      "supplier_purchase_minor": 7000,
+      "supplier_shipping_allowance_minor": 700,
+      "supplier_collected_minor": 10000,
+      "hogar_shipping_standard_minor": 0,
+      "expected_supplier_balance_minor": -2300,
+      "expected_channel_remainder_minor": 2300
+    },
+    {
+      "id": "supplier-collects-with-customer-shipping-future-adapter",
+      "policy_override": "illustrates_shipping_charge_not_default_free_shipping_threshold",
+      "customer_total_minor": 10500,
+      "supplier_purchase_minor": 7000,
+      "supplier_shipping_allowance_minor": 700,
+      "supplier_collected_minor": 10500,
+      "hogar_shipping_standard_minor": 0,
+      "expected_supplier_balance_minor": -2800,
+      "expected_channel_remainder_minor": 2800
+    }
+  ]
+}

@@ -33,6 +33,7 @@ Rok i podjela pouzeća moraju biti prikazani **prije potvrde kupnje**. Nema kori
 | --- | --- |
 | Što je dogovoreno i što se promijenilo | [Dnevnik odluka](docs/project/decisions.md) |
 | Preprodaja, provizija i odnos Hogar–Barberland | [Poslovni i pravni model](docs/business/legal-model.md) |
+| Kako odvojiti vodstvo i rezultat unutar Hogara | [Upravljanje Barberlandom](docs/business/hogar-governance.md) |
 | Kako se računaju novac, dostava i isplate | [Financijski model](docs/business/settlements.md) |
 | Što partner potpisuje i radi | [Suradnja s dobavljačima](docs/operations/supplier-onboarding.md) |
 | Kako radi GLS i objedinjavanje | [Logistika](docs/operations/logistics.md) |

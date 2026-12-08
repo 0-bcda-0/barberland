@@ -1,0 +1,56 @@
+# Barberland Supplier — specifikacija
+
+Status: predloženi naziv/dizajn. Isti dodatak kod svakog podržanog WooCommerce partnera. Ne zasebni fork za Frisko/Nishman. Dobavljač s drugim sustavom treba adapter, ne tvrdnju da je WordPress dodatak univerzalan za bilo koji sustav.
+
+## Jednokratno postavljanje
+
+Povezati Hub URL i tenant/supplier identitet sigurnim jednokratnim postupkom. Dodijeliti lokaciju, odobreni asortiman, izvor nabavne cijene i izvor zalihe. Health provjera potvrđuje verziju protokola, sat, HTTPS, komunikaciju u oba smjera i red poslova.
+
+Nema bankovnog API ključa ni centralnog GLS ključa kod partnera. Dobavljač ne mora koristiti Hogarov MyGLS portal ni vidjeti druge kanale.
+
+## Katalog i zalihe
+
+Ovlašteni Hub dobiva samo odobrenu ponudu s mapiranjem jednostavnih i varijabilnih artikala. Ne izlagati cijeli privatni B2B cjenik javnom endpointu. Slike/opisi moraju imati ugovoreno pravo uporabe.
+
+Pratiti promjene zalihe iz svih stvarnih kanala. Slati događaj s revizijom; ponavljati do potvrde. Usklađivanje zalihe ne smije mijenjati prodajne tekstove/cijene na Barberlandu. Pružiti snapshot/paginaciju i oporavak nakon prekida veze.
+
+## Rezervacije bez redovne ručne potvrde
+
+Zahtjev s referencom košarice/narudžbe automatski provjerava: identitet proizvoda, raspoloživu količinu, verziju cjenika, lokaciju i mogućnost pripreme. Ako su uvjeti zadovoljeni, vraća rezervaciju; inače strukturirani stvarni razlog, ne izmišljenu nestašicu radi marže.
+
+Mora štititi isti stock_pool kao partnerov lokalni checkout. Detaljni uvjeti su u [katalogu i zalihama](catalog-inventory.md). Commit ne skida ponovno količinu. Release je idempotentan. Privremene rezervacije imaju rok; committed radni nalog ne smije automatski isteći kao nepredana košarica.
+
+## Radni nalog u WooCommerceu
+
+Predloženo: kompatibilan označeni WooCommerce nalog s external_hub_order_id, supplier_order_id, warehouse i fulfillment_instruction. Svaka kombinacija tenant + izvorni nalog ima jedinstveni zapis.
+
+Kupac na B2B dokumentu je Hogar u modelu preprodaje; krajnji kupac je primatelj dostave samo kada je to potrebno. Interni nalog se ne smije slučajno fiskalizirati kao druga maloprodaja ili poslati kupcu partnerov e-mail.
+
+Ne oslanjati se na samo suppress_email zastavicu: stvarno provjeriti aktivne e-mail, fakturiranje, stock i ERP dodatke kod partnera. Radni nalog mora jasno biti razlučen od njegovih vlastitih maloprodajnih narudžbi.
+
+## Dvije radne upute
+
+| Uputa | Dobavljač vidi/radi |
+| --- | --- |
+| DIRECT_TO_CUSTOMER | Njegovi artikli, količine, rok pripreme; adresa i nužni kontakt; njegova naljepnica s točnim COD-om; pakira i predaje GLS-u |
+| HOLD_FOR_BARBERLAND_PICKUP | Njegovi artikli, količine, tura/termin; priprema odvojeno za Hogar; ne šalje kupcu i ne kreira svoje pouzeće |
+
+U centralnom modelu novac je uvijek za Hogar, ne partnera, bez obzira na fizičku predaju. Poziv „spremno” pokreće transportni adapter na Hubu ili šalje signal njegovu operateru u pilotu.
+
+## Sučelje
+
+Jedan pregled za pripremu i jedna detaljna narudžba; upozorenja samo kada zahtijevaju radnju. Primarni gumbi: spremno, ispis postojeće naljepnice, prijavi problem, potvrdi predaju ili fizički povrat. Bez ručnog unosa troška pošiljke i izračuna isplate.
+
+Mjesečni obračun je potpisana/ovjerena projekcija s Huba za njegov supplier_id: razdoblje, prihvaćene stavke, odobrenja, saldo i status isplate. Partner može prijaviti neslaganje; ne smije uređivati Hubove zaključene financijske stavke.
+
+## Iznimke i povrati
+
+Automatski prihvat nije dokaz da čovjek fizički ima artikl. Ako otkrije manjak pri pakiranju, partner prijavljuje točan nedostatak; Hub odlučuje o kupčevoj obradi i zaustavlja slanje gdje još može. Stvarna greška mora biti vidljiva, bez druge ručne potvrde za svaku urednu narudžbu.
+
+Kod povratnog paketa partner potvrđuje primitak i stanje. Odobrenje nabave i povrat količine nisu automatski isti događaj. Oštećenu ili otvorenu robu ne vraćati kao uredno prodajnu samo zato što je logistika returned.
+
+## Sigurnost i održavanje
+
+Capability provjere, provjera potpisa svakog server zahtjeva, ograničenja polja i količina, bez javnih nabavnih cijena. Ključevi po partneru i okruženju. Događaji s kupčevim podacima imaju ograničen pristup i redakciju u logu. Deaktivacija pauzira nove narudžbe na Hubu; ne briše povijest ili zaduženja.
+
+Promjene verzije protokola moraju biti kompatibilne ili uz izričitu migraciju. Ne tražiti od svakog dobavljača ručno rješavanje retry redova; Hub i podrška imaju dijagnostiku.

@@ -1,0 +1,45 @@
+{
+  "schema_status": "design_example_not_implemented",
+  "protocol_version": "1-draft",
+  "hub_order_reference": "BL-DEMO-001",
+  "legal_seller_id": "hogar-demo",
+  "business_unit_id": "BARBERLAND",
+  "currency": "EUR",
+  "tax_basis": "illustrative_cash_amounts_not_tax_calculation",
+  "payment_method": "COD",
+  "fulfillment_mode": "multi_direct",
+  "goods_total_minor": 15000,
+  "customer_shipping_minor": 0,
+  "order_total_minor": 15000,
+  "shipping_standard_minor": 700,
+  "shipments": [
+    {
+      "shipment_reference": "BL-DEMO-001-P1",
+      "supplier_id": "frisko-demo",
+      "location_id": "frisko-origin-demo",
+      "instruction": "DIRECT_TO_CUSTOMER",
+      "carrier_account_owner": "hogar-demo",
+      "collection_owner": "hogar-demo",
+      "return_location_id": "frisko-return-demo",
+      "goods_total_minor": 10000,
+      "shipping_charge_allocated_minor": 0,
+      "cod_amount_minor": 10000,
+      "purchase_obligation_minor": 7000
+    },
+    {
+      "shipment_reference": "BL-DEMO-001-P2",
+      "supplier_id": "external-partner-b-demo",
+      "location_id": "partner-b-origin-demo",
+      "instruction": "DIRECT_TO_CUSTOMER",
+      "carrier_account_owner": "hogar-demo",
+      "collection_owner": "hogar-demo",
+      "return_location_id": "partner-b-return-demo",
+      "goods_total_minor": 5000,
+      "shipping_charge_allocated_minor": 0,
+      "cod_amount_minor": 5000,
+      "purchase_obligation_minor": 3500
+    }
+  ],
+  "estimated_contribution_before_other_costs_minor": 3100,
+  "note": "Plan illustrates arithmetic; configured minimum contribution and GLS contract are not confirmed."
+}
