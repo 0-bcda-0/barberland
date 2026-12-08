@@ -113,3 +113,7 @@ Ne zahtijevati od partnera mjesečno ponovno tipkanje svih stavki. Automatski sa
 Nishman i Echosline imaju vlastiti supplier_id/profitni centar i uobičajenu operativu, premda pravno pripadaju Hogaru. Njihova interna transferna vrijednost nije vanjski račun ili druga naplata. Barberlandov raspoloživi rezultat dijele Ivan i Jan 50/50; detalji u [podjeli](management-shares.md). Nishman izvorna Barberland narudžba ima 0 dodatne Nishman provizije Janu, uz njegovih 50 % na Barberlandu.
 
 Kupčeva dostava sada je potvrđeno 7 EUR ukupno, besplatna kada roba prelazi 40 EUR. Na točno 40 POC doslovno naplaćuje 7, označeno za konačnu potvrdu. Primjeri s robom 100 i dodanom dostavom su samo računovodstvene ilustracije posebne naknade, ne zadano checkout pravilo.
+
+## Naknadno potvrđena management raspodjela
+
+Robna razlika nije konačni iznos za isplatu osobama. Najprije kupčev prihod dostave i zajednički troškovi/korekcije daju raspoloživu osnovicu, zatim 50/50 Ivan/Jan. Eventualna naknada Hogaru/Zoranu ide samo iz Janova dijela nakon podjele, bez drugog zajedničkog terećenja. Kod Nishmana robna razlika odgovara Standard Commission izračunu 3S/7 u referentnom kodu; interna transferna vrijednost predloženo je S-C, bez vanjske fakture samome sebi i bez dodatne Janove Nishman provizije. [Detaljna pravila](management-shares.md).

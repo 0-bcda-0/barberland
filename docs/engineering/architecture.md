@@ -101,3 +101,7 @@ Hibrid ima neovisne rasporede otpreme nakon potvrđene dostupnosti svih dijelova
 Jedina postojeća Synesis veza je izlazni stock prema Nishmanu; svi računi ručni. Nema automatske potvrde uvoza naloga. Produkcijski POC odvojen je operation_mode zastavicom i allowlistom od običnih narudžbi. Echosline smije imati odobrene male testne delte; Nishman prvo read-only zbog vanjskog stock pusha. Dobavljačke same-entity operacije nisu drugi račun kupcu.
 
 Kupčeva izmjena ima zasebno requested/locked/transport_pending/applied/rejected/exception stanje. Ne zamjenjuje obični customer status. PrintJob ne kreira pošiljku. ManagementAllocation ne izvršava bankovnu uplatu i ne povećava Nishmanovu proviziju za Barberland nalog.
+
+## Management osobna korekcija
+
+Uz zajednički rezultat i raspodjelu čuvati zasebnu osobnu korekciju: Janova ugovorena naknada Hogaru nakon 50/50. Obavezni su osoba, primatelj/osnova, razdoblje, iznos, odobrenje i status podmirenja; nema tihog terećenja druge osobe. Nishmanova robna razlika ima snapshot verzije referentne Standard formule i prodajne osnovice, odvojen od nulte lokalne Nishman provizije.

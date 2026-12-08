@@ -69,10 +69,14 @@ Postojeći woo-sales-dashboard zasad se ne mijenja, prema izričitoj korisnikovo
 
 Ispravnost budućeg 0 pravila dokazati specifikacijom/izoliranom računicom; produkcijski prihvat te funkcije čeka kasniju odobrenu izmjenu dashboarda. Pred stvarne Barberland prodaje kroz Nishman to mora biti riješeno, bez zahtjeva da sada mijenjamo taj repozitorij.
 
-Za Barberland prikazati procjenu 100 - 70 - 7 = 23 prije ostalih troškova, Ivan/Jan po 11,50, odvojeno od stvarno odobrene isplate. Nema testne fakture ili bankovne isplate. Pripremiti listu za postojeći ručni račun u Synesisu, ne razvijati automatsku fiskalizaciju.
+Za vanjskog partnera ilustracija 100 - 70 - 7 = 23 i 11,50 / 11,50 ostaje samo primjer. Za Nishman koristiti dogovoreni Standard Commission: na S=100 referentno 42,86 robne razlike; minus 7 daje 35,86 i 17,93 / 17,93 prije drugih troškova. Zajednički troškovi uvijek prethode 50/50; eventualna Hogarova naknada zasebno samo iz Janova dijela. Procjena je odvojena od stvarno odobrene isplate. Nema testne fakture ili bankovne isplate. Pripremiti listu za postojeći ručni račun u Synesisu, ne razvijati automatsku fiskalizaciju.
 
 ## P7 — demonstracija i sljedeći gate
 
 Demonstracija: Barberland kupnja → standardni partnerov Woo nalog → PDF → spremno → praćenje → korektan otkaz/obračun. Jasno razlikovati što je stvarno dokazano, što simulirano i što je samo nacrt. Završiti pokus usklađenjem testnih količina i provjerom otvorenih rezervacija/naljepnica.
 
 Prije Friska potrebno je imati ponovljiv prolaz, zaštićenu redovnu prodaju i operativni pregled. Prije stvarne javne Barberland prodaje trebaju ugovori/uvjeti, potvrđeni GLS tok i reference, poslovni cjenik, razriješena nulta Nishman komisija i postupak očuvanja rezervacije uz postojeći stock push. POC ne mora čekati potpis Friskova ugovora da bi razvoj počeo.
+
+## Provjera drugog GLS prikupa
+
+Jan predlaže vlastiti pokus prikupa s druge adrese kao simulaciju Friska. Zabilježiti odabranu lokaciju, datum, jednu stvarnu pošiljku i potvrdu prikupljanja; ne slati zahtjev za prikup bez konkretnih podataka i kontrole operative. Uspješan prikup ne dokazuje automatski tko dobiva COD ili što se vidi u doznaci: to zasebno provjeriti na izvještaju/naplati. Pristup hostingu prema [planu pristupa](access-and-deployment.md); sve tri stranice dijele MyDataKnox paket.

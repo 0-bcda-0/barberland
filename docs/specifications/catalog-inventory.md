@@ -69,3 +69,7 @@ Brisanje/isključenje izvornog proizvoda zaustavlja nove narudžbe na Barberland
 ## Kontrolirani POC na stvarnoj Echosline količini
 
 Odabrati nekoliko dovoljno dostupnih artikala. Zabilježiti product/variation, početno stanje, verziju/vrijeme, POC nalog i testnu deltu. Pokušaj 100 → 95 → povrat 5 dopušten je korisnikovom uputom. Ako se u međuvremenu stvarno proda 1 pa je stanje 94, poništenje naše -5 treba dati 99, ne slijepo vratiti početnih 100. Ako je vanjski proces prepisao količinu ili se ne može pouzdano odvojiti promjena, obustaviti automatski rollback i uskladiti stanje; ne dodavati 5 naslijepo. Ne mijenjati cijeli katalog ili paliti/ugasiti Slanje na web za stvarne artikle radi testa.
+
+## Nishman cjenovno pravilo
+
+Korisnik definira Standard Commission iznos kao Barberlandovu robnu razliku Nishman robe. Referentni kod daje C=3S/7; predložena interna transferna vrijednost je S-C, bez vanjske fakture Hogar–Hogar. S i verziju pravila spremiti na Barberland stavci; prije stvarne prodaje potvrditi referentnu cijenu i poreznu osnovicu. Ne računati formulu na već sniženoj lokalnoj transfernoj vrijednosti. Echoslineova interna cijena nije naslijeđena iz ove odluke. Detalji u [podjeli](../business/management-shares.md).

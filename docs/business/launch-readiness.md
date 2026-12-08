@@ -10,7 +10,7 @@ Barberland je javno dostupan pre-production: nepoznata domena nije kontrola pris
 
 ## Dogovor Hogara i vodstva Barberlanda
 
-Preporučeni pisani dogovor Zorana/Hogara, Ivana i Jana treba odrediti: tko smije odlučivati/potpisivati; što se dijeli 50/50; uključene troškove i porezne osnovice; nepreuzimanje/povrate/gubitke; vrijeme obračuna; pravni oblik i odobravanje isplate; prava na domenu/kod/katalog; pristup podacima i postupak prestanka suradnje. Omjer je potvrđen, a njegova potpuna osnovica nije.
+Preporučeni pisani dogovor Zorana/Hogara, Ivana i Jana treba odrediti: tko smije odlučivati/potpisivati; što se dijeli 50/50; uključene troškove i porezne osnovice; nepreuzimanje/povrate/gubitke; vrijeme obračuna; pravni oblik i odobravanje isplate; prava na domenu/kod/katalog; pristup podacima i postupak prestanka suradnje. Potvrđeno je: zajednički troškovi prije podjele 50/50; eventualna Hogarova naknada tereti samo Janovu polovicu. Nishmanov Standard Commission iznos postaje Barberlandova robna razlika. Porezi, pojedine kategorije troškova, pravna osnova i vrijeme stvarnih isplata ostaju za uređenje.
 
 To se može pripremati tijekom POC-a. Ne treba osnivati novu firmu samo zato što je webshop odvojen, ali status prodavatelja i ovlasti Hogara moraju odgovarati stvarnom poslovanju. Hogar ostaje nositelj ugovornih/zakonskih obveza; izraz „samo papirologija” ne može ih tehnički ukloniti.
 

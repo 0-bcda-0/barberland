@@ -93,3 +93,16 @@ Zahtjev „možda ažurirati woo-sales-dashboard” razrađen je u zasebnoj inte
 | D45 | Roba/Usluga → Slanje na web: Nishman Da, Echosline Ne; postojeća veza 1:1 | Ne širiti projekt na rješavanje više webshopova u Synesisu |
 
 Novi model POC-a zamjenjuje stariji prijedlog odvojenih testnih kopija. Produkcijska instalacija i stvarni pokusi još nisu provedeni ovim zapisivanjem. Korisnikova dopuštenja ne traže se ponovno; konkretne pristupe i termin treba imati za izvođenje.
+
+## Precizirana podjela i pristupi
+
+| ID | Potvrda korisnika | Posljedica |
+| --- | --- | --- |
+| D46 | Barberlandova zarada polazi od dogovorene razlike dobavljač–kupac | Vanjski cjenici nisu univerzalnih 70/100 |
+| D47 | Na Nishman robi to je iznos Standard Commission | Referentni kod C=3S/7; ulaz Barberlanda, ne druga Nishman provizija Janu |
+| D48 | Prvo zajednički troškovi, zatim Ivan/Jan 50/50 | Izričito potvrđeno na dodatni upit; ne dijeliti bruto robnu razliku |
+| D49 | Eventualnu naknadu Hogaru/Zoranu zasad plaća Jan iz svojeg dijela | Zasebna stavka nakon podjele, bez terećenja Ivana; iznos još nije dogovoren |
+| D50 | Prije ugovora prvo dokazati operativni model i ponudu partneru | Ugovor nužan prije stvarne vanjske prodaje, ne preduvjet internog razvoja |
+| D51 | Jan može probati stvarni prikup s druge adrese | Test ne dokazuje automatski sav COD/povratni tok; ne naručivati bez točne odabrane adrese/paketa |
+| D52 | Barberland, Nishman i Echosline na istom MyDataKnox paketu, cPanel | Provjeriti stvarne SSH ovlasti i document root; račun hostinga može obuhvaćati sve stranice |
+| D53 | Korisnik želi omogućiti radni pristup Barberland WordPressu | Pripremiti SSH ključ + WP-CLI i admin pregled; pristup još nije uspostavljen; bez lozinki u javnom repozitoriju |

@@ -8,7 +8,7 @@ Dokumentacija i istraživanje su napravljeni; Hub/Supplier nisu implementirani, 
 
 - Preprodaja bez vlastitog lagera, Hogar prodavatelj pod Barberlandom, vanjski partner prodaje Hogaru i priprema robu.
 - Frisko koristi WooCommerce. Hogar koristi Synesis od Pupille za zalihe/račune/fiskalizaciju.
-- Zoran vodi Hogar/Echosline, Jan Nishman, Ivan i Jan Barberland uz omjer 50/50.
+- Zoran vodi Hogar/Echosline, Jan Nishman, Ivan i Jan Barberland: zajednički troškovi pa 50/50. Zasebnu naknadu Hogaru zasad snosi samo Jan iz svog dijela. Nishmanov Standard Commission iznos ulazi u Barberlandovu robnu razliku (referentno 3S/7).
 - Nishman/Echosline zasebni operativni dobavljači, uz isti Hogar/isto fizičko skladište; nema vanjskih računa sebi.
 - Nishman nalog iz Barberlanda ima 0 dodatne Nishman provizije Janu.
 - Kupčeva dostava 7 EUR ukupno; iznad 40 EUR robe snosi je Barberland. Fiksni standard izlaznog paketa 7; partner ne unosi stvarnu tarifu.
@@ -23,7 +23,7 @@ Dokumentacija i istraživanje su napravljeni; Hub/Supplier nisu implementirani, 
 | ID | Pitanje | Vlasnik | Napomena |
 | --- | --- | --- | --- |
 | O03 | Stvarni GLS ClientNumber/nositelj, drugi prikup, Hogar COD i povratna adresa | Zoran/GLS | Na slici naziv ID klijenta i adrese nije isti; ne zaključivati po polju Ime |
-| O04 | Stvarni nabavni cjenik/osnovice prvog vanjskog partnera | Komercijala/knjigovodstvo | Ne blokira POC sa sintetičkim Nishman/Echosline cjenikom |
+| O04 | Vanjski cjenik, Echosline transferi, potvrda Nishman referentne cijene/porezne osnovice | Komercijala/knjigovodstvo | Nishman pravilo Standard Commission potvrđeno; referentni kod pregledan, instalacija još nije |
 | O05 | Porezna osnovica 7 i pravilo povratnog troška | Financije | Iznos standarda potvrđen, povrat nije automatski uključen |
 | O06 | Predloženi minimum max(5 EUR, 8 % robe) | Ivan/Jan | Scenarijski prijedlog, još nije potvrđen |
 | O07 | Točno 40 EUR i eventualna područja/iznimke | Vodstvo | POC pretpostavka: >40 besplatno, na 40 naplatiti 7 |
@@ -34,7 +34,7 @@ Dokumentacija i istraživanje su napravljeni; Hub/Supplier nisu implementirani, 
 | O13 | Referenca i popis za postojeći ručni račun | Zoran/knjigovodstvo | Nema automatskog web-order importa ili fiskalizacije; ne graditi taj adapter u POC-u |
 | O14 | WP/Woo/PHP, HPOS, checkout i produkcijski pristupi/POC scope | Razvoj | Potrebno prije implementacije/deploya POC-a |
 | O15 | Pakiranje/povrat i pripadajuće naknade | Komercijala | Nije dogovoreno i ne izmišljati |
-| O16 | Puna osnovica 50/50: troškovi, porezi, rezerve, način isplate | Ivan/Jan/Zoran | Omjer potvrđen; procjena nije neto primitak osobe |
+| O16 | Pojedine kategorije troškova/poreza, rezerve, pravna isplata i iznos Janove naknade Hogaru | Ivan/Jan/Zoran | Zajednički troškovi prije 50/50 potvrđeni; Hogarova naknada samo Jan nakon podjele |
 
 ## POC prije komercijalnog kontakta
 

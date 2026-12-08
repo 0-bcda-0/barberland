@@ -48,3 +48,9 @@ Korisnik je izričito odabrao **zasad samo specifikaciju**. Ovim korakom nije pr
 Aktualni dashboard ne prepoznaje predloženi Barberland bucket. Sama `_barberland_origin` oznaka još ne jamči nultu proviziju. Lažne testne naloge držati izvan processing/completed i redovnog obračuna; nultu klasifikaciju zasad dokazati projektiranim scenarijima/izoliranom računicom, ne tvrditi da radi na produkciji. Budući Supplier mora imati POC način koji ne pušta takve naloge kroz redovne automatizme.
 
 Prava Nishman narudžba korištena za GLS referencu ostaje prava Nishman prodaja. Transportni prefiks nije razlog da joj se postavi Barberland izvor ili poništi Janova stvarna provizija.
+
+## Dopuna: Standard formula kao Barberlandova zarada
+
+Korisnik je odredio da vrijednost koja bi bila Standard Commission postaje robna razlika Barberlanda na Nishman stavkama. U referentnom kodu C=(S-S/1,4)+0,20×(S/1,4)=3S/7. S=100 daje oko 42,86, ne 30. Dashboardova osnovica stavki uključuje porez, isključuje dostavu i umanjuje refundacije; instaliranu verziju i poreznu osnovicu treba potvrditi.
+
+Ovo **ne mijenja prioritet izvora i nultu lokalnu proviziju**: Nishmanov Commission to Pay ne dobiva C. Hub zasebno evidentira C, odbija zajedničke troškove i dijeli rezultat 50/50; eventualna naknada Hogaru ide samo iz Janove polovice. Ne primjenjivati formulu na transferni iznos lokalnog naloga. Predloženo je računati na stvarnoj Barberland prodajnoj vrijednosti i spremiti verzionirani snapshot; različitu referentnu cijenu treba potvrditi prije komercijalnog rada. Echoslineova formula nije time definirana. Kod dashboarda i dalje se ne mijenja ovim dokumentiranjem.

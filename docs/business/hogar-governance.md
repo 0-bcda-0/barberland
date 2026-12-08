@@ -56,3 +56,7 @@ Ako se osnuje zasebno društvo: utvrditi novi seller_id, račune i ugovore, GLS 
 ## Operativni dobavljači i nulta Nishman komisija
 
 Nishman i Echosline treba prikazati kao zasebne dobavljače/profitne centre s vlastitim vlasnicima operative. Isti fizički fond ne duplicira se. Za prodaju s Barberlanda Jan ne prima i Nishmanovu proviziju; izvor se prepoznaje trajnom oznakom, ne imenom kupca. Istodobno sudjeluje u Barberlandovoj podjeli 50/50. Hogarov administrativni okvir ne uklanja njegovu pravnu odgovornost prodavatelja niti daje smisao dvostrukoj fakturi.
+
+## Novija potvrda raspodjele
+
+Najprije zajednički troškovi, zatim 50/50. Eventualnu zasebnu naknadu Hogaru/Zoranu zasad snosi samo Jan nakon podjele; ne mijenja Ivanovu polovicu. Iznos naknade još nije određen. Nishmanov Standard Commission iznos služi Barberlandovoj robnoj razlici, uz 0 dodatne Nishman provizije; Echosline uvjete posebno dogovoriti. Detalji i provjerena formula u [podjeli](management-shares.md). Ova dopuna precizira raniju otvorenu osnovicu, ne proglašava stvarne isplate pravno/porezno riješenima.

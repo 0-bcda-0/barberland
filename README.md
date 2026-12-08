@@ -7,7 +7,7 @@ Ažurirano: **8. prosinca 2026.**, Europe/Zagreb.
 ## Pregled u dvije minute
 
 - Hogar vodi Nishman i Echosline te ima GLS ugovor. Korisnik navodi da Hogar sklapa i ugovore s partnerima za Barberland.
-- Barberland vode **Ivan i Jan**, raspodjela njegovog dogovorenog rezultata je **50 % / 50 %**. Nishman vodi Jan, Echosline i Hogar vodi Zoran. Kanali su operativno odvojeni, uz istu pravnu osobu Hogar.
+- Barberland vode **Ivan i Jan**: najprije se odbijaju zajednički troškovi, zatim rezultat dijele **50 % / 50 %**. Eventualnu naknadu Hogaru/Zoranu zasad plaća samo Jan iz svojeg dijela. Na Nishman robi Barberlandova robna razlika odgovara referentnom **Standard Commission** izračunu (u pregledanom kodu 3/7 vrijednosti robe); nema dodatne Nishmanove isplate Janu. Echoslineova transferna cijena dogovara se zasebno. Kanali su operativno odvojeni, uz istu pravnu osobu Hogar.
 - **Potvrđeni projektni model: preprodaja bez vlastitog lagera. Hogar prodaje kupcu pod brendom Barberland; vanjski partner prodaje robu Hogaru i obavlja pripremu paketa.** Primjer računa: Frisko → Hogar 70 EUR; Hogar → kupac 100 EUR. Konkretni ugovori/cjenici još slijede.
 - Cilj logistike: GLS preko Hogarova ugovora preuzima paket kod partnera; sav novac od pouzeća dolazi Hogaru. **Ovu kombinaciju mora potvrditi GLS za konkretni ugovor.**
 - Početno postoji samo pouzeće. Nema kupona ni sniženja. Kartice su buduće proširenje, ne dio prve verzije.
@@ -55,6 +55,7 @@ Rok i podjela pouzeća moraju biti prikazani **prije potvrde kupnje**. Nema kori
 | Podaci, stanja i tehnički rubovi | [Arhitektura](docs/engineering/architecture.md) |
 | Kada se smatra da sustav radi | [Scenariji prihvata](docs/engineering/acceptance.md) |
 | Kako testirati prije Friska | [Plan POC-a](docs/engineering/poc-plan.md) |
+| Kako povezati WordPress i hosting | [Pristupi i objava](docs/engineering/access-and-deployment.md) |
 | Što dogovoriti prije POC-a i prije stvarne prodaje | [Priprema za prodaju](docs/business/launch-readiness.md) |
 | Nishmanov dashboard i sprječavanje dvostruke provizije | [Integracija provizija](docs/specifications/nishman-commission.md) |
 | Što još treba potvrditi i kojim redom razvijati | [Otvorena pitanja i razvoj](docs/project/roadmap.md) |

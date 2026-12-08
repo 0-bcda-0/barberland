@@ -18,7 +18,7 @@
 - Poslovni model preprodaje bez vlastitog lagera korisnik je potvrdio. Ne vraćati ga na otvoreno pitanje; ugovorna provedba i GLS ovlasti ostaju zasebni.
 - Nishman i Echosline jesu zasebni operativni dobavljači i profitni centri. Razlikovati supplier_id, profit_center_id, legal_entity_id i fizički stock_pool_id.
 - Narudžba iz Barberlanda kod Nishmana ima obaveznu izvornu oznaku i 0 Nishmanove provizije, s prednošću nad VIP/Bundle/Count-as-Standard. To ne ukida Janov Barberland udio.
-- Ivan i Jan dijele Barberlandov dogovoreni rezultat 50/50; prikaz procjene, potvrđeno raspoloživog i isplaćenog odvojeni su. Osnovica svih troškova još se usuglašava.
+- Ivan i Jan dijele rezultat 50/50 **nakon zajedničkih troškova**. Eventualnu naknadu Hogaru/Zoranu zasad snosi samo Jan iz svoje polovice; ne umanjivati Ivanov dio. Nishmanova robna razlika Barberlanda odgovara Standard Commission formuli (referentno 3S/7), uz 0 dodatne lokalne Nishman provizije. Ne pretpostaviti isto za Echosline. Pravna isplata, porezi i pojedinačne troškovne stavke još se uređuju.
 - Partnerov UI je standardni WooCommerce order list/detail s proširenjima, ne obavezni drugi custom ekran.
 - Kupčeva ukupna dostava je 7 EUR, besplatna kada roba prelazi 40 EUR. Ne vraćati staru cijenu 5 EUR; na točno 40 POC pretpostavku jasno označiti.
 - Hibrid isporuke odobren je: izravni dio ne čeka turu za ostatak, nakon zajedničke potvrde dostupnosti; otkaz/povrat rješavati po stavci/paketu.

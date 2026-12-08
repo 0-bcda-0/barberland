@@ -131,3 +131,13 @@ Ovi scenariji nisu provedeni nad implementacijom. POC plan definira gdje ih treb
 | A87 | Povlačenje stvarne probne GLS naljepnice | Potvrđeno u GLS-u i sačuvan audit; brisanje PDF-a nije dovoljno |
 | A88 | Novi POC nalog | Nema automatskog Synesis importa ili računa; priprema za postojeći ručni postupak |
 | A89 | Javno dostupan Barberland pre-production | POC kupnja ograničena na operatere, bez oslanjanja na nepoznatu domenu |
+
+## Dodatne provjere raspodjele
+
+| ID | Scenarij | Očekivanje |
+| --- | --- | --- |
+| A90 | Nishman roba S=100 prema referentnoj Standard formuli | Barberlandova robna razlika 42,86; lokalna Nishman dodatna provizija 0 |
+| A91 | Prethodni primjer uz zajednički izlazni standard 7 i bez drugih troškova | Osnovica 35,86; Ivan 17,93 i Jan 17,93 |
+| A92 | Zasebna ilustrativna naknada Hogaru 5 iz Janove polovice | Ivan ostaje 17,93, Jan 12,93 i naknada 5; nema ponovnog zajedničkog odbitka |
+| A93 | Janova naknada premašuje njegov dio | Nepokriveni saldo vidljiv; ne terećuje Ivana niti lažno prikazuje novac za isplatu |
+| A94 | Echosline bez dogovorenog cjenika | Nema automatskog preuzimanja Nishmanove Standard formule |

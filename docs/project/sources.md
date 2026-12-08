@@ -20,6 +20,9 @@ Provjereno 2026-12-08. Izvori potvrđuju opće mogućnosti/pravila, ne Hogarov p
 | S12 | [woo-sales-dashboard](https://github.com/0-bcda-0/woo-sales-dashboard/tree/378e9261c00af642e09b3794ab9bebc2c998448a) | Pregledani stvarni kod komisije, snapshotova, izvještaja i cachea | Ovo je referentni Git commit, ne dokaz instalirane verzije; zasad samo specifikacija izmjene |
 | S13 | [Your Europe: prodaja na daljinu](https://europa.eu/youreurope/business/selling-in-eu/selling-goods-services/ecommerce-distance-selling/index_en.htm) | Opće predugovorne informacije prema potrošačima | Nije provjera konkretnih registracija ili uvjeta Hogara |
 | S14 | [AZOP: voditelj, izvršitelj i zajednički voditelji](https://azop.hr/ugovor-izmedu-voditelja-obrade-i-izvrsitelja-obrade/) | Uloge prema stvarnim okolnostima i pravno uređenje obrade u ime voditelja | Ne kvalificira automatski svaki logistički odnos jednako |
+| S15 | [WordPress Application Passwords](https://developer.wordpress.org/advanced-administration/security/application-passwords/) | API vjerodajnica, izrada i zaseban opoziv | Nije wp-admin login; ovlasti povezane s korisnikom |
+| S16 | [WordPress REST autentikacija](https://developer.wordpress.org/rest-api/using-the-rest-api/authentication/) i [WP-CLI instalacija dodataka](https://developer.wordpress.org/cli/commands/plugin/install/) | Podržani pristupi i operacije | Ne dokazuje dostupnost mreže, shell-a ili funkcija konkretnog hostinga |
+| S17 | [cPanel SSH Access](https://docs.cpanel.net/cpanel/security/ssh-access/) | Uvoz/autorizacija ključa i moguće ograničenje shell-a | Provider određuje dostupnost; ključ sam nije izolacija mape |
 
 ## Tvrdnje koje još nisu potvrđene izvana
 
@@ -37,3 +40,5 @@ Preprodaja bez vlastitog lagera je odabrana; Frisko koristi WooCommerce; Hogar k
 Novije pojašnjenje: oba dobavljačka webshopa su produkcijska, Barberland pre-production; Synesis **samo šalje stock Nishmanu**, računi su ručni. Slanje na web za Nishman Da, za Echosline Ne; postojeća veza 1:1, promjena te arhitekture izvan opsega. Korisnik dopušta male privremene Echosline stock delte, stvarne GLS naljepnice/povlačenje i vlastite probe prefiksa na pravim Nishman pošiljkama. Te činjenice nadjačavaju ranije pretpostavke o stagingu i automatskom ERP toku.
 
 Ove stavke ne označavati potvrđenima na temelju toga što tehnički izgledaju izvedivo.
+
+Najnovija potvrda raspodjele: zajednički troškovi prije 50/50, eventualna Hogarova naknada samo iz Janova dijela. Na Nishman robi Standard Commission iznos je ulaz Barberlanda, bez dodatne Nishman isplate. Pregledani S12 kod računa C=3S/7 (oko 42,86 %), bez dostave. To nije tvrdnja o instaliranoj verziji ili poreznoj marži. Korisnik potvrđuje MyDataKnox/cPanel i zajednički hosting paket triju stranica; SSH dostupnost/pristupi još nisu provjereni.

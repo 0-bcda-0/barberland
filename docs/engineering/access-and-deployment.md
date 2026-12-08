@@ -1,0 +1,36 @@
+# Pristupi WordPressu i hostingu
+
+Status: korisnik želi omogućiti radni pristup; nijedan WordPress/hosting login, SSH ključ ili API pristup još nije uspostavljen ovim dokumentiranjem. Korisnik potvrđuje MyDataKnox i cPanel; Barberland, Nishman i Echosline na istom su hosting paketu. Naziv „barberhood” u poruci tumačimo kao Barberland, ne novu domenu.
+
+## Preporučena radna kombinacija
+
+| Kanal | Namjena | Što prvo provjeriti |
+| --- | --- | --- |
+| SSH s posebnim ključem + WP-CLI | Kod, ciljani deploy, dijagnostika, kontrolirani backup i brzo isključivanje vlastitog dodatka | Hosting dopušta shell, mreža izvođenja doseže host/port, poznat pravi document root i ovlasti računa |
+| Zaseban WordPress račun + prijava u pregledniku | Postavke, sadržaj, Woo administracija i vizualni prihvat | Račun namijenjen radu na Barberlandu; korisnik može sam unijeti prijavu pri predaji kontrole |
+| REST API + Application Password | Ponovljiva uređivanja stranica i podataka uz postojeće endpointove | HTTPS, podržani endpointi i odgovarajuće ovlasti korisnika; nije automatski proizvoljan pristup datotekama/PHP-u |
+
+Najpotpuniji razvojni pristup predloženo je SSH/WP-CLI plus WordPress pregled. Dostupnost SSH-a i mrežnog puta nije potvrđena samim nazivom hostinga. Ako direktna veza nije moguća u konkretnoj sesiji, prijavljeni cPanel Terminal može poslužiti nakon provjere podržane interakcije preglednika; WP admin ostaje za stranice/postavke i ZIP instalaciju dodatka. Ne obećavati trajnu vezu ili automatski pristup u svakoj budućoj AI sesiji.
+
+Za sam unos uvjeta i privatnosti može biti dovoljan WordPress korisnik s ovlastima uređivanja stranica. Za postavke trgovine/instaliranje POC dodataka potreban je odgovarajući administratorski pristup. Samo Woo REST ključ ne pokriva sav sadržaj i hosting. Ne instalirati proizvoljni plugin za izvršavanje naredbi kao prečac do servera.
+
+## Prvi korak u cPanelu
+
+1. Provjeriti prikazuju li se Security → SSH Access i Advanced → Terminal. Hosting može te mogućnosti ograničiti. [S17]
+2. Pribaviti stvarni SSH hostname, port i korisničko ime te u Domains potvrditi Barberlandov document root. Ne pretpostaviti da je glavni public_html baš Barberland ili da je port 22.
+3. Ako je dopušten direktni SSH, pripremiti poseban ključ za ovaj rad. Korisnik u SSH Access → Manage SSH Keys → Import Key unosi samo javni ključ, a zatim ga autorizira; privatni dio ostaje u izvođenju i ne stavlja se u git/chat. [S17]
+4. Provjeriti identitet računa, host key neovisnim pouzdanim podatkom, WP/Woo verzije i dostupnost WP-CLI-ja prije prvog pisanja. Ne gasiti provjeru host ključa radi brzine.
+
+Zaseban SSH ključ nije zaseban korisnik niti izolacija na mapu. Ako hostingov unix račun drži sve tri stranice, njegove ovlasti mogu obuhvatiti sve tri. Prije zahvata provjeriti stvarne mogućnosti ograničenja i dosljedno koristiti potvrđeni WordPress path; ne izmišljati da poseban naziv ključa daje izolaciju. Ne tražiti pristup ostalom Hogarovu poslovanju radi uređivanja Barberlanda.
+
+## WordPress prijava i API
+
+Korisnik može napraviti zaseban WordPress račun za ovaj projekt s odgovarajućim ovlastima. Za browser rad najbolje je da korisnik sam unese vjerodajnice u predanom pregledniku; lozinka se ne upisuje u javni repozitorij ni projektne bilješke. Ako je potreban API: Users → Profile → Application Passwords, naziv npr. Barberland Integration. Taj se pristup može zasebno opozvati bez mijenjanja glavne lozinke. [S15, S16]
+
+Application Password nije lozinka za wp-admin. Nasljeđuje korisnikove ovlasti; sam naziv ne ograničava je na jednu stranicu/svrhu. Tajne prenositi samo putem dostupnog sigurnog povezivanja/unosa i čuvati izvan izvornog koda. Ne tražiti da korisnik zalijepi glavni cPanel password ili privatni SSH ključ u razgovor. Pronađen je WordPress poveznik u katalogu dostupnih alata, ali kompatibilnost baš s ovom samostalno hostanom instalacijom i potrebnim operacijama nije provjerena; ne tvrditi da instalacija poveznika rješava cijeli razvojni pristup.
+
+## Izmjene i objava
+
+Kod ostaje verzioniran u Barberland GitHub repozitoriju; vjerodajnice, backup baze, produkcijski logovi i podaci kupaca nikada u njemu. Prije promjene ciljano sačuvati pogođene postavke/sadržaj ili dodatak i pripremiti povrat. Za rad na sadržaju prvo pregledati postojeće Woo stranice, poveznice i potvrđene registrirane podatke Hogara; ne popunjavati OIB, adresu, kontakt, obradu podataka ili rokove iz pretpostavki.
+
+Pristup nije potvrda da su uvjeti ili privatnost objavljeni. Ovlasti obuhvaćaju konkretan korisnikov zadatak; ne pretvarati login u dopuštenje za stvarne bankovne isplate, GLS prikup bez određenih podataka ili mijenjanje obične Nishman/Echosline prodaje. Produkcijski POC slijedi vlastiti allowlist i plan povrata; WordPress content update i deploy dodataka odvojene su operacije.

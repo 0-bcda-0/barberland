@@ -78,3 +78,9 @@ Važne akcije: sigurno ponovno poslati događaj; povući snapshot; obnoviti vezu
 ## Izvan prve izvedbe
 
 Kartice, promocije, bankovno automatsko izvršavanje isplata, vlastita fiskalizacija, puni ERP konektori, podrška za svaki custom bundle i složena optimizacija ruta nisu implicitni MVP. Arhitektura ostavlja sučelja za proširenje.
+
+## Precizirana zarada, podjela i osobna korekcija
+
+Za Nishman predvidjeti verzionirano `margin_rule=wsd_standard_reference`: referentno C=(S-S/1,4)+0,20×S/1,4=3S/7. S je odabrana prodajna osnovica robe bez dostave; predloženo stvarna Barberland vrijednost, ne transferni lokalni nalog. Potvrditi poreznu osnovicu/instaliranu formulu. Za Echosline zasebno cjenovno pravilo. Pravilo izračuna ne pretvara lokalni Nishman Barberland bucket iz 0 u Standard proviziju.
+
+Management prikaz mora odvojiti robnu razliku, prihod dostave, zajedničke troškove, osnovicu za podjelu, Ivanovih/Janovih 50 %, Janovu zasebnu naknadu Hogaru i njegov preostali saldo. Naknada sadrži razdoblje, iznos, korisnika `jan`, primatelja/osnovu, odobrenje i status; nije automatska bankovna isplata ili vanjski račun Hogara samome sebi. Naknada ne ulazi ponovno u zajedničke troškove. Ako nema definiranog iznosa, prikazati da nije dogovoren, ne izmišljati naknadu.
