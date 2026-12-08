@@ -9,7 +9,7 @@ Primarni smjer je Hogarov GLS ugovor s prikupom kod vanjskog partnera i naplatom
 1. Barberland izračuna kupivost, doprinos, datum i raspodjelu paketa/naplate.
 2. Partnerov dodatak automatski provjeri i rezervira njegove stavke. Ne tražiti redovnu ručnu potvrdu.
 3. Kada svi dijelovi budu prihvaćeni, Hub pošalje obvezujuću radnu uputu. Prije toga nema neovisnog odlaska jednog partnera dok drugi nije osiguran.
-4. Partner pripremi robu, klikne spremno i dobije/potvrdi naljepnicu. „Spremno” se može integrirati s njegovim postojećim pakiranjem; nije financijsko knjiženje.
+4. Partner otvori standardnu Woo narudžbu s Barberland blokom i automatski pripremljenom naljepnicom. Pripremi robu, preuzme PDF s pozicijom 1–4 i potvrdi spremnost. Ispis nije financijsko knjiženje niti dokaz predaje.
 5. Hub preko centralnog GLS adaptera kreira naljepnicu i traži prikup. Redoslijed kreiranja naljepnice/prikupa prilagoditi potvrđenom GLS toku.
 6. GLS preuzme kod partnera i dostavi kupcu. Svaki paket ima svoj COD, referencu i povratnu adresu.
 7. Hub dobije logistički status; financijsko zatvaranje čeka zasebnu potvrdu doznake.
@@ -36,9 +36,9 @@ Dva dana je zamišljena učestalost, ne odabrani kalendar. Odrediti dane, cutoff
 | Više mjesta, doprinos nedovoljan, a objedinjavanje dostupno i održivo | Objedinjeno |
 | Ni jedna ugovorena opcija ne odgovara | Ne nuditi neizvedivu kombinaciju kao kupivu; prikazati istinit razlog/opcije prije potvrde |
 
-„Održivo” se ne računa samo iz cijene artikla: dodati kupčev prihod dostave, nabavu, broj paketa, standard 7, trošak preuzimanja i poznate naknade. Nijedan minimalni doprinos nije još odabran.
+„Održivo” se ne računa samo iz cijene artikla: dodati kupčev prihod dostave, nabavu, broj paketa, standard 7, trošak preuzimanja i poznate naknade. Minimalni doprinos još nije potvrđen; predložen POC prag max(5 EUR, 8 % robe) razrađen je u [projekciji](../business/contribution-proposal.md).
 
-Mješoviti hibrid (jedan partner direktno, drugi kroz Hogar) nije obvezan MVP. Predloženi prvi model koristi cjelokupnu izravnu podjelu ili dostupno objedinjavanje. Ako izvan-ZG partner ne može u objedinjavanje, njegov dio mora biti samostalno održiv za izravno slanje; ne slati ga tiho na nedostupnu turu. Točnu kombinacijsku politiku odabrati u backlogu.
+**Hibrid je naknadno potvrđen u opsegu:** izvedivi izravni dio šalje se čim može, dok se drugi dio objedini i pošalje kroz kasniju turu. Nakon potvrđene dostupnosti svih dijelova nema nepotrebnog čekanja najsporijeg dijela za otpremu spremnog paketa. Kupcu zasebno prikazati rokove i COD iznose. Doprinos uključuje sve završne pakete i trošak ture. Izvan-ZG partner ne šalje se tiho na nedostupnu turu. Ako objedinjeni ostatak nije održiv, problem ponude riješiti prije kupnje.
 
 ## Izračun očekivanog roka
 
@@ -67,3 +67,11 @@ Prvi neuspjeli pokušaj nije konačno nepreuzimanje. Tek konačni povrat/cancel 
 - Kome GLS ispostavlja račun i kako se prate zahtjevi za štetu.
 
 Nije autorizirano kontaktiranje GLS-a ovim dokumentiranjem. Popis je za Hogarov dogovor s njihovim predstavnikom.
+
+## Potvrđeni prozor prikupa i automatizacija
+
+Korisnik potvrđuje GLS prozor **ponedjeljak–petak, 11:00–15:00**, Europe/Zagreb. To nije jedinstveni cutoff naručivanja za sve partnere. Rok pripreme, obveza ranije najave i dostupna tura određuju se po partneru. Ne obećavati da će narudžba u 14:59 istog dana biti preuzeta. Hibrid ima više neovisnih obećanih raspona; ne prikazivati samo najsporiji datum kao da sve čeka.
+
+Službeni GLS Woo dodatak i MyGLS API daju osnovu za automatizaciju; Hub upravlja paketima i pozadinskim praćenjem, Supplier samo njegovim PDF-om. Detalji, nalazi iz koda, A4 pozicije i ograničenja u [GLS dokumentu](gls-labels-tracking.md). Nije potrebno da čovjek ručno provjerava svaki paket na GLS stranici.
+
+Za uparivanje prometa prioritetno testirati ClientReference/CODReference s BL prefiksom na stvarnom izvozu/doznaci. Promjena imena prikupne adrese ne mijenja pravnu osobu ili bankovnu uparivost. Na korisnikovoj slici naziv ID klijenta i naziv adrese razlikuju se pa prvo provjeriti vlasnika stvarnog ugovornog broja; brojevi i kontakti sa slike ne spremaju se u javni repo.

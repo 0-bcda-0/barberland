@@ -1,78 +1,64 @@
-# Otvorena pitanja, rizici i redoslijed razvoja
+# Stanje odluka i redoslijed razvoja
 
-## Što je sada napravljeno
+## Trenutačno stanje
 
-Dokumentirani su zahtjevi, promjene kroz raspravu, dva dodatka, protokol, logistički i novčani tokovi. Nema implementacije, instalacije, premještanja kataloga, ugovora ili pilot-pošiljke. Pravna/GLS pretpostavka nije tehnička potvrda.
+Dokumentacija i istraživanje su napravljeni; Hub/Supplier nisu implementirani, POC nije pokrenut, nije kontaktiran Frisko ni GLS. U postojećem woo-sales-dashboardu pregledan je kod; korisnik je odabrao **zasad samo specifikaciju, bez izmjene tog repozitorija**.
 
-## Odluke prije zaključivanja specifikacije za produkciju
+## Potvrđeno, više ne pitati kao otvorenu odluku
 
-| ID | Pitanje | Vlasnik odluke | Zašto je važno |
+- Preprodaja bez vlastitog lagera, Hogar prodavatelj pod Barberlandom, vanjski partner prodaje Hogaru i priprema robu.
+- Frisko koristi WooCommerce. Hogar koristi Synesis od Pupille za zalihe/račune/fiskalizaciju.
+- Zoran vodi Hogar/Echosline, Jan Nishman, Ivan i Jan Barberland uz omjer 50/50.
+- Nishman/Echosline zasebni operativni dobavljači, uz isti Hogar/isto fizičko skladište; nema vanjskih računa sebi.
+- Nishman nalog iz Barberlanda ima 0 dodatne Nishman provizije Janu.
+- Kupčeva dostava 7 EUR ukupno; iznad 40 EUR robe snosi je Barberland. Fiksni standard izlaznog paketa 7; partner ne unosi stvarnu tarifu.
+- Standardni Woo ekran narudžbe s dodatnim blokom, automatski PDF, A4 izbor početka 1–4.
+- GLS prikup prema korisniku pon–pet 11–15; priprema i cutoff po partneru.
+- Hibrid: izravni dio prvi, objedinjeni ostatak kasnije.
+- Samostalni cijeli/djelomični otkaz kad se roba može sigurno zaustaviti, automatski tracking i odvojena evidencija doznake.
+- POC prije Friska, Echosline/Nishman kao izolirani testni dobavljači.
+
+## Otvoreno za produkciju
+
+| ID | Pitanje | Vlasnik | Napomena |
 | --- | --- | --- | --- |
-| O01 | Konačno preprodaja ili drugi pravni odnos? | Korisnik/Hogar i pravni/računovodstveni savjetnik | Prodavatelj, računi, odgovornost i naplata |
-| O02 | Barberland poslovna cjelina Hogara ili stvarno novo društvo? | Vlasništvo/vodstvo | Za sada je samo Hogar naveden kao ugovorna stranka |
-| O03 | GLS potvrda centralnog modela | Hogar i GLS | Drugi prikup + Hogarov COD + povratna adresa |
-| O04 | Potvrđeni nabavni cjenik i PDV osnovice | Hogar i svaki partner | 30 % nije ugovor za sve artikle |
-| O05 | Je li 7 bruto ili neto i standard povrata? | Hogar/financije | Usporediva ekonomika i trošak nepreuzimanja |
-| O06 | Minimalni doprinos nakon svih poznatih troškova | Vodstvo Barberlanda | Vrijednost nije odabrana |
-| O07 | Radna kupčeva dostava 5 / besplatno iznad 40, točna granica i područja | Vodstvo | Jednoznačan checkout |
-| O08 | Raspored/ruta, cutoff, priprema, handling trošak | Operativa i partneri | Nema automatskog obećanja „svaka dva dana” bez kalendara |
-| O09 | Kombinacija izvan-ZG izravnog artikla i ZG artikala za objedinjavanje | Operativa/razvoj | Odabrati hibrid ili ograničenu ponudu prije checkouta |
-| O10 | Trenutak nastanka nabave, dospijeće, obračunski dan i povrati | Ugovorne strane/knjigovodstvo | Ne poistovjetiti naplaćeno s dospjelom obvezom |
-| O11 | Izvor količine i cijene kod Friska/Nishmana/Echoslinea | Partner i razvoj | Woo može biti samo prikaz ERP-a; bundle posebnosti |
-| O12 | Dostupnost centralnog COD izvještaja/API-ja | GLS/Hogar/razvoj | Delivery tracking nije bankovni dokaz |
-| O13 | Računi/eRačuni/fiskalni sustav i pristup brendovima | Hogar/knjigovodstvo | Bez dvostruke prodaje ili pravila „račun je izvještaj” |
-| O14 | Koje WP/Woo/PHP verzije i checkout prvi pilot podržava | Razvoj | Testabilan opseg kompatibilnosti |
-| O15 | Dobavljačeva naknada za pakiranje i konačni povrati | Komercijala | Nije dogovoreno i ne smije se izmisliti |
+| O03 | Stvarni GLS ClientNumber/nositelj, drugi prikup, Hogar COD i povratna adresa | Zoran/GLS | Na slici naziv ID klijenta i adrese nije isti; ne zaključivati po polju Ime |
+| O04 | Stvarni nabavni cjenik/osnovice prvog vanjskog partnera | Komercijala/knjigovodstvo | Ne blokira POC sa sintetičkim Nishman/Echosline cjenikom |
+| O05 | Porezna osnovica 7 i pravilo povratnog troška | Financije | Iznos standarda potvrđen, povrat nije automatski uključen |
+| O06 | Predloženi minimum max(5 EUR, 8 % robe) | Ivan/Jan | Scenarijski prijedlog, još nije potvrđen |
+| O07 | Točno 40 EUR i eventualna područja/iznimke | Vodstvo | POC pretpostavka: >40 besplatno, na 40 naplatiti 7 |
+| O08 | Ruta/cutoff/priprema i stvarna obrada | Svaki partner | GLS prozor nije raspored svih partnera |
+| O10 | Nabavna obveza, dospijeće, obračunski dan, odobrenja povrata | Ugovorne strane | Mjesečni izvještaj ne zamjenjuje račun |
+| O11 | Točan Synesis stock/rezervacijski i dokumentni tok | Zoran/knjigovodstvo/razvoj | Woo-only POC ne dokazuje ERP atomiku |
+| O12 | COD reference u izvještaju i bankovnoj doznaci | Zoran/GLS | Provjeriti stvarni izvoz, ne mijenjati naziv adrese kao zamjenu |
+| O13 | Synesis izvoz samo jedne maloprodaje, profitni centri | Knjigovodstvo/razvoj | Nalog dobavljaču ne fiskalizirati kao drugu kupnju |
+| O14 | WP/Woo/PHP, HPOS, checkout i staging pristupi | Razvoj | Potrebno prije implementacije/deploya POC-a |
+| O15 | Pakiranje/povrat i pripadajuće naknade | Komercijala | Nije dogovoreno i ne izmišljati |
+| O16 | Puna osnovica 50/50: troškovi, porezi, rezerve, način isplate | Ivan/Jan/Zoran | Omjer potvrđen; procjena nije neto primitak osobe |
 
-Ovo nisu nova pitanja za potvrdu prije samog zapisivanja dokumentacije. Dokumentacija je autorizirana; otvorene točke čuvaju se da ih razvoj ne pretvori u pretpostavljene ugovore.
+## POC prije komercijalnog kontakta
 
-## Rizici i odgovori
+Detaljan [plan P0–P7](../engineering/poc-plan.md): izolacija i inventura integracija; Echosline Supplier + Hub; rezervacije; GLS mock/test i A4; drugi partner/hibrid; otkaz/praćenje; financije i Nishman izvor; demonstracija. Ne čeka se prvi vanjski cjenik ili Friskov pristup da bi se napravio mock POC.
 
-| Rizik | Dogovoreni ili predloženi odgovor |
-| --- | --- |
-| Previše paketa za malu maržu | Selektivan katalog, pravilo tri načina, standard 7, rast asortimana tek uz održivu logistiku |
-| Slaba gustoća narudžbi za turu | Ne uključivati jeftin asortiman samo zbog širine kataloga; pratiti stvarne brojke |
-| Brži/jeftiniji izravni partner | Za jednopartnerske prodaje izravna otprema; kod više partnera vrijednost zajedničke ponude nije zajamčena |
-| Zastarjela zaliha | Autoritativni fond, atomska rezervacija, revizije, snapshot i svježina |
-| Dio narudžbe nedostaje | Koordinacija prije dispeča, oslobađanje rezerve, istinita obrada iznimke |
-| Nepreuzimanje | Trošak Barberlanda; ugovoriti odobrenje nabave i povratni trošak |
-| Povrat nakon isplate | Korekcija uz original i rezerva likvidnosti |
-| Partner nema vremena za dodatak | Jedan pripremni ekran, automatski prihvat, centralne naljepnice i obračun |
-| Hogarovi brendovi se financijski miješaju | Business-unit reference, interni transferi, ovlasti i bankovno uparivanje |
-| Prekid servera/dvostruki COD | Outbox/inbox, idempotency, oporavak vanjskog ishoda i alarm |
-| Zajednički GLS račun dopušta prijeboj drugih dugova/odbitke | Potvrditi ugovor i odvojiti bruto naplatu, odbitke i kanal; pravna odvojenost nije postignuta internom oznakom |
-| Dobavljač povuče suradnju | Zaustaviti novu prodaju, dovršiti postojeće obveze i završni obračun |
+## Redoslijed izrade
 
-## Predložene faze
+1. Zaključiti testne capabilityje i adapter granice, okruženja te sintetičke podatke.
+2. Katalog/mapiranje i standardni Woo radni nalog; source-channel oznake i sandbox izolacija od početka.
+3. Pouzdani transport, rezervacije/kompenzacije i cjenovni snapshot; financijska evidencija od prve testne transakcije.
+4. GLS adapter: usporedba službenog dodatka s tankim API adapterom; centralne vjerodajnice, automatska izrada, postojeći PDF/reprint, pozadinski statusi.
+5. Multi-direct, consolidation i potvrđeni hybrid, rokovi i raspodjela COD-a, sigurni otkazi.
+6. Obračuni dobavljača/profitnih centara, 50/50 kartice, korekcije i uparivanje naplate.
+7. Samo specifikacija Nishman dashboarda sada; kasnija izričita implementacija s testovima, cache migracijom i zasebnim PR-om.
+8. Provjerena demonstracija pa dogovor s Friskom/GLS-om i stvarni pilot, uz zasebno autoriziranu produkcijsku isporuku.
 
-### Faza 0 — poslovna potvrda
+## Rizici koje zadržavamo vidljivima
 
-Konačni pravni model, GLS konfiguracija, cjenik, rokovi i povrati. Partneri potpisuju svoje uvjete tek nakon pripreme konkretnih dokumenata; ovaj repo nije zamjena.
+Slab volumen za rutu, besplatni prag koji smanjuje doprinos, nepreuzimanje i roba vraćena Hogaru, isti stock izložen u više webshopova, kašnjenje ERP-a, dvostruka fiskalizacija, dupli GLS broj na retry, promjena nakon printa/predaje, doznaka bez reference i dvostruka Janova provizija. Odgovori su dokumentirani u pripadajućim specifikacijama, ne smatraju se riješenima bez provjere implementacije.
 
-### Faza 1 — katalog i zajednička zaliha
+## Mjerenje pilota
 
-Prototip obje strane, testni simple/variable uvoz, mapiranje nabave, čuvanje Barberlandovih opisa, provjera stvarnog fonda i rezervacije. Nishman kao prvi tehnički kandidat, bez pretpostavke da su njegovi custom bundleovi standardni proizvodi.
+Broj paketa/lokacija, doprinos po standardu, povrati i nepreuzimanja, stvarni agregirani GLS trošak, vrijeme pripreme i rada operatera, točnost obećanog datuma, gustoća ture, razlika procjene/potvrđenog rezultata, neslaganja doznaka/obračuna i vrijeme partnerovih radnji. Tek stvarni podaci opravdavaju promjenu praga ili širenje jeftinog kataloga.
 
-### Faza 2 — izravne COD pošiljke
+## Kasnije
 
-Jedan vanjski partner s odabranim mašinicama, centralni Hogar GLS adapter, naljepnica, prikup, povratna adresa, točna naplata i doznaka. Računovodstvena provjera. Bez promocija/kartica.
-
-### Faza 3 — više paketa
-
-Planer doprinosa, više izravnih mjesta, podijeljeni COD, kupčeve obavijesti, djelomična isporuka i povrat. Odvojeno praćenje svake naplate.
-
-### Faza 4 — ture i jeftiniji artikli
-
-Priprema skupnih naloga i kalendara, primopredaja, pakiranje kod Hogara, mjerena ekonomika rute. Tek tada proširenje odobrenog jeftinijeg asortimana.
-
-### Faza 5 — obračuni i otvrdnjavanje
-
-Financijsku evidenciju uvesti od prve transakcije; ova faza dovršava mjesečni UI/izvoz, korekcije, audit, nadzor i proceduru isplate. Ne odgađati osnovni novčani model do kraja.
-
-### Kasnije, samo po zahtjevu
-
-Kartice uz isti model naplate, drugi dostavljači, drugi ERP sustavi, sekundarni model naplate partneru, složen hibrid/rutiranje, eventualna nova pravna osoba i automatizirano bankovno izvršavanje. Nema implicitnog proširenja ovlasti.
-
-## Kako mjeriti pilot
-
-Broj narudžbi i paketa po lokaciji, doprinos nakon standarda, stvarni agregirani GLS trošak i razlika prema standardu, vrijeme pripreme, ispunjenje obećanog roka, nepreuzimanja, povrati, obrtaj/ostatak robe nakon povrata, vrijeme operatera i dobavljača, kašnjenje doznaka i neslaganja obračuna. Tek stvarni podaci opravdavaju širenje ponude.
+Kartice, promocije, bankovno automatsko izvršavanje isplata, drugi dostavljači/ERP-i, naplata partneru preko njegova ugovora, optimizacija ruta i eventualno novo društvo. Trenutačni zahtjev za planom ne uključuje automatski izradu/deploy tih funkcija.

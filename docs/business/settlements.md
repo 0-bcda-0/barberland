@@ -1,6 +1,6 @@
 # Novac, dostava i mjesečni obračuni
 
-Status: potvrđene poslovne namjere + predložena provedba. [Pravni model](legal-model.md) još treba potvrditi. Svi primjeri su ilustracije konačnih novčanih iznosa, bez zasebnog izračuna PDV-a; ostatak nije neto dobit.
+Status: potvrđene poslovne namjere + predložena provedba. [Pravni model](legal-model.md) preprodaje korisnik je potvrdio; konkretni ugovori/knjigovodstvena provedba slijede. Svi primjeri su ilustracije konačnih novčanih iznosa, bez zasebnog izračuna PDV-a; ostatak nije neto dobit.
 
 ## Pet odvojenih uloga
 
@@ -23,7 +23,7 @@ Preduvjet je GLS potvrda Hogarova ugovora, usluga i pristupa. Partner ne prepisu
 
 Kod Hogarova ugovora **ne umanjuj Friskovih 70 za 7 EUR**. Frisko nije platio prijevoz. GLS račun pripada Hogaru. Promjena stvarnog GLS računa s 6,20 na 8,10 ne mijenja dogovorenu nabavu niti zahtijeva partnerov unos.
 
-Ako kupac dodatno plati 5 EUR dostave: naplata je 105, nabava ostaje 70, standard je 7, ilustrativni ostatak 28. Kupčevu naknadu ne odbijaj dvaput od troška. Ako roba prema važećem pravilu prelazi prag besplatne dostave, ne dodavati 5.
+Ako kupac dodatno plati 7 EUR dostave: naplata je 107, nabava ostaje 70, standard je 7, ilustrativni ostatak 30. Ovaj primjer prikazuje mehaniku naknade; prema zadanoj politici roba 100 ima besplatnu dostavu. Kupčevu naknadu ne odbijaj dvaput od troška. Ako roba prema važećem pravilu prelazi prag besplatne dostave, ne dodavati 7.
 
 ## Fiksnih 7 i stvarni GLS račun
 
@@ -42,9 +42,9 @@ Ovo je sekundarni adapter, ne nužan dio početnog centralnog GLS modela. Pretpo
 | Slučaj, roba 100 / nabava 70 | Partner naplati | Partneru pripada nabava + fiksna dostava | Partner šalje Hogaru |
 | --- | ---: | ---: | ---: |
 | Besplatna dostava kupcu | 100 | 77 | 23 |
-| Kupac plaća dodatnih 5 dostave | 105 | 77 | 28 |
+| Posebna ilustracija: kupac plaća dodatnih 7 dostave | 107 | 77 | 30 |
 
-Kod drugog retka partner prvo koristi naplaćenih 5 za svoju dostavu. Iz Barberlandove razlike nadoknađuje se još 2; ne dodatnih 7. Time je ispunjena korisnikova želja da se partneru prioritetno pokrije njegov trošak, bez darovanja dodatnih 5 preko već pokrivenih 7.
+Kod drugog retka partner prvo koristi naplaćenih 7 za svoju dostavu. Iz Barberlandove razlike nadoknađuje se još 0; ne dodatnih 7. Time je ispunjena korisnikova želja da se partneru prioritetno pokrije njegov trošak, bez darovanja dodatnih 7 preko već pokrivenih 7.
 
 Ako je partner samo pakirao pod Hogarovim GLS-om, nema ovu automatsku naknadu 7. Dodatna naknada za pakiranje može postojati samo ako je posebno ugovorena i nije još dogovorena.
 
@@ -62,9 +62,9 @@ Jedan zajednički paket: standard 7, ostatak 38 prije troška skupljanja/pakiran
 
 U početku nema drugih plaćanja. Za svaki paket: cod = dodijeljena maloprodajna vrijednost stavki + dodijeljen dio kupčeve dostave. Nabavna vrijednost nije iznos koji se stavlja na naljepnicu kupcu.
 
-Invarijanta: zbroj cod svih aktivnih paketa = otvoreni iznos naplate narudžbe, uz evidentirane već plaćene/otkazane dijelove. Dostavu kupcu naplatiti ukupno samo jednom po zadanoj politici, ne 5 EUR svakom dobavljaču.
+Invarijanta: zbroj cod svih aktivnih paketa = otvoreni iznos naplate narudžbe, uz evidentirane već plaćene/otkazane dijelove. Dostavu kupcu naplatiti ukupno samo jednom po zadanoj politici, ne 7 EUR svakom dobavljaču.
 
-Ilustracija robe 20 + 10, kupčeva dostava 5: prvi paket 25, drugi 10, ukupno 35. Nisu to 35 + 35. Primjer demonstrira naplatu, ne isplativost slanja tako male košarice.
+Ilustracija robe 20 + 10, kupčeva dostava 7: prvi paket 27, drugi 10, ukupno 37. Nisu to 37 + 37. Primjer demonstrira naplatu, ne isplativost slanja tako male košarice.
 
 Predložena deterministička raspodjela: ako neki partner koristi svoj ugovor i plaća slanje, kupčevu dostavnu naknadu prvo dodijeliti tim paketima do njihove fiksne naknade, uz stabilan redoslijed; ostatak na centralni paket. U potpuno centralnom GLS modelu sav prihod dostave ide Hogaru, a raspored po paketima služi jednoznačnoj naplati. Raspodjela se zaključava pri izradi naljepnice i ne mijenja ovisno o redoslijedu stvarne dostave.
 
@@ -83,7 +83,7 @@ Predloženi znak: pozitivan neto saldo znači Hogar duguje vanjskom partneru.
 
 saldo = nabavna obveza + ugovorene naknade partneru - novac koji je partner prikupio za Hogar - odobrenja nabave - već izvršene isplate partneru + već primljene uplate partnera + ostale potpisane korekcije.
 
-Primjer centralno: 70 + 0 - 0 = +70. Partner naplaćuje bez kupčeve dostave: 70 + 7 - 100 = -23. Partner naplaćuje uz kupčevih 5: 70 + 7 - 105 = -28.
+Primjer centralno: 70 + 0 - 0 = +70. Partner naplaćuje bez kupčeve dostave: 70 + 7 - 100 = -23. Partner naplaćuje uz kupčevih 7: 70 + 7 - 107 = -30.
 
 Ilustracija razdoblja: deset partnerovih naplata po -23 i pet centralnih prodaja po +70 daje -230 + 350 = +120; Hogar plaća partneru 120. Pravno dopušteno zatvaranje/prebijanje i dokumente treba dogovoriti. Ne razvrstavati rezultat po oznaci brenda nego po stvarnoj pravnoj osobi.
 
@@ -107,3 +107,9 @@ Za management: poseban kanal BARBERLAND, troškovni centar, početno stanje, nab
 Broj njegovih narudžbi i isporučenih artikala; nabavna vrijednost; storna/odobrenja; ugovorene naknade dostave samo ako ih je on financirao; njegove prikupljene naplate samo u sekundarnom modelu; preneseni saldo; prethodne isplate; iznos za isplatu; datum/rok; status obračuna; poveznice na njegove dokumente. Ne prikazivati tuđe proizvode, ukupnu zaradu Hogara ili bankovne tajne.
 
 Ne zahtijevati od partnera mjesečno ponovno tipkanje svih stavki. Automatski sažetak uz mogućnost prijave neslaganja i izvoz za knjigovodstvo. Točan dan obračuna, prigovorni rok i uvjeti isplate još nisu određeni.
+
+## Odvojeni dobavljački centri i podjela vodstva
+
+Nishman i Echosline imaju vlastiti supplier_id/profitni centar i uobičajenu operativu, premda pravno pripadaju Hogaru. Njihova interna transferna vrijednost nije vanjski račun ili druga naplata. Barberlandov raspoloživi rezultat dijele Ivan i Jan 50/50; detalji u [podjeli](management-shares.md). Nishman izvorna Barberland narudžba ima 0 dodatne Nishman provizije Janu, uz njegovih 50 % na Barberlandu.
+
+Kupčeva dostava sada je potvrđeno 7 EUR ukupno, besplatna kada roba prelazi 40 EUR. Na točno 40 POC doslovno naplaćuje 7, označeno za konačnu potvrdu. Primjeri s robom 100 i dodanom dostavom su samo računovodstvene ilustracije posebne naknade, ne zadano checkout pravilo.

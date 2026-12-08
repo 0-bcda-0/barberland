@@ -31,7 +31,7 @@ Datum: 2026-12-08. Sve stavke opisuju ovu raspravu; ne pretpostavljaju potpisane
 
 ## Predloženo, nije konačno odabrano
 
-- Preprodaja preko Hogara kao primarni pravni model; korisnik izričito traži pojašnjenje prije konačne odluke.
+- Preprodaja je naknadno potvrđena; više nije otvoreni izbor (D23).
 - Barberland kao poslovna cjelina / profitni centar Hogara, uz buduću mogućnost novog društva.
 - Centralni GLS model kao primarni, naplata dobavljaču kao mogući kasniji adapter, ne obavezni dio MVP-a.
 - Detalji API-ja, HMAC, model redova, TTL rezervacije, raspored isplata, pravilo djeljivosti i zaokruživanja su inženjerski prijedlozi.
@@ -55,4 +55,28 @@ Korisnik je predložio da se za neisplativu već primljenu narudžbu kaže da ar
 
 ## Ilustracije, ne ugovorene konstante
 
-30 % razlike, 70 % nabavne vrijednosti, mašinica 100 EUR, proizvod 17 EUR i preuzimanje svaka dva dana korišteni su za objašnjenje. Nisu jamstvo iste marže za sve proizvode. Dostava kupcu 5 EUR i besplatna iznad 40 EUR jesu radna početna politika iz rasprave; treba potvrditi točnu granicu, poreznu osnovicu i iznimke prije objave.
+30 % razlike, 70 % nabavne vrijednosti, mašinica 100 EUR, proizvod 17 EUR i preuzimanje svaka dva dana ilustracije su, ne ugovor svih dobavljača. Stara kupčeva dostava 5 EUR zamijenjena je potvrđenom vrijednošću 7 EUR; iznad 40 EUR robe dostavu snosi Barberland. Primjer 70/100 potvrđuje vrstu odnosa, ne stvarni Friskov cjenik.
+
+## Naknadne korisnikove potvrde i dopune — 2026-12-08
+
+| ID | Odluka | Posljedica |
+| --- | --- | --- |
+| D23 | Preprodaja bez vlastitog lagera potvrđena | Hogar je prodavatelj kupcu, vanjski partner prodaje Hogaru i priprema paket |
+| D24 | Frisko koristi WooCommerce | Dobavljački dodatak odgovara njegovoj platformi, pristup/verzije još nisu provjereni |
+| D25 | Hogar koristi Synesis (Pupilla) | Stvarni autoritet zaliha i fiskalizacije; ne duplicirati račune |
+| D26 | Partner treba standardni Woo ekran narudžbe | Standardni list/detail, slike, naziv, SKU, varijacije i Barberland blok |
+| D27 | Automatska izrada GLS naljepnice, partner preuzima PDF | Odvojiti jednu pošiljku od ponovnih ispisa; A4 početna pozicija 1–4 |
+| D28 | POC prije kontakta s Friskom, Echosline kao testni dobavljač | Simulirati zasebnu lokaciju na testnim kopijama; bez utjecaja na poslovne zalihe |
+| D29 | Echosline webshop nema Synesis zalihu; Nishman/Echosline fizički isto skladište | POC ne dokazuje stvarni ERP stock; virtualne lokacije samo testna konfiguracija |
+| D30 | Ivan i Jan dijele rezultat Barberlanda 50/50 | Dva pokazatelja udjela, stanje procijenjeno/potvrđeno/isplaćeno, osnovica još detaljno definirati |
+| D31 | Nishman vodi Jan; Echosline i Hogar Zoran | Zasebni operativni dobavljači/profitni centri, isti pravni Hogar |
+| D32 | Nishman prodaja iz Barberlanda ne donosi Janu Nishman proviziju | Izvor Barberland nadjačava VIP/Bundle/Standard; zasebni Barberland Sales prikaz |
+| D33 | GLS prikup pon–pet 11:00–15:00 prema korisniku | Priprema/cutoff po partneru, ne obećati istodnevni prikup narudžbi u 14:59 |
+| D34 | Dostava kupcu 7 EUR, besplatna za robu iznad 40 EUR | Naknada ukupno jednom; točno 40 u POC-u naplata 7 kao doslovna pretpostavka |
+| D35 | Minimalni doprinos treba predložiti, zatim potvrditi | Prijedlog max(5 EUR, 8 % robe), nije potvrđena poslovna politika |
+| D36 | Rok/ruta/cutoff ovise o partneru | Unos pri onboardingu, bez izmišljenog univerzalnog kalendara |
+| D37 | Izravni dio ide prvi, objedinjeni ostatak kasnije | Hibrid je sada u opsegu; nezavisni rokovi/COD uz jedinstveni ukupni iznos |
+| D38 | Kupac treba samostalno otkazivati, po mogućnosti ukloniti artikl | Sigurna akcija dok fizička predaja nije zaključana; novi plan/COD i obavijest partneru |
+| D39 | Praćenje ne smije zahtijevati ručni GLS pregled | Centralni periodični dohvat statusa i parcel-level agregacija |
+
+Zahtjev „možda ažurirati woo-sales-dashboard” razrađen je u zasebnoj integracijskoj specifikaciji. Korisnik je na izričit upit odabrao **zasad samo specifikaciju**, bez izmjene koda tog repozitorija. Stvarno izdavanje/deploy nije autoriziran ovim dokumentiranjem.

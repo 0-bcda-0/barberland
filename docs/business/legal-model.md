@@ -1,12 +1,12 @@
 # Poslovni i pravni model
 
-Status: objašnjenje i preporuka, ne konačni ugovor ili potvrđeno porezno mišljenje. Vanjske izvore vidi u [popisu](../project/sources.md). Pred produkciju potvrditi konkretni ugovor i knjigovodstveni tok.
+Status: korisnik je potvrdio **preprodaju bez vlastitog lagera** i tok Frisko → Hogar → kupac. Usporedba drugih modela ispod je objašnjenje, ne otvoreni izbor. Konkretni ugovori, porezne osnovice i integracijska provedba nisu time verificirani. Vanjske izvore vidi u [popisu](../project/sources.md).
 
 ## Pravna osoba i brend
 
 Korisnik navodi: Hogar vodi Nishman i Echosline; Hogar sklapa ugovor s Friskom za Barberland. Zasebno vodstvo Barberlanda može imati svoje ovlasti, budžet, analitiku i interni rezultat unutar Hogara. Time ne nastaje novi OIB, pravna odgovornost ili drugi zakonski prodavatelj.
 
-Predloženi početni prikaz je Barberland kao brend/prodajni kanal, s Hogarom kao identificiranim trgovcem u uvjetima i računima. Ne tvrditi da je otvoreno zasebno društvo. Puni registrirani naziv, OIB, adresa, status PDV-a i ovlasti zastupanja nisu dostavljeni niti verificirani.
+Potvrđeni projektni prikaz je Barberland kao brend/prodajni kanal, s Hogarom kao trgovcem. Barberland vode Ivan i Jan, Nishman Jan, Echosline i Hogar Zoran. Interna raspodjela rezultata Barberlanda je 50/50 Ivanu/Janu. To ne stvara novu pravnu osobu. Puni registrirani podaci, status PDV-a i ovlasti još nisu verificirani.
 
 Ako kasnije postoji stvarno novo društvo Barberland, trebaju novi ugovori ili uredan prijenos, odvojene bankovne/GLS postavke i pravila knjiženja. Naplata preko Hogara za drugo društvo ne smije se samo uključiti tehničkom promjenom naziva.
 
@@ -23,7 +23,7 @@ Ako kasnije postoji stvarno novo društvo Barberland, trebaju novi ugovori ili u
 
 Riječ „provizija” u razgovoru nije dovoljna da odredi ugovor. ZOO posebno uređuje komisiju (čl. 785), trgovinsko zastupanje i posredovanje (čl. 835). Za samo posredovanje nalog nije automatsko ovlaštenje za primitak ispunjenja: čl. 837 predviđa posebnu pisanu punomoć. Ovo su razlike pravnih instituta, ne tvrdnja da jedan naziv ugovora rješava cjelokupnu platformsku naplatu. [S01]
 
-## Zašto preporuka ide prema preprodaji
+## Zašto je odabrana preprodaja
 
 Projekt želi jednu trgovinu, zajedničku košaricu, jednu dostavnu politiku, objedinjavanje različitih artikala i centralnu naplatu na Hogarov račun. To je jednostavnije objasniti kupcu i razviti uz Hogar kao prodavatelja. Vlastiti fizički lager ne mora postojati: Frisko može isporučiti artikl po nalogu za već ostvarenu prodaju uz dogovorenu odgodu plaćanja.
 
@@ -41,17 +41,19 @@ Kada se kupac naplaćuje u korist stvarnog prodavatelja preko druge osobe, ugovo
 
 Ako je pravna osoba ista, prijenos robe ili interni rezultat Barberlanda prema Nishmanu/Echoslineu jest interni upravljački obračun. Ne stvarati vanjski račun Hogar → Hogar, vanjsku isplatu sebi ili drugi prihod od iste maloprodaje. Partnerov dodatak može tehnički upravljati zalihom na tim stranicama, ali financijski partner ima oznaku internal_same_entity.
 
+Operativno Nishman i Echosline jesu obični dobavljači s odvojenim vodstvima, cijenama i izvještajima. Oznaka internal_same_entity ne smije sakriti njihov zasebni upravljački saldo. Za Barberlandovu Nishman prodaju Jan ne dobiva drugu Nishman proviziju: izvorni nalog mora biti označen Barberland, stopa tog Nishman obračuna 0. Pravila [integracije](../specifications/nishman-commission.md) i [podjele 50/50](management-shares.md) odvojena su.
+
 Zajednički GLS račun ne znači zajednički prikaz svih podataka svim vodstvima. Pristup Barberlandovim narudžbama i podaci o doprinosu drugih kanala moraju biti ograničeni u aplikaciji. Konačne ovlasti prema banci/GLS-u ovise o ugovoru i administraciji tih sustava.
 
 ## Računi, mjesečni obračun i fiskalizacija
 
 Mjesečni obračun prikazuje obveze i uplate; nije sam po sebi račun ili eRačun. Rok plaćanja i trenutak izdavanja računa nisu ista stvar. Prema službenom objašnjenju Porezne, od 2026. primjenjuju se fazne B2B obveze eRačuna, ovisno o PDV statusu, a proširenje za obveznike izvan PDV-a slijedi od 2027. [S02]
 
-Ne implementirati vlastitu fiskalizaciju kao usputnu značajku logističkog dodatka. Predvidjeti adapter za postojeći računovodstveni/fiskalni sustav, identifikatore računa, odobrenja, KPD gdje je potrebno i evidenciju zatvaranja naplate. Razlikovati krajnjeg potrošača i poslovnog kupca. Konkretni tok potvrđuje knjigovodstvo prije puštanja naplate.
+Hogar koristi Synesis od Pupille za račune, fiskalizaciju i poslovne zalihe. Ne implementirati paralelnu vlastitu fiskalizaciju. Synesis adapter i oznake izvorne prodaje moraju spriječiti drugi račun kupcu kada nalog stigne na Nishman/Echosline. Interni upravljački transfer nije novi prodajni račun. Pred produkciju potvrditi tok izvoza/uvoza i dokumente sa Zoranom/knjigovodstvom.
 
 ## Što potvrditi
 
-1. Preprodaja kao konačni model i Hogar kao zakonski prodavatelj.
+1. Provedbu već potvrđene preprodaje i Hogara kao prodavatelja u ugovorima/Synesisu.
 2. Status PDV-a i osnovice cjenika, 7 EUR i eventualnih naknada.
 3. Nabavni cjenik ili točna formula rabata po stavci; dopuštena izmjena cijena.
 4. Dospijeće računa i pravila obračuna naplaćenih/nepreuzetih/povratnih stavki.

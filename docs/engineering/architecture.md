@@ -30,6 +30,9 @@ Zahtjev je pouzdan modularan WordPress dodatak, ne nužno zaseban mikroservis. T
 | SupplierStatement | razdoblje, događaji, saldo, zaključavanje, isplata |
 | PickupBatch | ruta/termin, partneri i stavke, potvrda primopredaje |
 | Outbox/Inbox | event_id/idempotency, hash tijela, pokušaji i potvrda |
+| PrintJob | postojeći shipment ID-jevi, A4 pozicija, partner/print station, PDF i potvrda ispisa ako postoji |
+| ChangeRequest | ovlašteni kupac, verzija plana, zahvaćene stavke, zaključavanje predaje i konačni ishod |
+| ManagementAllocation | osnovica razdoblja, Ivan/Jan 50/50, procjena/odobrenje/isplata i korekcije |
 | AuditEvent | tko, kada, zašto i što se promijenilo; bez tajnih/pretjeranih podataka |
 
 Vanjske reference jedinstvene po tenant/supplier. Shipment mora moći sadržavati samo dio quantity iste narudžbene stavke. Ne pretpostaviti jedan supplier_order = jedan fizički paket = jedna uplata.
@@ -54,8 +57,8 @@ flowchart TD
     B -->|Da| C["Izravni plan"]
     B -->|Ne| D{"Dovoljan doprinos zasebnog slanja?"}
     D -->|Da| E["Više izravnih paketa"]
-    D -->|Ne| F{"Dostupno i održivo objedinjavanje?"}
-    F -->|Da| G["Objedinjeni plan i kasniji rok"]
+    D -->|Ne| F{"Izvediv objedinjeni ili hibridni plan?"}
+    F -->|Da| G["Grupe paketa i zasebni rokovi"]
     F -->|Ne| H["Prilagodba ponude prije kupnje"]
 ```
 
@@ -90,3 +93,11 @@ Retention i uloge obrade osobnih podataka određuju se s pravnim/operativnim dog
 Obavezno business_unit_id na planovima, paketima, financijskim događajima i izvještajima. GLS reference moraju se moći upariti s Barberlandom i kada izvještaj sadrži Nishman/Echosline. Interna transferna vrijednost nije vanjski račun ni drugi prihod.
 
 Buduća nova pravna osoba ne mijenja povijesnog prodavatelja starih narudžbi. Promjena se radi s datumom važenja, novim ugovorima i eksplicitnom migracijom odgovarajućih podataka/ovlasti.
+
+## Novije potvrđene nadogradnje dizajna
+
+Hibrid ima neovisne rasporede otpreme nakon potvrđene dostupnosti svih dijelova. Standardni partnerov Woo order UI je primaran. Središnji tracker automatski usklađuje aktivne pakete; Nishmanov analitički dashboard zadržava svoju malu arhitekturu bez tracking polling-a.
+
+Synesis je fizički stock/accounting autoritet Hogara; privremene rezervacije i committed-neizvezene stavke moraju se koordinirati s potvrdom ERP dokumenta. Dobavljački interne/same-entity operacije ne stvaraju drugi račun kupcu. Echosline POC koristi izolirano simulirano stanje.
+
+Kupčeva izmjena ima zasebno requested/locked/transport_pending/applied/rejected/exception stanje. Ne zamjenjuje obični customer status. PrintJob ne kreira pošiljku. ManagementAllocation ne izvršava bankovnu uplatu i ne povećava Nishmanovu proviziju za Barberland nalog.

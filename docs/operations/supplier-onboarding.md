@@ -41,6 +41,8 @@ Ovo je popis točaka za sastavljanje ugovora, nije gotov pravno odobren ugovor.
 
 ## Minimalni partnerov ekran
 
+Potvrđeno: osnovna obrada ostaje u **standardnom WooCommerce popisu i detalju narudžbe**, s filterom/oznakom Barberland. Slike, nazivi, SKU, varijacije i standardni Woo podaci ostaju; Barberland dodaje radnu uputu i GLS blok. Skupni pregled ture/obračuna može biti dodatak, ali nije novi obavezni order ekran.
+
 - Danas za pripremu: njegovi SKU-ovi, naziv, varijanta, količina, rok i jasan način predaje.
 - Velika poruka: ŠALJE GLS KUPCU ili PREUZIMA BARBERLAND; nikad obje neusklađene upute.
 - Spremno za predaju; naljepnica/ispis kada postoji; prijava nedostatka ili problema.
@@ -49,3 +51,9 @@ Ovo je popis točaka za sastavljanje ugovora, nije gotov pravno odobren ugovor.
 - Status veze; većinu tehničkih grešaka obrađuje Barberland.
 
 Ne tražiti od partnera da obračunava maržu, čita cijelu kupčevu košaricu ili ručno kreira drugu GLS pošiljku. Nema njihove fakture krajnjem kupcu za istu prodaju ako je potvrđen model Hogarove preprodaje. Njihovi B2B računi Hogaru i dalje postoje kroz dogovoreni računovodstveni tok.
+
+## Interni piloti prije vanjskog partnera
+
+Frisko koristi WooCommerce prema korisnikovoj potvrdi. Prije kontakta s njim POC uključuje Echosline i Nishman kao uobičajene operativne dobavljače s odvojenim ekranima/izvještajima. Vodstva: Echosline Zoran, Nishman Jan, Barberland Ivan/Jan. Ista pravna osoba ne znači isti upravljački saldo. [POC plan](../engineering/poc-plan.md).
+
+Partner dobiva automatski PDF i skupni A4 ispis od pozicije 1–4, bez popunjavanja GLS forme. Ponovni ispis nije nova pošiljka. Pri uključenju treba provjeriti Synesis/ostale integracije da interni radni nalog ne stvori drugi račun kupcu.

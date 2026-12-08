@@ -7,13 +7,18 @@ Ažurirano: **8. prosinca 2026.**, Europe/Zagreb.
 ## Pregled u dvije minute
 
 - Hogar vodi Nishman i Echosline te ima GLS ugovor. Korisnik navodi da Hogar sklapa i ugovore s partnerima za Barberland.
-- Barberland ima zasebno vodstvo i treba odvojen poslovni obračun. To samo po sebi ne stvara drugu pravnu osobu.
-- Preporučeni, još pravno/računovodstveno nepotvrđeni model: **Hogar prodaje kupcu pod brendom Barberland; vanjski partner prodaje robu Hogaru i obavlja pripremu paketa.**
+- Barberland vode **Ivan i Jan**, raspodjela njegovog dogovorenog rezultata je **50 % / 50 %**. Nishman vodi Jan, Echosline i Hogar vodi Zoran. Kanali su operativno odvojeni, uz istu pravnu osobu Hogar.
+- **Potvrđeni projektni model: preprodaja bez vlastitog lagera. Hogar prodaje kupcu pod brendom Barberland; vanjski partner prodaje robu Hogaru i obavlja pripremu paketa.** Primjer računa: Frisko → Hogar 70 EUR; Hogar → kupac 100 EUR. Konkretni ugovori/cjenici još slijede.
 - Cilj logistike: GLS preko Hogarova ugovora preuzima paket kod partnera; sav novac od pouzeća dolazi Hogaru. **Ovu kombinaciju mora potvrditi GLS za konkretni ugovor.**
 - Početno postoji samo pouzeće. Nema kupona ni sniženja. Kartice su buduće proširenje, ne dio prve verzije.
 - Početno se odabiru proizvodi koji su održivi za izravno slanje; jeftiniji artikli dodaju se postupno s rastom prometa i mogućnosti preuzimanja.
 - Uvoz proizvoda uključuje slike/opise. Poslije se automatski usklađuje zaliha i tehnički nabavni podaci, bez prepisivanja Barberlandovih opisa, slika i prodajnih cijena.
 - Interni standard dostave je **7 EUR po izlaznom paketu**, promjenjiv u postavkama. Partner ne prepisuje stvarni trošak svakog paketa.
+- Kupac plaća **7 EUR ukupne dostave**; kada je vrijednost robe **iznad 40 EUR**, Barberland pokriva dostavu. Za POC doslovno: na točno 40 EUR naplaćuje se 7; konačni granični slučaj treba potvrditi.
+- Frisko koristi WooCommerce. Hogar koristi **Synesis (Pupilla)** za stvarne zalihe, račune i fiskalizaciju; Echosline webshop zasad nema vezu sa Synesis zalihom.
+- Nishman i Echosline uključuju se kao uobičajeni dobavljači u operativi, ali bez vanjske fakture Hogar → Hogar. Nishmanova narudžba iz Barberlanda ima **0 Nishmanove provizije Janu**, dok Jan zadržava svoju polovicu Barberlandova dogovorenog rezultata.
+- Partner radi u standardnom WooCommerce pregledu i detalju narudžbe, uz slike, SKU i postojeća polja, s dodanim Barberland/GLS blokom.
+- POC se radi prije kontakta s Friskom na odvojenim testnim kopijama Echoslinea/Nishmana i Barberlanda; odvojene lokacije mogu se simulirati. Stvarne zalihe, fiskalizacija i GLS produkcijski prikup ne aktiviraju se samim testiranjem.
 - Neuspjela dostava vraća paket na dogovorenu adresu pošiljatelja; troškove snosi Barberland. Kod djelomično preuzetih narudžbi već isporučeni dio ostaje evidentiran.
 - Potrebna su dva dodatka: **Barberland Hub** na Barberlandu i **Barberland Supplier** kod WooCommerce partnera.
 
@@ -24,6 +29,7 @@ Ažurirano: **8. prosinca 2026.**, Europe/Zagreb.
 | Sve s jednog mjesta otpreme | Partner šalje izravno |
 | Više mjesta, dovoljan ostatak nakon svih dostava | Svaki partner šalje svoj dio |
 | Više mjesta, premalen ostatak za zasebne pakete | Objedinjeno preko Barberlanda, ako ruta i ekonomika to dopuštaju |
+| Dio se može poslati odmah, drugi se mora objediniti | **Hibrid:** dostupni izravni dio ide prvi, ostatak kroz sljedeću turu; vlastiti rok i COD svakog paketa |
 
 Rok i podjela pouzeća moraju biti prikazani **prije potvrde kupnje**. Nema korisničkog procesa „možda ćemo prodati / potrebna provjera”. Tehničke iznimke i dalje se moraju nadzirati interno. Neisplativost se ne prikazuje kao izmišljeni nedostatak zalihe.
 
@@ -34,16 +40,22 @@ Rok i podjela pouzeća moraju biti prikazani **prije potvrde kupnje**. Nema kori
 | Što je dogovoreno i što se promijenilo | [Dnevnik odluka](docs/project/decisions.md) |
 | Preprodaja, provizija i odnos Hogar–Barberland | [Poslovni i pravni model](docs/business/legal-model.md) |
 | Kako odvojiti vodstvo i rezultat unutar Hogara | [Upravljanje Barberlandom](docs/business/hogar-governance.md) |
+| Kako podijeliti rezultat Ivanu i Janu | [Podjela 50/50](docs/business/management-shares.md) |
 | Kako se računaju novac, dostava i isplate | [Financijski model](docs/business/settlements.md) |
+| Koji minimalni doprinos predlažemo za POC | [Projekcije isplativosti](docs/business/contribution-proposal.md) |
 | Što partner potpisuje i radi | [Suradnja s dobavljačima](docs/operations/supplier-onboarding.md) |
 | Kako radi GLS i objedinjavanje | [Logistika](docs/operations/logistics.md) |
+| Automatske naljepnice, A4 pozicije i praćenje | [GLS istraživanje i dizajn](docs/operations/gls-labels-tracking.md) |
 | Što vidi kupac | [Kupnja i obavijesti](docs/operations/customer-experience.md) |
+| Kako kupac otkazuje ili uklanja artikl | [Otkazivanje](docs/operations/cancellations.md) |
 | Kako se uvoze proizvodi i čuva zajednička zaliha | [Katalog i zalihe](docs/specifications/catalog-inventory.md) |
 | Što radi glavni dodatak | [Barberland Hub](docs/specifications/hub-plugin.md) |
 | Što radi partnerov dodatak | [Barberland Supplier](docs/specifications/supplier-plugin.md) |
 | Kako dodaci komuniciraju | [API i protokol](docs/specifications/integration-protocol.md) |
 | Podaci, stanja i tehnički rubovi | [Arhitektura](docs/engineering/architecture.md) |
 | Kada se smatra da sustav radi | [Scenariji prihvata](docs/engineering/acceptance.md) |
+| Kako testirati prije Friska | [Plan POC-a](docs/engineering/poc-plan.md) |
+| Nishmanov dashboard i sprječavanje dvostruke provizije | [Integracija provizija](docs/specifications/nishman-commission.md) |
 | Što još treba potvrditi i kojim redom razvijati | [Otvorena pitanja i razvoj](docs/project/roadmap.md) |
 | Izvori vanjskih činjenica | [Izvori](docs/project/sources.md) |
 

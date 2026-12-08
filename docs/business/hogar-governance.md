@@ -1,12 +1,12 @@
 # Hogar i odvojeno upravljanje Barberlandom
 
-Status: predloženo organizacijsko uređenje prema korisnikovoj namjeri. Ne tvrdi da postoji nova pravna osoba ili dogovor o podjeli dobiti.
+Status: potvrđeno zasebno vodstvo i omjer 50/50; detalji osnovice i isplate još se uređuju. Ne postoji potvrda nove pravne osobe.
 
 ## Što korisnik želi
 
 Hogar već vodi Nishman i Echosline, ima GLS ugovor i sklapa ugovore s Friskom za Barberland. Barberland ima drugo vodstvo i treba vlastiti pregled poslovanja, odluke i obračun. Navod „odvojena firma” stavljen je u navodnike; nije potvrđeno osnivanje zasebnog društva.
 
-Predloženi početak: Barberland je odvojeni prodajni kanal/profitni centar iste pravne osobe. Ugovori, bankovna potraživanja i zakonske obveze ostaju Hogarovi; operativne ovlasti raspoređuju se interno. Ako cilj zapravo jest zasebna pravna osoba i izolacija odgovornosti, potreban je drugi pravni projekt, ne samo postavka dodatka.
+Potvrđeni projektni početak: Barberland je odvojeni prodajni kanal/profitni centar iste pravne osobe. Ugovori, bankovna potraživanja i zakonske obveze ostaju Hogarovi; operativne ovlasti raspoređuju se interno. Ako cilj zapravo jest zasebna pravna osoba i izolacija odgovornosti, potreban je drugi pravni projekt, ne samo postavka dodatka.
 
 ## Matrica uloga
 
@@ -18,7 +18,7 @@ Predloženi početak: Barberland je odvojeni prodajni kanal/profitni centar iste
 | Financije/knjigovodstvo Hogara | Računi, doznake, odobrenja, obračuni i evidentiranje isplata |
 | Partner | Samo njegovi artikli, priprema, naljepnice i njegov obračun |
 
-Ovo su projektirane uloge. Točne osobe, ovlasti potpisa, bankovno ovlaštenje i način nagrađivanja managementa nisu dostavljeni.
+Potvrđene osobe: Ivan i Jan vode Barberland i dijele njegov dogovoreni rezultat 50/50; Jan vodi Nishman; Zoran vodi Echosline i Hogar. Ovlasti potpisa, bankovno ovlaštenje i potpuni model osnovice/isplate još treba urediti. Detalji u [podjeli](management-shares.md).
 
 ## Odvajanje brojeva
 
@@ -40,7 +40,7 @@ Partneru se ne šalje zahtjev da utvrđuje stvarnu tarifu po paketu. Ako Hogar i
 - Tko odobrava nove partnere, cjenike, asortiman i minimalni doprinos.
 - Kako se obračunava nabavna/transferna vrijednost Nishman/Echosline robe unutar istog Hogara.
 - Kako se dijele zajednički troškovi i tko snosi odstupanje od standarda dostave.
-- Ima li vodstvo naknadu, bonus ili ugovorenu podjelu rezultata; osnovica i vrijeme obračuna nisu odabrani.
+- Podjela rezultata je 50/50 Ivanu/Janu; treba potvrditi osnovicu troškova, porezni tretman i vrijeme obračuna/isplate.
 - Tko odobrava mjesečne isplate partnerima i tko ih izvršava.
 - Što se događa s narudžbama, zalihom kod Hogara, povratima i domenom/kodom pri prestanku odnosa.
 - Koji su podaci/računi dostupni vodstvu, bez potrebe za pristupom cijelom Hogarovu poslovanju.
@@ -52,3 +52,7 @@ Odvojena WordPress administracija ili interni izvještaj ne mijenjaju identitet 
 ## Moguća kasnija migracija
 
 Ako se osnuje zasebno društvo: utvrditi novi seller_id, račune i ugovore, GLS primitak naplate, odgovornost za stare povrate, prijenos prava uporabe kataloga i osobnih podataka gdje je primjenjivo te početno stanje obveza. Stare narudžbe zadržavaju stvarnog prodavatelja i ugovor koji su vrijedili pri kupnji. Nema retroaktivnog preimenovanja Hogarove prodaje.
+
+## Operativni dobavljači i nulta Nishman komisija
+
+Nishman i Echosline treba prikazati kao zasebne dobavljače/profitne centre s vlastitim vlasnicima operative. Isti fizički fond ne duplicira se. Za prodaju s Barberlanda Jan ne prima i Nishmanovu proviziju; izvor se prepoznaje trajnom oznakom, ne imenom kupca. Istodobno sudjeluje u Barberlandovoj podjeli 50/50. Hogarov administrativni okvir ne uklanja njegovu pravnu odgovornost prodavatelja niti daje smisao dvostrukoj fakturi.

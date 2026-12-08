@@ -20,11 +20,11 @@ Status: predloženi naziv i dizajn; nema implementacije. Instalira se na barberl
 
 - legal_entity: Hogarovi potvrđeni registrirani podaci; business_unit BARBERLAND; currency EUR; timezone Europe/Zagreb.
 - outbound_shipping_standard: početno 700 centi; eksplicitna porezna osnovica; verzija i datum primjene.
-- minimum_contribution: konfigurabilno, vrijednost nije dogovorena; ne izmisliti 10 EUR ili drugi prag kao odluku korisnika.
-- customer_shipping_policy: radno 500 centi, besplatno iznad 4000; potvrditi jednakost na pragu i osnovicu prije objave.
-- pickup_schedule: dani, cutoff, priprema, kalendar; „svaka dva dana” nije dovoljan operativni unos.
+- minimum_contribution: predložen POC prag max(500 centi, 8 % robe), čeka potvrdu; vidi [projekciju](../business/contribution-proposal.md).
+- customer_shipping_policy: potvrđeno 700 centi ukupno, besplatno kada roba prelazi 4000; na točno 4000 POC doslovno naplaćuje 700 uz označenu pretpostavku. Dostava ne ulazi u robni prag.
+- pickup_schedule: GLS pon–pet 11:00–15:00 prema korisniku; priprema/cutoff i ture zasebno po partneru. Dolazak narudžbe unutar prozora ne jamči istodnevni prikup.
 - pickup_cost_standard, handling_cost_standard i return_cost_policy: odabrati prije izračuna stvarne održivosti objedinjavanja.
-- supplier: direct_enabled, consolidation_enabled, lokacije i rokovi, cjenik, izvor zalihe, internal_same_entity, settlement_terms.
+- supplier: direct_enabled, consolidation_enabled, lokacije i rokovi, cjenik, izvor zalihe, internal_same_entity, profit_center_id, settlement_terms. Nishman/Echosline zasebni operativni supplier_id-jevi unatoč istom Hogaru.
 - gls_account: čuva se samo centralno i ne šalje Supplieru. Nikad u git ili obični izvoz postavki.
 - feature_flags: COD uključen; kartični gateway i promocije izvan MVP-a; supplier_collects adapter isključen dok nije ugovoren.
 
@@ -34,6 +34,7 @@ Status: predloženi naziv i dizajn; nema implementacije. Instalira se na barberl
 2. Grupiraj po stvarnom mjestu otpreme i izvedivoj konfiguraciji paketa, ne slijepo po brendu.
 3. Izračunaj ukupni prihod, nabavu i standardni doprinos opcija na istoj osnovici.
 4. Primijeni jedno mjesto → direct; više mjesta uz dovoljno doprinosa → multi_direct; inače dostupna/održiva consolidation.
+   Za mješovitu izvedivost podrži potvrđeni hybrid: izravni dio ide prvi, ostatak kroz turu, uz cijenu svih paketa i vlastite datume. Ne čeka se nepotrebno da stigne najsporiji dio nakon što su rezervacije svih dijelova potvrđene.
 5. Ako za kombinaciju nema izvedivog plana, ponudi istinitu korekciju košarice prije potvrde. Ne prihvati kupnju kao „možda”.
 6. Izračunaj datume, jednu ukupnu kupčevu dostavu, broj paketa i COD raspodjelu.
 7. Sačuvaj plan_version/hash ponude. Pri završnoj potvrdi ponovno provjeri uvjete; bitna promjena zahtijeva osvježenu kupčevu potvrdu, bez tihe promjene ukupnog iznosa/roka.
@@ -48,7 +49,7 @@ Narudžba sadrži snapshot prodajnih i nabavnih cijena, partnera/lokacija, pravn
 
 ## GLS i minimalni partnerov rad
 
-Nakon spremnosti partnera Hub obavlja poziv za pošiljku/prikup i dostavlja njegovu naljepnicu. Koji GLS servis/kod/endpoints točno podržava cijelu kombinaciju treba potvrditi: ne prepisivati interni API projekta u navodno postojeću GLS funkciju.
+Nakon potvrđenog plana Hub automatski priprema pošiljku/naljepnicu za izravni dio; partneru PDF postaje dostupan u standardnom Woo detalju. Zakazivanje prikupa može čekati spremnost i potvrđeni termin. PDF/ispis, naljepnica i fizički prikup odvojena su stanja. A4 pozicija 1–4/skupni ispis ne stvaraju nove pakete. Usporedba službenog GLS dodatka i centralnog adaptera dio je [GLS POC-a](../operations/gls-labels-tracking.md).
 
 Kod timeouta prije ponovnog kreiranja provjeriti postojeću pošiljku prema referenci; ako GLS nema podršku pouzdanom pronalasku, označiti internu transportnu iznimku umjesto automatskog stvaranja još jednog COD-a. Ispis već postojeće naljepnice nije novo slanje.
 
@@ -58,7 +59,15 @@ Za zajedničku turu Hub generira skupni popis po partneru i popis pakiranja po k
 
 Odvojeni statusi naloga, paketa, naplate i obračuna. GLS status delivered ne zatvara bankovnu naplatu. Omogućiti centralni uvoz/adapter izvještaja COD doznaka; ako API nije dostupan, kontrolirani centralni CSV uvoz je prihvatljiv prijedlog, bez dobavljačeva ručnog rada.
 
+Logistički statusi dohvaćaju se automatskim centralnim pozadinskim poslom, početno predložen interval 30 minuta uz limite/backoff. Ne postoji obveza čovjeka da otvara GLS tracking svakog paketa. Stanje cijele narudžbe agregira se iz svih aktivnih paketa, uključujući hybrid.
+
 Mjesečni obračun iz [financijskog modela](../business/settlements.md) prikazuje obvezu i predloženu isplatu, ne automatski nalog banci. Isti Hogarovi brendovi prikazuju interne rezultate, ne vanjska plaćanja. Pristup managementu Barberlanda ograničen je na njegov kanal.
+
+Dodati management-share modul za Ivana/Jana 50/50: procijenjeno, odobreno raspoloživo i isplaćeno odvojeno; osnovica se prikazuje. Nishman provizija za ovu prodaju je 0, odvojeno od Janova udjela Barberlanda. Adapter za Synesis ne dopušta drugi račun kupcu preko dobavljačkog naloga.
+
+## Kupčeve izmjene
+
+Predvidjeti cijeli i djelomični otkaz do sigurne fizičke predaje, za vlasnika/gosta s autorizacijom. Revidirati rezervacije, naloge, naljepnice, COD i ukupnu dostavu uz jasnu novu kupčevu potvrdu. Detalji [otkazivanja](../operations/cancellations.md). Već poslani/plaćeni dio ne prepisuje se.
 
 ## Administracija
 

@@ -15,6 +15,14 @@
 - Ne pretvaraj ilustracije (30 %, 70 EUR, dva dana) u univerzalne ugovorene vrijednosti.
 - Hogar, poslovna cjelina Barberland, dobavljač, brend, WooCommerce stranica i mjesto otpreme različiti su pojmovi.
 - Nishman i Echosline pod istim Hogarom ne stvaraju automatski vanjsku B2B prodaju Hogara samome sebi.
+- Poslovni model preprodaje bez vlastitog lagera korisnik je potvrdio. Ne vraćati ga na otvoreno pitanje; ugovorna provedba i GLS ovlasti ostaju zasebni.
+- Nishman i Echosline jesu zasebni operativni dobavljači i profitni centri. Razlikovati supplier_id, profit_center_id, legal_entity_id i fizički stock_pool_id.
+- Narudžba iz Barberlanda kod Nishmana ima obaveznu izvornu oznaku i 0 Nishmanove provizije, s prednošću nad VIP/Bundle/Count-as-Standard. To ne ukida Janov Barberland udio.
+- Ivan i Jan dijele Barberlandov dogovoreni rezultat 50/50; prikaz procjene, potvrđeno raspoloživog i isplaćenog odvojeni su. Osnovica svih troškova još se usuglašava.
+- Partnerov UI je standardni WooCommerce order list/detail s proširenjima, ne obavezni drugi custom ekran.
+- Kupčeva ukupna dostava je 7 EUR, besplatna kada roba prelazi 40 EUR. Ne vraćati staru cijenu 5 EUR; na točno 40 POC pretpostavku jasno označiti.
+- Hibrid isporuke odobren je: izravni dio ne čeka turu za ostatak, nakon zajedničke potvrde dostupnosti; otkaz/povrat rješavati po stavci/paketu.
+- Hogarov produkcijski stock/accounting autoritet je Synesis, ne neograničeni Woo-only fond Echoslinea. POC koristi izolirano simulirano stanje.
 - Cilj je minimalan rad partnera. Automatiziraj potvrdu uz provjeru zalihe; ručna potvrda svake narudžbe nije zadano pravilo.
 - Početno samo pouzeće, bez kupona/sniženja. Novčani model mora podržati kasnije druge načine plaćanja bez poistovjećivanja pošiljatelja s primateljem novca.
 - Standard 7 EUR nije stvarni GLS račun. Ne zahtijevaj od partnera trošak po paketu; stvarni ukupni GLS trošak prati Hogar zasebno.

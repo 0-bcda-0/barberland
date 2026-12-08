@@ -7,7 +7,7 @@ Ovo su zahtjevi provjere, **ne rezultati testiranja postojećeg dodatka**. Testo
 | ID | Scenarij | Očekivanje |
 | --- | --- | --- |
 | A01 | Sve s jedne lokacije | Izravno, bez nepotrebne ture |
-| A02 | Dva brenda, ista lokacija i stvarno jedan paket | Jedan paket/standard, ne dva |
+| A02 | Dva brenda, ista lokacija i dogovorena zajednička priprema jednog paketa | Jedan paket/standard, ne dva |
 | A03 | Dva mjesta s dovoljnim doprinosom | Odvojeno izravno; točan broj paketa i rokovi |
 | A04 | Nedovoljan doprinos, dostupno održivo objedinjavanje | Jedna završna pošiljka i dulji točno izračunat rok |
 | A05 | Vanjski partner izvan rute | Nema prešutnog uključivanja u turu; izravno ili prethodno ograničena ponuda |
@@ -54,7 +54,7 @@ Ovo su zahtjevi provjere, **ne rezultati testiranja postojećeg dodatka**. Testo
 | ID | Scenarij | Očekivanje |
 | --- | --- | --- |
 | A33 | Roba 100/50, dva paketa, besplatna dostava | COD 100 + 50 = 150; kupac unaprijed vidi raspodjelu |
-| A34 | Roba 20/10 i kupčeva dostava 5 | Ukupan COD 35, ne dostava 5 na svakom paketu |
+| A34 | Roba 20/10 i kupčeva dostava 7 | Ukupan COD 37, ne dostava 7 na svakom paketu |
 | A35 | Jedan artikl podijeljen u dva paketa | Količine i ukupna naplata očuvani do centa |
 | A36 | Ponovni ispis naljepnice | Ista pošiljka, bez novog COD-a |
 | A37 | GLS timeout nakon mogućeg kreiranja | Prvo dohvat/oporavak, nema slijepog dupliciranja |
@@ -71,9 +71,9 @@ Ovo su zahtjevi provjere, **ne rezultati testiranja postojećeg dodatka**. Testo
 | ID | Scenarij | Očekivanje |
 | --- | --- | --- |
 | A45 | Centralno 100/70/7 | Vanjskom partneru 70, planski ostatak 23; bez 7 naknade partneru |
-| A46 | Centralno 100/70 + kupčeva dostava 5 | Naplata 105, nabava 70, planski ostatak 28 |
+| A46 | Posebna ilustracija centralno 100/70 + kupčeva dostava 7 | Naplata 107, nabava 70, planski ostatak 30 |
 | A47 | Partner naplati 100 i financira fiksnih 7 | Po ugovorenom sekundarnom modelu saldo -23 |
-| A48 | Partner naplati 105 i financira fiksnih 7 | Saldo -28; kupčevih 5 nije dodatni poklon preko naknade 7 |
+| A48 | Partner naplati 107 i financira fiksnih 7 | Saldo -30; kupčevih 7 nije dodatni poklon preko naknade 7 |
 | A49 | Standard promijenjen na 8 | Povijest ostaje na 7, nova kupnja na 8 |
 | A50 | GLS stvarno zaračuna 6 ili 8 uz standard 7 | Dobavljač ništa ne prepisuje, nema izmjene njegove nabave; razlika Hogarova analitika |
 | A51 | Povrat poslije zaključenog obračuna | Nova korekcija vezana na izvor, stari obračun nepromijenjen |
@@ -86,3 +86,35 @@ Ovo su zahtjevi provjere, **ne rezultati testiranja postojećeg dodatka**. Testo
 ## Pilot koji tek treba izvesti
 
 Jedan dobavljač, jedna izravna COD pošiljka pod Hogarovim ugovorom, točan prikup/povrat i iznos, potvrđena bankovna doznaka, ispravni računi i probni mjesečni izvještaj. Zatim više paketa i zajednička tura. Stvarni pilot zahtijeva dogovor s uključenim stranama i poslovnu autorizaciju; nije dio provjere ovih dokumenata.
+
+## Dodatni scenariji iz naknadnih potvrda
+
+| ID | Scenarij | Očekivanje |
+| --- | --- | --- |
+| A57 | Standardni Woo partnerov detalj | Slike, naziv, SKU, varijacije i standardni podaci ostaju; Barberland/GLS blok ne traži drugu aplikaciju |
+| A58 | Woo iznos radnog naloga je nabava 70, kupčev dio 100 | Naljepnica ima COD 100, ne 70 |
+| A59 | Automatska izrada PDF-a | Nema prepisivanja forme; naljepnica i prikup imaju odvojeno stanje |
+| A60 | Šest A4 naljepnica od pozicije 1 | Dva lista, drugi slobodan na 3/4; sedma počinje na 3 |
+| A61 | Reprint ili otkazan fizički ispis | Isti parcel number; download nije potvrda potrošenog papira ili predaje |
+| A62 | Dva operatera istog pisača | Nema skrivenog dijeljenja nepouzdanog fizičkog paper-state; eksplicitna pozicija/potvrda |
+| A63 | Pozadinsko GLS praćenje | Statički događaji dolaze bez klikanja; API error ima backoff i nadzor |
+| A64 | Hibrid direct + kasnija tura | Izravni dio ne čeka; odvojeni rokovi i COD; ukupan iznos očuvan |
+| A65 | Roba 39,99 / 40,00 / 40,01 | POC kupčeva dostava 7 / 7 / 0, pretpostavka točno 40 vidljiva |
+| A66 | Roba 34 + dostava 7 = COD 41 | Nema pogrešnog oslobađanja dostave jer je roba ispod praga |
+| A67 | GLS prozor 11–15, narudžba 14:59 | Partnerova priprema/cutoff odlučuje, bez jamstva istodnevnog prikupa |
+| A68 | Gost ili drugi korisnik pogađa order ID | Nema autorizacije za otkaz na temelju samog broja ili e-maila |
+| A69 | Link skener otvori e-mail poveznicu | Sam GET ne otkazuje narudžbu |
+| A70 | Uklanjanje artikla prije predaje | Novi pregled ukupnog iznosa, dostave/COD-a i roka; samo jedna konačna izmjena |
+| A71 | Utrka otkaza i partnerove predaje | Sigurno zaključavanje/ishod; ne lažno potvrđen otkaz predanog paketa |
+| A72 | Otkaz nakon printa | Povučena ili sigurno evidentirana stara naljepnica, nema dva aktivna COD plana |
+| A73 | Echosline POC bez ERP veze | Izolirana simulirana količina, bez promjene stvarnih zaliha ili fakture |
+| A74 | Testni događaj želi live GLS/Synesis | Zaustavljen sandbox granicom, bez stvarne naplate/prikupa/fiskalizacije |
+| A75 | Nishman nalog iz Barberlanda s VIP/Bundle/override | Nulta Nishman komisija; zaseban Barberland Sales prikaz |
+| A76 | Kasno/ponovljeno origin označavanje | Nema pogrešnog povijesnog false snapshota ili stare cache komisije |
+| A77 | Ivan/Jan osnovica 23 | Informativno 11,50 / 11,50; procjena nije automatski odobrena isplata |
+| A78 | Centni ostatak ili kasni refund | Determinističko poravnanje i korekcija, bez trajnog favoriziranja jedne osobe |
+| A79 | Isti Hogar, dva dobavljačka profitna centra | Odvojena operativna salda, bez računa sebi i dvostruke maloprodaje |
+| A80 | Synesis snapshot nakon Woo rezervacije | Ne vraća prodanu količinu niti dvaput oduzima; korelacija potvrđenog ERP dokumenta |
+| A81 | Izbornik GLS klijenta drukčiji od imena adrese | Blokirana pretpostavka ugovornog vlasnika; naziv adrese ne odlučuje primatelja naplate |
+
+Ovi scenariji nisu provedeni nad implementacijom. POC plan definira gdje ih treba dokazati.

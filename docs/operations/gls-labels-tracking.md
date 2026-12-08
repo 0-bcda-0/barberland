@@ -1,0 +1,63 @@
+# GLS: istraživanje, automatske naljepnice i ispis
+
+Provjereno 2026-12-08. Nije izvršen stvarni GLS zahtjev. Pregledani su službeni WordPress dodatak **GLS Shipping for WooCommerce 1.5.8** i MyGLS dokumentacija. Ovo je odluka o smjeru POC-a, ne potvrda Hogarovih ugovornih ovlasti.
+
+## Što smo pronašli
+
+Službeni dodatak ima skupne operacije, položaj ispisa, reference, više računa i provjeru statusa. U pregledanom kodu nalaze se filter `gls_shipping_for_woocommerce_api_get_pickup_address`, hook `gls_label_generated`, metoda `generate_single_order_label()` i AJAX provjera statusa. To su opažanja verzije 1.5.8, ne stabilan ugovor našeg projekta s budućim verzijama. Nije pronađen opći periodični tracker: pronađeni zakazani poslovi odnose se na migraciju naljepnica. [S09]
+
+MyGLS dokumentira odvojenu pripremu i dohvat PDF-a, A4_2x2 i početni PrintPosition, ClientReference/CODReference te pojedinačni i skupni dohvat statusa. Detalje i ograničenja potvrditi protiv API-ja dostupnog na našem računu. [S06]
+
+## Preporučeni smjer
+
+POC prvo uspoređuje službeni dodatak i tanki centralni MyGLS adapter. Produkcijski cilj je **jedan vlasnik kreiranja pošiljki na Hubu**, uz Hogarove vjerodajnice samo ondje. Ne instalirati Hogarov glavni GLS pristup kod svakog partnera. Službeni dodatak može poslužiti kao kontrolni primjer i opcionalni centralni adapter ako testovi potvrde per-package iznose, različite prikupne adrese, pozadinske poslove i sigurne ponovne ispise. Ne forkati njegov cijeli kod niti spajati kroz nestabilne privatne metode bez verzijske zaštite.
+
+Ako to zahtijeva borbu s njegovim order-level pretpostavkama, mali transportni adapter prema službenom API-ju prikladniji je: naš Hub već zna shipment_id, COD i origin. To je inženjerska preporuka za provjeru, ne tvrdnja da službeni dodatak ne može raditi.
+
+## Od narudžbe do PDF-a
+
+1. Hub potvrdi plan, rezervacije, adresu, broj paketa i iznos naplate.
+2. Za izravni dio automatski pripremi pošiljku i naljepnicu; kod čekanja ture ne pravi kupčevu naljepnicu na partnerovoj adresi.
+3. Supplier u Woo narudžbi pokaže status pripreme PDF-a i gumb za postojeću naljepnicu. Nema ručnog prepisivanja forme.
+4. Ugovoreni datum prikupa nije automatski trenutak stvaranja PDF-a: može biti sljedeći mogući radni termin.
+5. „Preuzmi PDF” ili „Ispiši od položaja 3” ne kreira drugu pošiljku. Svaki retry čuva prethodni identitet i broj.
+6. GLS prikup slijedi spremnost i potvrđeni transportni tijek. Print/PDF download nije dokaz fizičke predaje.
+
+Sigurnije je čuvati stanje prepared / label_ready / pickup_requested odvojeno. Ako API odbije isti broj za ponovni ispis, riješiti postojeći dokument/reprint operaciju; ne ponoviti kreiranje novog paketa.
+
+## A4 papir i pozicije
+
+| Pozicija | Položaj na listu |
+| --- | --- |
+| 1 | Gornje lijevo |
+| 2 | Gornje desno |
+| 3 | Donje lijevo |
+| 4 | Donje desno |
+
+Šest naljepnica od pozicije 1 zauzima **dva fizička A4 lista**: prvi pun, drugi s naljepnicama na 1 i 2. Sljedeća može početi na 3; ne radi se o dva i pol lista.
+
+Predloženi ispis: označi jedan ili više svojih paketa → odaberi početnu poziciju 1–4 → preuzmi PDF → ispiši na odgovarajući papir. Za partnera se može pamtiti zadnja odabrana/sugerirana pozicija, ali ne smije automatski tvrditi da je list potrošen samo zato što je PDF preuzet. Stvarni ispis može biti otkazan, neuspješan ili na drugom pisaču.
+
+Početni MVP: ručni izbor pozicije uz sugestiju. Kasnije: odvojeni print station, ispisni posao i potvrda „Ispisano”; zaključavanje kod više operatera. Ako list ima proizvoljne rupe (npr. slobodni 1 i 4), početna pozicija nije puna maska slobodnih mjesta: zasebni ispisi ili kasniji vlastiti raspored, bez prekrivanja naljepnica. Prvo koristiti izvorni PDF raspored API-ja, bez ručnog crtanja barkoda ili rastezanja.
+
+Tehnička kontrola: isti parcel_id/number prije i poslije reprinta, PDF stvarne veličine 100 %, bez fit-to-page ako narušava mjerilo, test skeniranja i orijentacije na stvarnom papiru/pisaču. Termalni pisač je moguća kasnija opcija, nije obavezna investicija partnera.
+
+## Automatsko praćenje
+
+Hub u pozadini provjerava aktivne pošiljke, početno predloženo svakih 30 minuta u razdoblju očekivanog prometa, uz backoff i dogovorene API limite. Raspored je na Hubu, ne u Nishmanovu analitičkom dashboardu. Koristiti skupni dohvat gdje je podržan, pojedinačni fallback i pouzdan cron/worker. Ne zahtijevati da partner klikće „provjeri status” na svakoj narudžbi.
+
+Čuvati sirovi kod, vrijeme događaja i mapirani interni status po paketu; otprema, dostava, povrat i problem ne smiju biti jedna Woo zastavica. Cijela kupnja je dostavljena tek kada svi aktivni dijelovi budu dostavljeni; djelomična isporuka ostaje vidljiva. Zastarjeli odgovor ne poništava noviji događaj. Konačni delivered nije zabrana evidentiranja kasnijeg stvarnog povrata.
+
+Status pošiljke nije dokaz doznake. Automatizacija isporuke ne rješava bankovno uparivanje: COD izvještaj/reference i dalje su zasebni adapter/centralni uvoz.
+
+## Reference i prikazani naziv
+
+Predložene kratke reference `BL-<order>-<parcel>` i odgovarajuća COD referenca, unutar potvrđenih duljina i dopuštenih znakova. Treba testirati vidi li se ta referenca u GLS izvozu/bankovnoj doznaci. Naziv u pickup-address polju nije pouzdano rješenje uparivanja banke.
+
+Na dostavljenoj slici naziv ugovornog klijenta u izborniku razlikuje se od naziva prikupne adrese. Promjena Ime → Barberland ne mijenja automatski nositelja GLS ugovora, račun za isplatu ili fakturiranje. Zoran treba potvrditi stvarni ClientNumber/ugovornu pravnu osobu i ovlasti prije produkcije. Osobni kontaktni podaci i broj klijenta sa slike nisu prepisani u javni repo.
+
+Ako GLS dopušta prikaz brenda, koristiti odobreni naziv uz Hogar kao pravnog prodavatelja. Ne mijenjati pravni identitet radi kozmetičkog označavanja prometa.
+
+## Što još treba dokazati POC-om
+
+Jedno automatsko kreiranje; siguran reprint na 1–4; skupni PDF 6 naljepnica; sedma na 3; drugi prikup; centralna naplata; otkaz prije prikupa; tracker bez klikanja; referenca u COD izvještaju; stvarna povratna adresa. Javna dokumentacija ne potvrđuje cijeli taj poslovni niz za postojeći račun.

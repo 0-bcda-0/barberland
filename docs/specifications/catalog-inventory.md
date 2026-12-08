@@ -6,6 +6,8 @@ Jedinstveno povezivanje: supplier_id + source_site_id + source_product_id + sour
 
 Svaka ponuda ima brand_id, legal_entity_id i fulfillment_location_id. Marka ne određuje automatski novi paket. Nishman i Echosline mogu biti isti Hogar/isto mjesto, ovisno o stvarnom skladištu koje treba provjeriti.
 
+Naknadno potvrđeno: Nishman i Echosline fizički su isto skladište Hogara, ali **zasebni operativni dobavljači/profitni centri**, s različitim vodstvom. Supplier identitet ne spaja se samo zato što je OIB isti. Grupiranje u paket može se dijeliti samo ako je operativno dogovoreno i zajednička priprema stvarno izvediva. U POC-u smiju imati simulirane zasebne lokacije, bez dupliciranja pravne osobe ili poslovne količine.
+
 Početna ideja „sve s Nishmana” odnosi se na uvoz kataloga; objava je i dalje kontrolirana. Za nove partnere selektivan asortiman. Odobravanje, skrivanje i eligibility nisu brisanje izvora niti lažno stock_status=outofstock zbog marže.
 
 ## Uvoz jednom, uređivanje odvojeno
@@ -33,6 +35,10 @@ Spremiti snapshot cijene i pravila na kupčevoj i partnerovoj narudžbi. Promjen
 ## Izvor količine
 
 Za svaki fizički fond jedan autoritativni izvor. WooCommerce partnera može biti taj izvor samo ako stvarno prati fizičko stanje. Ako ga hrani ERP, integrirati taj odnos bez dvije konkurentne rezervacije.
+
+Korisnik potvrđuje da Synesis (Pupilla) čuva stvarnu zalihu Nishmana/Echoslinea i vodi Hogarove račune/fiskalizaciju. Echosline webshop zasad nema tu stock vezu, pa njegov obični in-stock status ne dokazuje raspoloživu količinu. POC koristi izolirano zadanu simuliranu količinu; produkcijski adapter mora čuvati Synesis kao fizički autoritet uz koordinirane privremene Woo/Hub rezervacije. Dohvat ERP snapshot-a ne smije vratiti već prodanu, a još neproknjiženu količinu.
+
+Prije produkcije odrediti kako se rezervacije i committed-neizvezene stavke usklađuju sa Synesis potvrdom/dokumentom (referenca i watermark), da se isti prodani komad ne oduzme dvaput ili poništi novim ERP snapshotom. Javno opisana Synesis Woo veza ne dokazuje tu konkretnu atomsku rezervaciju. [S10]
 
 Barberland čuva prikaz raspoložive količine, ali ne upravlja drugom neovisnom zalihom istih komada. Izvorna prodaja na Nishmanu/Frisku, Barberlandova narudžba, ručna promjena i fizički povrat moraju završiti u istoj evidenciji.
 

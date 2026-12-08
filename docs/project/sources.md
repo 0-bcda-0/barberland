@@ -14,6 +14,10 @@ Provjereno 2026-12-08. Izvori potvrđuju opće mogućnosti/pravila, ne Hogarov p
 | S06 | [MyGLS API dokumentacija](https://api.mygls.hr/docs/MyGLS_API.pdf) | Postojanje službenog integracijskog API-ja i transportnog modela | Pregledani dokument ima oznaku 25.12.11; pristup i dopuštene kombinacije treba potvrditi |
 | S07 | [WooCommerce CSV importer/exporter](https://woocommerce.com/document/product-csv-importer-exporter/) | Početni prijenos proizvoda i dostupnih slika | Custom bundle/meta/SEO i konkretne instalacije zahtijevaju pregled |
 | S08 | [WooCommerce HPOS recipe book](https://developer.woocommerce.com/docs/features/orders/high-performance-order-storage/recipe-book/) | Javni Woo CRUD/API pristup pri razvoju dodataka | Nije dokaz kompatibilnosti još nepostojećeg koda |
+| S09 | [GLS Shipping for WooCommerce](https://wordpress.org/plugins/gls-shipping-for-woocommerce/) i [službeni paket](https://downloads.wordpress.org/plugin/gls-shipping-for-woocommerce.latest-stable.zip) | Pregledana verzija 1.5.8: ispis, pickup filter i status akcija | Detalji koda nisu stabilan extension API; nije izvršen zahtjev na stvarnom GLS računu |
+| S10 | [Pupilla: povezivanje Synesisa i WooCommercea](https://www.pupilla.hr/povezivanje-na-woocommerce-web-shop/) | Proizvođač opisuje prijenos artikala/zalihe i narudžbi/računa | Opći opis ne potvrđuje konkretno Hogarovo povezivanje, atomsku rezervaciju ili višekanalno razduženje |
+| S11 | [WooCommerce: My Account](https://woocommerce.com/document/the-my-account-page/) | Osnovna kupčeva akcija otkaza za određene statuse | Ne rješava naš processing COD, hibrid ili koordinirano povlačenje naljepnica |
+| S12 | [woo-sales-dashboard](https://github.com/0-bcda-0/woo-sales-dashboard/tree/378e9261c00af642e09b3794ab9bebc2c998448a) | Pregledani stvarni kod komisije, snapshotova, izvještaja i cachea | Ovo je referentni Git commit, ne dokaz instalirane verzije; zasad samo specifikacija izmjene |
 
 ## Tvrdnje koje još nisu potvrđene izvana
 
@@ -22,6 +26,10 @@ Provjereno 2026-12-08. Izvori potvrđuju opće mogućnosti/pravila, ne Hogarov p
 - Povrat se može postaviti na partnerovu adresu uz centralnog nalogodavatelja upravo prema željenom toku.
 - Postoji odgovarajući COD izvještaj/API s referencama i pristupima na Hogarovu računu.
 - Frisko pristaje na ilustrativnih 70 %, predložene rokove plaćanja i povrate.
-- Hogarov točan registrirani naziv, OIB, statusi i zasebno društvo Barberland.
+- Hogarov točan registrirani identitet, statusi i identitet stvarnog GLS ugovornog broja; nije potvrđeno zasebno društvo Barberland.
+
+## Činjenice koje je naknadno potvrdio korisnik
+
+Preprodaja bez vlastitog lagera je odabrana; Frisko koristi WooCommerce; Hogar koristi Synesis; Echosline webshop nema Synesis zalihu; oba Hogarova dobavljača fizički su isto skladište; Ivan/Jan vode Barberland 50/50; Jan vodi Nishman, Zoran Echosline/Hogar; prikup GLS-a pon–pet 11–15. To su korisničke potvrde, ne rezultat našeg pristupa produkciji.
 
 Ove stavke ne označavati potvrđenima na temelju toga što tehnički izgledaju izvedivo.

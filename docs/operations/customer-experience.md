@@ -4,7 +4,7 @@
 
 Kupac vidi stvarnu raspoloživost, ukupnu cijenu robe, jednu ukupnu dostavnu naknadu, način plaćanja pouzećem, procijenjeni rok i očekivani broj paketa. Ne vidi nabavne cijene, interne pragove i raspored financijskih obveza.
 
-Radna politika je 5 EUR kupčeve dostave / besplatno iznad 40 EUR. Pravilo za točno 40 EUR i poreznu osnovicu još treba potvrditi; ne objaviti nedorečenost. Internih 7 EUR nije kupčeva dostavna tarifa.
+Potvrđena politika: **7 EUR ukupne kupčeve dostave; kada vrijednost robe prelazi 40 EUR, dostavu snosi Barberland.** POC doslovno tretira točno 40 EUR kao naplativih 7; granično pravilo potvrditi prije produkcije. Prag je vrijednost robe prije dostave, ne ukupni COD s dodanih 7. Standardni interni trošak također je 7, ali kupčeva naknada i svaki stvarni izlazni paket odvojene su evidencije.
 
 Predloženi tekst kada postoji više paketa:
 
@@ -40,3 +40,11 @@ Kupčevu adresu mijenjati prije naljepnice uz novi plan; poslije predaje pošilj
 ## Povrati
 
 Objaviti identitet pravnog prodavatelja, kontakt i stvarni postupak povrata/reklamacije. Operativna povratna adresa ne smije kupcu oduzeti prava prema prodavatelju. Potrošačka i poslovna kupnja nisu ista pravna kategorija. Detalji prodajnih uvjeta nisu odobreni ovim nacrtom.
+
+## Hibrid, automatski statusi i otkazivanje
+
+Izravni dio ide prvi, ostatak kroz naknadnu zajedničku pošiljku. Prikazati zasebni raspon i iznos za svaki paket; broj paketa ne povećava ukupnu kupčevu dostavnu naknadu. Termine računati uz GLS prikup pon–pet 11–15 i partnerovu pripremu.
+
+Status se dohvaća automatskim Hub poslom preko GLS API-ja. Partner ne prepisuje tracking, a doznaka novca ostaje zasebna evidencija.
+
+Kupac može potvrđeno zatražiti/izvršiti cijeli ili djelomični otkaz dok se pogođena roba može sigurno zaustaviti, preko svojeg računa ili ovlaštene upravljačke poveznice gosta. Cilj je izbjeći e-mail i novu narudžbu za preostali artikl. Novi iznos dostave, COD i rok moraju se prikazati prije potvrde promjene; već predani dio ne prepisuje se. Potpuni proces u [otkazivanju](cancellations.md).

@@ -22,7 +22,7 @@ Mora štititi isti stock_pool kao partnerov lokalni checkout. Detaljni uvjeti su
 
 ## Radni nalog u WooCommerceu
 
-Predloženo: kompatibilan označeni WooCommerce nalog s external_hub_order_id, supplier_order_id, warehouse i fulfillment_instruction. Svaka kombinacija tenant + izvorni nalog ima jedinstveni zapis.
+Potvrđeni smjer: označeni WooCommerce nalog u **standardnom WooCommerce popisu i detalju narudžbe**, s external_hub_order_id, supplier_order_id, warehouse i fulfillment_instruction. Svaka kombinacija tenant + izvorni nalog ima jedinstveni zapis. Osnovna obrada ne zahtijeva zaseban custom ekran.
 
 Kupac na B2B dokumentu je Hogar u modelu preprodaje; krajnji kupac je primatelj dostave samo kada je to potrebno. Interni nalog se ne smije slučajno fiskalizirati kao druga maloprodaja ili poslati kupcu partnerov e-mail.
 
@@ -39,7 +39,11 @@ U centralnom modelu novac je uvijek za Hogar, ne partnera, bez obzira na fizičk
 
 ## Sučelje
 
-Jedan pregled za pripremu i jedna detaljna narudžba; upozorenja samo kada zahtijevaju radnju. Primarni gumbi: spremno, ispis postojeće naljepnice, prijavi problem, potvrdi predaju ili fizički povrat. Bez ručnog unosa troška pošiljke i izračuna isplate.
+Koristiti postojeći Woo order list/detail uz filter/oznaku „Barberland”. Zadržati slike/thumbnailove proizvoda, naziv, SKU, varijantu, količinu, standardne podatke, bilješke i nužnu dostavnu adresu. Dodati jedan jasan Barberland blok: način predaje, izvorni broj, rok, kupčev COD ovog paketa, status i PDF gumb. Ako Woo redovi prikazuju nabavnu/transfernu vrijednost, izričito odvojiti taj iznos od maloprodajnog COD-a; ne generirati naljepnicu iz pogrešnog order_total.
+
+Primarni gumbi: spremno, preuzmi postojeći PDF, odabir A4 početne pozicije 1–4/skupni ispis, prijavi problem, potvrdi predaju ili fizički povrat. Bez prepisivanja GLS forme, ručnog troška pošiljke ili izračuna isplate. Skupni pregled za ture/obračun može biti dodatna stranica; to ne zamjenjuje standardnu obradu narudžbe. Detalji [ispisa](../operations/gls-labels-tracking.md).
+
+Hogarovi kanali Nishman/Echosline imaju isti standardni radni postupak, ali posebne oznake izvora/pravnog odnosa. Nishman nalog iz Barberlanda dobiva `_barberland_origin = barberland` prije prvog relevantnog statusa; time buduća dashboard integracija proviziju usmjerava na 0. Synesis export mora prepoznati dobavljački interni nalog i izbjeći drugu maloprodajnu fakturu. U POC-u je stock simuliran; nema stvarne fiskalizacije.
 
 Mjesečni obračun je potpisana/ovjerena projekcija s Huba za njegov supplier_id: razdoblje, prihvaćene stavke, odobrenja, saldo i status isplate. Partner može prijaviti neslaganje; ne smije uređivati Hubove zaključene financijske stavke.
 

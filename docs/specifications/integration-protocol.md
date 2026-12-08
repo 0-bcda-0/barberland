@@ -27,6 +27,8 @@ Predloženi namespace /wp-json/barberland-supplier/v1.
 | POST /orders/{id}/cancel | Zahtjev otkaza, ne neistinit dokaz povrata robe |
 | POST /orders/{id}/instruction | Verzionirana izmjena još nepokrenute isporuke |
 | POST /orders/{id}/label | Dostava ograničeno dostupne partnerove naljepnice |
+| POST /orders/{id}/change-prepare | Zaključati još nepredani dio radi koordiniranog otkaza/izmjene |
+| POST /orders/{id}/change-commit | Potvrditi novu verziju ili sigurno oslobađanje prethodne |
 | POST /settlements | Dostava njegove nepromjenjive projekcije obračuna |
 
 ## Hub endpointi
@@ -38,6 +40,7 @@ Predloženi namespace /wp-json/barberland-hub/v1.
 | POST /supplier-events | Promjene zalihe, kataloški kandidati, spremnost, predaja i povrat |
 | POST /settlement-disputes | Dobavljačeva prijava neslaganja uz njegov dokument |
 | GET /operations/{id} | Status ranije primljene operacije |
+| POST /print-jobs | Partnerov zahtjev postojećih paketa i A4 početne pozicije, bez kreiranja novog COD-a |
 
 GLS transport koristi zaseban centralni adapter. Supplier ne poziva GLS s glavnim Hogarovim računom. Nije pretpostavljeno da GLS ima webhook ili idempotency ključ istog formata; treba prilagoditi potvrđenim mogućnostima.
 
@@ -58,6 +61,8 @@ Komitiranje koristi isti token/referencu i dodatnu versioned uputu isporuke. Ist
 ## Uputa isporuke
 
 Obavezna polja: hub_order_reference, supplier_order_reference, instruction_version, mode (DIRECT_TO_CUSTOMER ili HOLD_FOR_BARBERLAND_PICKUP), legal_seller_id, location_id, pickup_window ili pickup_batch_id, prep_deadline, payment_method COD, collection_owner HOGAR u primarnom modelu, shipment_reference, cod_amount_minor i return_address_id.
+
+Dodati origin_channel=barberland, environment, profit_center_id i trajnu origin referencu koju Supplier postavlja u Woo prije statusa/snapshot hookova. `_barberland_origin` nije slobodan kupčev unos. Hybrid je oznaka plana; svaka partnerova uputa i dalje je jednoznačna direct ili hold. Print-job ima postojeće shipment reference, start_position 1–4, printer_format, partnerov print_station i potvrdu ispisa samo ako je korisnik stvarno potvrdi.
 
 Za zajedničku turu partnerova interna faza nema kupčev COD: cod_amount_minor je 0, a konačna naplata nalazi se na Hogarovoj završnoj pošiljci. Kod izravnog slanja COD je maloprodajni dio kupca, nikad partnerovih 70 % nabave. Partner ne smije povećati COD za vlastitu neodobrenu dostavu.
 
