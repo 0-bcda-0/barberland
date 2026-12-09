@@ -2,13 +2,14 @@
 
 > **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](../../AGENTS.md).
 
-Status nakon najnovije upute: **agent radi samo na Barberlandu**. Dobavljački produkcijski POC koraci ispod ostaju budući/historijski plan i ne izvode se bez nove konkretne korisnikove upute. Dodaci još nisu implementirani ili instalirani; pokusi nisu provedeni ovim dokumentiranjem. Početno koristiti lokalne testove i mock dobavljačke odgovore, bez pristupa drugim instalacijama.
+Status nakon najnovije upute: **agent radi samo na Barberlandu**. Dobavljački produkcijski POC koraci ispod ostaju budući/historijski plan i ne izvode se bez nove konkretne korisnikove upute. Lokalni POC 0.1.0 sada je implementiran i provjeren na privatnoj kopiji Barberlanda. [Izvedba i ograničenja](poc-implementation.md) te [rezultati](../../reports/poc-0.1.0.json) opisuju stvarno izvršeno; sve faze ispod nisu time završene. Na aktivnim trgovinama POC dodaci nisu instalirani.
 
 ## Okruženja i uloge
 
 | Strana | Uloga i ograničenje |
 | --- | --- |
-| Barberland, postojeći pre-production | Hub; POC kupnja ograničena na operatere/testne korisnike. Ne oslanjati se na to da domena nije poznata. |
+| Barberland, postojeći pre-production | Samo izvor njegove pune kopije. Nema instalacije POC-a ili pokusnih narudžbi na aktivnom webshopu. |
+| Izdvojena lokalna kopija Barberlanda | Hub i lokalni Supplier mock; administratorski POC obrazac, privatni artikli, lokalna SQLite baza, blokirani mail/HTTP i samo loopback listener. |
 | Echosline, produkcija | Izvan aktualnog operativnog opsega; bez instalacije, naloga i stock promjena. Raniji Supplier POC odgođen. |
 | Nishman, produkcija | Izvan aktualnog operativnog opsega; raniji read-only/stock POC ne izvodi se. |
 | Hogarov stvarni GLS | Dopuštene probne naljepnice s potvrđenim povlačenjem; live_label nije automatski live_shipment. |

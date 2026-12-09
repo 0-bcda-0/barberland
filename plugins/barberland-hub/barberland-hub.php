@@ -1,0 +1,44 @@
+<?php
+/**
+ * Plugin Name: Barberland Hub — lokalni POC
+ * Description: Testne Woo narudžbe, lokalne rezervacije, plan dostave i podjela zarade. Radi samo na lokalnoj kopiji.
+ * Version: 0.1.0
+ * Requires PHP: 8.1
+ * Requires Plugins: woocommerce, barberland-supplier
+ */
+declare(strict_types=1);
+
+namespace Barberland\Poc;
+
+defined('ABSPATH') || exit;
+
+add_action('before_woocommerce_init', static function (): void {
+    if (class_exists('\Automattic\WooCommerce\Utilities\FeaturesUtil')) {
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility('custom_order_tables', __FILE__, true);
+    }
+});
+
+register_activation_hook(__FILE__, static function (): void {
+    if (!function_exists(__NAMESPACE__ . '\\local_only') || !local_only()) {
+        wp_die('Hub POC zahtijeva lokalnu kopiju i Barberland Supplier POC.');
+    }
+});
+
+add_action('plugins_loaded', static function (): void {
+    if (!function_exists(__NAMESPACE__ . '\\local_only') || !local_only() || !class_exists('WooCommerce')) {
+        return;
+    }
+    require_once __DIR__ . '/includes/Workflow.php';
+    require_once __DIR__ . '/includes/Admin.php';
+    add_action('init', static function (): void {
+        register_post_status('wc-bl-poc', ['label' => 'Barberland POC', 'public' => false, 'show_in_admin_all_list' => true, 'show_in_admin_status_list' => true, 'label_count' => _n_noop('Barberland POC (%s)', 'Barberland POC (%s)', 'barberland-poc')]);
+    });
+    add_filter('wc_order_statuses', static function (array $statuses): array {
+        $statuses['wc-bl-poc'] = 'Barberland POC';
+        return $statuses;
+    });
+    (new Admin())->register();
+    add_filter('woocommerce_is_purchasable', static function (bool $purchasable, $product): bool {
+        return $product->get_meta('_barberland_poc_fixture') ? false : $purchasable;
+    }, 99, 2);
+}, 30);

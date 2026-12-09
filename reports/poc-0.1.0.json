@@ -1,0 +1,44 @@
+{
+  "version": "0.1.0",
+  "date": "2026-12-09",
+  "environment": "isolated local Barberland clone",
+  "source_snapshot": "Barberland full backup 2026-12-09 19:20 Europe/Zagreb",
+  "versions": {
+    "wp": "7.1.5",
+    "woo": "11.3.1",
+    "php": "8.5.13",
+    "database_adapter": "WP_SQLite_DB"
+  },
+  "checks": {
+    "domain_assertions": 41,
+    "woocommerce_legacy_assertions": 70,
+    "woocommerce_hpos_assertions": 70,
+    "http_assertions": 13
+  },
+  "assertions_total": 194,
+  "order_datastores": [
+    "WC_Order_Data_Store_CPT",
+    "Automattic\\WooCommerce\\Internal\\DataStores\\Orders\\OrdersTableDataStore"
+  ],
+  "scenario_cod_minor": {
+    "direct": 10000,
+    "multi_direct": 19000,
+    "consolidated": 4100,
+    "hybrid": 13400
+  },
+  "external_wordpress_http_blocked": true,
+  "mail_blocked": true,
+  "local_launcher_auto_login_verified": true,
+  "production_supplier_requests": 0,
+  "poc_plugins_deployed_to_live_sites": false,
+  "public_checkout_implemented": false,
+  "remote_supplier_api_implemented": false,
+  "gls_live_integration_implemented": false,
+  "limitations": [
+    "SQLite, not production MariaDB",
+    "Single-site supplier adapter simulation, not separate remote stores",
+    "Admin POC purchase form, not public checkout",
+    "Whole cancellation only",
+    "No real labels, money movement, invoices or monthly settlements"
+  ]
+}

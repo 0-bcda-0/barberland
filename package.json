@@ -1,0 +1,15 @@
+{
+  "name": "barberland-local-poc",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Izolirani WooCommerce POC; nikad produkcijski deploy.",
+  "scripts": {
+    "test": "php-wasm-cli tests/domain.php",
+    "build": "python3 tools/build-plugins.py",
+    "local": "node tools/start-local.mjs"
+  },
+  "devDependencies": {
+    "@php-wasm/cli": "3.1.68",
+    "@wp-playground/cli": "3.1.68"
+  }
+}

@@ -1,0 +1,58 @@
+<?php
+declare(strict_types=1);
+
+namespace Barberland\Poc;
+
+/** One local aggregate with optimistic locking; portable wpdb queries, not a production stock store. */
+final class Repository
+{
+    private string $table;
+
+    public function __construct()
+    {
+        global $wpdb;
+        $this->table = $wpdb->prefix . 'barberland_poc_state';
+    }
+
+    public function install(): void
+    {
+        global $wpdb;
+        $sql = "CREATE TABLE IF NOT EXISTS {$this->table} (id bigint(20) unsigned NOT NULL, revision bigint(20) unsigned NOT NULL, payload longtext NOT NULL, PRIMARY KEY (id)) " . $wpdb->get_charset_collate();
+        if ($wpdb->query($sql) === false) {
+            throw new \RuntimeException('Neuspjelo stvaranje POC evidencije.');
+        }
+        $seed = wp_json_encode(Fixtures::state(), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        if ($wpdb->query($wpdb->prepare("INSERT IGNORE INTO {$this->table} (id, revision, payload) VALUES (1, 0, %s)", $seed)) === false) {
+            throw new \RuntimeException('Neuspjelo početno stanje POC-a.');
+        }
+    }
+
+    public function read(): array
+    {
+        global $wpdb;
+        $row = $wpdb->get_row("SELECT revision,payload FROM {$this->table} WHERE id=1", ARRAY_A);
+        if (!$row) {
+            throw new \RuntimeException('Nedostaje lokalno POC stanje; aktivirajte Supplier dodatak.');
+        }
+        return ['revision' => (int) $row['revision'], 'state' => json_decode($row['payload'], true, 512, JSON_THROW_ON_ERROR)];
+    }
+
+    public function transact(callable $change): mixed
+    {
+        global $wpdb;
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $record = $this->read();
+            $state = $record['state'];
+            $result = $change($state);
+            $payload = wp_json_encode($state, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            $updated = $wpdb->query($wpdb->prepare("UPDATE {$this->table} SET revision=revision+1,payload=%s WHERE id=1 AND revision=%d", $payload, $record['revision']));
+            if ($updated === 1) {
+                return $result;
+            }
+            if ($updated === false) {
+                throw new \RuntimeException('POC stanje nije spremljeno.');
+            }
+        }
+        throw new \RuntimeException('Istodobna promjena POC stanja; ponovite isti zahtjev.');
+    }
+}

@@ -135,3 +135,14 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 | D59 | Dostavljena slika potvrđuje punu Barberland ciljnu mapu | Zadržati strogi MASTER RULE; ne koristiti glavni public_html ili druge instalacije |
 | D60 | Read-only provjera Barberland Woo Statusa pokazuje WP 7.1.5 / Woo 11.3.1 / PHP 8.5.13 i klasični checkout | Poznata početna platforma; bez nadogradnji ili promjene HPOS-a |
 | D61 | Test SSH dosega nije prošao DNS razrješavanje prije autentikacije | Nema SSH prijave/naredbi; lokalni razvoj moguć, instalacija/integracijski testovi još nisu provedeni |
+
+
+## Izvedba lokalnog POC-a — 2026-12-09
+
+| ID | Odluka / dokaz | Posljedica |
+| --- | --- | --- |
+| D62 | Korisnik traži WordPress kopiju i početak POC-a, uz samostalan rad gdje ne treba dodatna informacija | Izrađena izdvojena lokalna kopija samo Barberlanda; nema nove stranice na hostingu i nema zahvata na drugim instalacijama |
+| D63 | Puna Barberland kopija od 9.12.2026. 19:20 ima WP 7.1.5 / Woo 11.3.1 | Stariji backup od 8.12. nije korišten za završnu potvrdu aktualne verzije |
+| D64 | Hub/Supplier 0.1.0 izvedeni kao lokalni adapteri na sintetičkim artiklima | Admin obrazac, četiri plana, Woo podnalozi, COD, cijeli otkaz i novčana jezgra rade lokalno; ne tvrditi da rade udaljeni API, javna blagajna ili GLS |
+| D65 | Provjere aktualne kopije izvedene nad klasičnim Woo spremištem i HPOS-om uz SQLite integraciju | Rezultati su u reports/poc-0.1.0.json; ovo nije test produkcijske MariaDB, udaljene konkurencije ili realnog novca |
+| D66 | Kopija koristi novu lokalnu konfiguraciju/administratora i blokiran izlaz prema van | Privatni paket ne objavljivati u javnom repozitoriju; javno su samo vlastiti POC kod, probne slike, testovi i dokumentacija |

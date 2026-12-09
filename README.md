@@ -2,9 +2,19 @@
 
 > **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](AGENTS.md).
 
-Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proizvodima više dobavljača. Ovaj repozitorij čuva poslovne dogovore i tehničku specifikaciju. **Dodaci još nisu implementirani, instalirani ni testirani na trgovinama.**
+Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proizvodima više dobavljača. Ovaj repozitorij čuva poslovne dogovore, specifikaciju i **prvi lokalni POC 0.1.0**. Dva POC dodatka rade na izoliranoj kopiji Barberlanda; nisu instalirani na aktivni webshop niti spojeni na stvarne dobavljače.
 
 Ažurirano: **9. prosinca 2026.**, Europe/Zagreb.
+
+## POC koji je sada dostupan
+
+Izrađena je lokalna WordPress kopija iz pune Barberlandove sigurnosne kopije od **9. prosinca 2026. u 19:20** (WP 7.1.5 / Woo 11.3.1). Kopija ima odvojenu SQLite bazu i novog lokalnog administratora. Mail, vanjski WordPress HTTP, cron i automatske nadogradnje su blokirani. Nije objavljena kao online staging i ne sadrži produkcijsku konfiguraciju za povezivanje.
+
+U [lokalnoj izvedbi](docs/engineering/poc-implementation.md) može se kroz administratorski obrazac napraviti označena Woo narudžba s jednim, više izravnih, objedinjenim ili hibridnim paketima. Prikazuju se dobavljački Woo podnalozi s uputom za slanje/preuzimanje, raspodjela pouzeća, procjena udjela 50/50 i otkaz s povratom simulirane zalihe. Koriste se tri izmišljena dobavljača i pet privatnih artikala s vlastitim probnim slikama.
+
+Kod je u [plugins](plugins), provjere u [tests](tests), rezultati u [izvještaju](reports/poc-0.1.0.json). Za poslovnu jezgru: `npm ci` pa `npm test`; `npm run build` izrađuje ZIP-ove dodataka. Privatna kopija s temom, izvornim slikama i bazom isporučuje se zasebno, nikada kroz javni GitHub.
+
+Prvi prolaz je administratorski: javna blagajna, udaljeni Supplier API, pravi GLS i konačni mjesečni obračuni slijede. Cijeli produkcijski sustav još nije dovršen.
 
 ## Pregled u dvije minute
 

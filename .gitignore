@@ -1,0 +1,17 @@
+node_modules/
+artifacts/
+reports/private/
+tests/output/
+*.sql
+*.sql.gz
+*.sqlite
+*.sqlite-*
+*.zip
+*.tar
+*.tar.gz
+wp-config.php
+.env
+.env.*
+*.pem
+*.key
+local-credentials.json

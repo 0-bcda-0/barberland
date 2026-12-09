@@ -1,0 +1,6 @@
+{
+  "landingPage": "/wp-admin/admin.php?page=barberland-poc",
+  "steps": [
+    { "step": "login", "username": "barberland_poc" }
+  ]
+}
