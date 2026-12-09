@@ -1,5 +1,7 @@
 # Dnevnik odluka i rasprave
 
+> **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](../../AGENTS.md).
+
 Datum: 2026-12-08. Sve stavke opisuju ovu raspravu; ne pretpostavljaju potpisane ugovore ili postojeći kod.
 
 ## Važeće korisnikove odluke
@@ -115,3 +117,12 @@ Novi model POC-a zamjenjuje stariji prijedlog odvojenih testnih kopija. Produkci
 | D55 | Pripremljen poseban SSH par za Barberland; korisnik vidi SSH Access | Uvoz/autorizacija javnog dijela i test veze slijede; postojeći pt_deploy se ne dira |
 
 Pristup pregledniku je potvrđen u ovoj sesiji, ne zajamčen za svaku buduću. Tajne/privatni ključevi nisu dio repozitorija. SSH račun, port, stvarne ovlasti i mapa još zahtijevaju provjeru.
+
+## MASTER RULE — najnovija uputa 2026-12-09
+
+| ID | Izričita odluka | Posljedica |
+| --- | --- | --- |
+| D56 | NEMOJ DIRATI NISTA STA NIJE BARBERLAND; sve ostalo je produkcija | Samo Barberland instalacija/baza; bez drugih stranica i zajedničkih hosting promjena. Nova konkretna korisnikova uputa nužna za iznimku. Ovo nadjačava ranija operativna POC dopuštenja. |
+| D57 | Korisnik je dostavio cPanel prikaz Barberlandova root direktorija | Prikaz je home-relative /barberland.hr; punu stvarnu putanju provjeriti prije host zahvata, bez čitanja drugih instalacija. |
+
+SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne znače dopuštenje za Echosline ili druge stranice. Korisnički naziv i privatni infrastrukturni detalji nisu prepisani u javnu dokumentaciju.

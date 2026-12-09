@@ -1,5 +1,7 @@
 # Suradnja i uključivanje partnera
 
+> **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](../../AGENTS.md).
+
 ## Poslovna ponuda partneru
 
 Barberland donosi dodatnu prodaju odabranog asortimana. Partner ne kupuje oglašavanje unaprijed, ne unosi dvostruko artikle i ne prepisuje poštarinu po paketu. U preferiranom modelu partner priprema robu, predaje je GLS-u ili Hogaru, te pregledava automatski pripremljeni mjesečni obračun.

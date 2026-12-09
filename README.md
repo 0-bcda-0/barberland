@@ -1,5 +1,7 @@
 # Barberland
 
+> **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](AGENTS.md).
+
 Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proizvodima više dobavljača. Ovaj repozitorij čuva poslovne dogovore i tehničku specifikaciju. **Dodaci još nisu implementirani, instalirani ni testirani na trgovinama.**
 
 Ažurirano: **9. prosinca 2026.**, Europe/Zagreb.
@@ -18,7 +20,7 @@ Ažurirano: **9. prosinca 2026.**, Europe/Zagreb.
 - Frisko koristi WooCommerce. **Jedina postojeća veza Synesisa s webshopovima jest slanje zalihe na nishman.hr.** Računi se u Synesisu rade ručno, nema automatskog prihvata web narudžbi ili fiskalizacije. Polje Roba/Usluga → Slanje na web: Nishman Da, Echosline Ne. Postojeće 1:1 ograničenje i spajanje Echoslinea na Synesis nisu tema projekta.
 - Nishman i Echosline uključuju se kao uobičajeni dobavljači u operativi, ali bez vanjske fakture Hogar → Hogar. Nishmanova narudžba iz Barberlanda ima **0 Nishmanove provizije Janu**, dok Jan zadržava svoju polovicu Barberlandova dogovorenog rezultata.
 - Partner radi u standardnom WooCommerce pregledu i detalju narudžbe, uz slike, SKU i postojeća polja, s dodanim Barberland/GLS blokom.
-- **POC ide na produkcijske Echosline i Nishman stranice**, uz ograničeni POC način i popis dopuštenih artikala/naloga; Barberland je postojeći pre-production webshop. Korisnik dopušta kontrolirane privremene izmjene odabranih Echosline količina (npr. ±5), stvarne GLS naljepnice koje se povuku te provjeru prefiksa na postojećim stvarnim Nishman pošiljkama. To nije uključivanje svih produkcijskih tokova odjednom.
+- **Aktualni operativni opseg: samo Barberland.** Raniji plan POC-a na Echosline/Nishman produkciji suspendiran je novom korisnikovom uputom. Dobavljačke tokove zasad razvijati/provjeravati lokalno i na Barberlandu sa sintetičkim podacima, bez promjena drugih stranica.
 - Neuspjela dostava vraća paket na dogovorenu adresu pošiljatelja; troškove snosi Barberland. Kod djelomično preuzetih narudžbi već isporučeni dio ostaje evidentiran.
 - Potrebna su dva dodatka: **Barberland Hub** na Barberlandu i **Barberland Supplier** kod WooCommerce partnera.
 

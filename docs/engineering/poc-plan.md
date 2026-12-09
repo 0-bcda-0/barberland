@@ -1,14 +1,16 @@
-# POC na postojećim produkcijskim webshopovima
+# POC — aktualno samo Barberland; produkcijski dobavljački koraci odgođeni
 
-Status: ažurirani plan prema izričitoj korisnikovoj uputi. Nishman i Echosline koriste se na produkciji; Barberland je postojeći pre-production. **Dodaci još nisu implementirani ili instalirani; pokusi nisu provedeni ovim dokumentiranjem.** Staging nije preduvjet koji korisnik mora ponovno odobriti.
+> **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](../../AGENTS.md).
+
+Status nakon najnovije upute: **agent radi samo na Barberlandu**. Dobavljački produkcijski POC koraci ispod ostaju budući/historijski plan i ne izvode se bez nove konkretne korisnikove upute. Dodaci još nisu implementirani ili instalirani; pokusi nisu provedeni ovim dokumentiranjem. Početno koristiti lokalne testove i mock dobavljačke odgovore, bez pristupa drugim instalacijama.
 
 ## Okruženja i uloge
 
 | Strana | Uloga i ograničenje |
 | --- | --- |
 | Barberland, postojeći pre-production | Hub; POC kupnja ograničena na operatere/testne korisnike. Ne oslanjati se na to da domena nije poznata. |
-| Echosline, produkcija | Prvi Supplier; samo odabrani artikli i označeni POC nalozi. Korisnik dopušta male privremene izmjene količine, npr. ±5. |
-| Nishman, produkcija | Drugi Supplier; prvo read-only katalog i stock. Stvarna rezervacija tek nakon provjere Synesisova pusha. |
+| Echosline, produkcija | Izvan aktualnog operativnog opsega; bez instalacije, naloga i stock promjena. Raniji Supplier POC odgođen. |
+| Nishman, produkcija | Izvan aktualnog operativnog opsega; raniji read-only/stock POC ne izvodi se. |
 | Hogarov stvarni GLS | Dopuštene probne naljepnice s potvrđenim povlačenjem; live_label nije automatski live_shipment. |
 | Postojeće stvarne Nishman pošiljke | Jan može probati transportni prefiks i pregledati doznaku; ne mijenja se njihov stvarni prodajni izvor. |
 | Synesis | Nema novog konektora, importa ili automatskih računa. Postojeći izlazni stock prema Nishmanu ostaje. |
@@ -26,6 +28,14 @@ Posljedica: ne treba graditi Synesis API/fiskalni adapter da bismo počeli POC. 
 Odvojiti site_environment=production od operation_mode=poc_limited. Aktivacija Supplier dodatka ne smije automatski obrađivati sve obične narudžbe ili mijenjati cijeli katalog. Dopušteni Hub, ključevi, product/variation ID-jevi i označeni nalozi određuju scope. Izvan scopea dodatak ne dira checkout, stock, e-mailove, proviziju ni postojeći GLS rad.
 
 Carrier mode ima dry_run, live_label i kasnije live_shipment. U live_label dopušten je stvarni dokument, ali ne automatski zahtjev za prikup ili naplatu. Treba provjeriti stvarno ponašanje ugovora/adaptera: ako sam poziv implicitno najavljuje prikup, to mora biti vidljivo prije pokusa. Testni PDF se ne predaje vozaču. Korisnik je već dopustio kreiranje/povlačenje labela; ne tražiti istu generičku dozvolu ponovno.
+
+## Trenutačno dopušten prvi prolaz
+
+Inventura samo Barberland instalacije; razvoj Hub/Supplier izvornog koda u repozitoriju/lokalnom testu; sintetički katalog i mock supplier endpointi. Barberland testna kupnja ne smije stvoriti nalog ili promjenu stocka na drugim webshopovima. Provjeriti da su svi stvarni dobavljački konektori/pozadinski poslovi koji bi mogli zahvatiti druge stranice neaktivni. Ne stvarati dodatnu hosting instalaciju bez posebne upute.
+
+## Odgođeni produkcijski scenariji P0–P7
+
+Ostatak plana čuva ranije razrađene scenarije. Spominjanje Echosline/Nishman instalacije, čitanja stocka ili privremenih promjena ispod nije aktualna dozvola; primjenjuje se MASTER RULE i lokalna simulacija dok korisnik ne odredi novu konkretnu radnju.
 
 ## P0 — kratka inventura i oporavak
 

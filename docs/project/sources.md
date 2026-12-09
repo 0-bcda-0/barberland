@@ -1,5 +1,7 @@
 # Provjereni primarni izvori
 
+> **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](../../AGENTS.md).
+
 Provjereno 2026-12-08. Izvori potvrđuju opće mogućnosti/pravila, ne Hogarov pojedinačni ugovor. Dokumenti projekta predstavljaju vlastiti dizajn i ilustracije; ne preuzimaju tekstove izvora. Bez vanjske potvrde ne koristiti nacrt kao konačno pravno/porezno mišljenje.
 
 | ID | Izvor | Za što se koristi | Ograničenje |

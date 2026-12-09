@@ -1,5 +1,7 @@
 # Stanje odluka i redoslijed razvoja
 
+> **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](../../AGENTS.md).
+
 ## Trenutačno stanje
 
 Dokumentacija i istraživanje su napravljeni; Hub/Supplier nisu implementirani, POC nije pokrenut, nije kontaktiran Frisko ni GLS. U postojećem woo-sales-dashboardu pregledan je kod; korisnik je odabrao **zasad samo specifikaciju, bez izmjene tog repozitorija**.
@@ -16,7 +18,7 @@ Dokumentacija i istraživanje su napravljeni; Hub/Supplier nisu implementirani, 
 - GLS prikup prema korisniku pon–pet 11–15; priprema i cutoff po partneru.
 - Hibrid: izravni dio prvi, objedinjeni ostatak kasnije.
 - Samostalni cijeli/djelomični otkaz kad se roba može sigurno zaustaviti, automatski tracking i odvojena evidencija doznake.
-- POC prije Friska na produkcijskom Echoslineu/Nishmanu u ograničenom POC načinu; Barberland postojeći pre-production. Male Echosline količinske promjene i GLS label probe odobrene su korisnikovom uputom.
+- Najnoviji MASTER RULE ograničava operativni rad na Barberland. Raniji produkcijski dobavljački POC je odgođen; lokalni mock/sintetički testovi bez zahvata na drugim stranicama.
 
 ## Otvoreno za produkciju
 
@@ -65,7 +67,7 @@ Kartice, promocije, bankovno automatsko izvršavanje isplata, drugi dostavljači
 
 ## Precizirani postojeći tok i prvi zadatak
 
-Synesis samo šalje Nishman stock, Slanje na web Nishman Da / Echosline Ne; računi su ručni. Postojeću 1:1 vezu i rješavanje više webshopova ne mijenjamo. Prvi implementacijski zadatak je najmanji Hub/Supplier prolaz Echosline 3–5 proizvoda → Barberland skice → označen Woo nalog → kontrolirana rezerva → otkaz i usklađen povrat. Tek nakon toga dodavati GLS i drugi izvor.
+Synesis samo šalje Nishman stock, Slanje na web Nishman Da / Echosline Ne; računi su ručni. Postojeću 1:1 vezu i rješavanje više webshopova ne mijenjamo. Aktualni prvi implementacijski zadatak je lokalni/Barberland prolaz sa sintetičkim katalogom i mock dobavljačem → označen Barberland testni nalog → simulirana rezerva i otkaz. Raniji Echosline prolaz ne izvodi se bez nove konkretne upute; druge produkcijske stranice ostaju izvan opsega.
 
 [Priprema za stvarnu prodaju](../business/launch-readiness.md) razdvaja interne pokuse od ugovora/uvjeta za kupce. Izrada/instalacija koda nije provedena samim ažuriranjem dokumentacije.
 

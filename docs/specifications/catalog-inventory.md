@@ -1,5 +1,7 @@
 # Katalog, cijene i zajednička zaliha
 
+> **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](../../AGENTS.md).
+
 ## Identitet i odabir
 
 Jedinstveno povezivanje: supplier_id + source_site_id + source_product_id + source_variation_id. SKU je provjerljiva poslovna šifra, ali sam nije dovoljan preko više dobavljača. Barkod/GTIN pomaže, ne spaja automatski dvije različite ponude istog artikla.

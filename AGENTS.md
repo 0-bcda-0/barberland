@@ -1,5 +1,18 @@
 # Upute za rad na Barberlandu
 
+## MASTER RULE — SAMO BARBERLAND
+
+**Izričita korisnikova uputa od 2026-12-09: „NEMOJ DIRATI NISTA STA NIJE BARBERLAND JER TO SU SVE PRODUKCIJSKE STRANICE.”**
+
+- Dopušten operativni cilj je samo `barberland.hr`, njegova potvrđena instalacija, pripadajuća baza i Barberland repozitorij.
+- Na zajedničkom hostingu ne otvarati ni mijenjati druge instalacije, njihove konfiguracije, baze, podatke kupaca, narudžbe, zalihe, dodatke, teme, cronove ili datoteke. Nishman, Echosline i sve ostale stranice izvan su trenutnog operativnog opsega.
+- Ne mijenjati zajedničke postavke hostinga, PHP-a, DNS-a, e-maila, dozvola, servisa ili account-wide backupa/restorea koji mogu zahvatiti druge stranice. Zaseban SSH ključ nije izolacija korisničkog računa.
+- Prije naredbi na hostingu potvrditi punu stvarnu Barberland putanju; cPanel prikazuje home-relative `/barberland.hr`. Ne pretpostaviti apsolutni home direktorij. Nikad ne tretirati glavni `public_html` kao Barberland.
+- WP-CLI i datotečne/bazne zahvate vezati isključivo uz provjerenu Barberland instalaciju i njezinu bazu. Bez rekurzivnog pretraživanja/mijenjanja cijelog hosting računa, masovnih wildcarda ili globalnih naredbi. Ako cilj ili učinak nije sigurno ograničen na Barberland, zaustaviti taj zahvat.
+- U Barberland POC-u ne uključivati automatske pozive, kreiranje naloga, sinkronizacije ili promjene zaliha prema drugim produkcijskim webshopovima. Razvoj i provjere nastaviti lokalno/na Barberlandu s odvojenim sintetičkim podacima, bez dodavanja nove stranice na hosting.
+- Raniji planovi produkcijskog POC-a na Echoslineu/Nishmanu, uključujući male stock promjene, nisu aktualna dozvola agentu. Za rad na bilo kojoj drugoj stranici potrebna je nova izričita korisnikova uputa za tu konkretnu radnju.
+- Ovo je pravilo opsega rada za svaku buduću AI sesiju. Čuvanje poslovnog plana i javno istraživanje dokumentacije ne proširuju operativne ovlasti.
+
 ## Početak svake nove sesije
 
 1. Pročitaj README.md i docs/project/decisions.md.
@@ -23,8 +36,8 @@
 - Kupčeva ukupna dostava je 7 EUR, besplatna kada roba prelazi 40 EUR. Ne vraćati staru cijenu 5 EUR; na točno 40 POC pretpostavku jasno označiti.
 - Hibrid isporuke odobren je: izravni dio ne čeka turu za ostatak, nakon zajedničke potvrde dostupnosti; otkaz/povrat rješavati po stavci/paketu.
 - Synesis trenutno samo šalje Nishmanovu zalihu; Slanje na web Nishman Da / Echosline Ne. Svi računi su ručni. Nema web-order importa ili automatske fiskalizacije; ne izmišljati ERP adapter kao preduvjet POC-a. Postojeća 1:1 konfiguracija i njezina promjena izvan su opsega.
-- POC je na produkcijskom Echoslineu/Nishmanu, Barberland pre-production. Poštovati korisnikovo dopuštenje za ograničene Echosline izmjene količina i GLS label probe. Aktivacija dodatka ne smije zahvatiti obične narudžbe; zasebni operation_mode i allowlist.
-- Privremeni stock rollback mora očuvati konkurentnu stvarnu prodaju; ne vraćati slijepo staru apsolutnu količinu. Nishman prvo read-only zbog Synesisova izvoza.
+- Aktualni POC opseg je samo Barberland i lokalni sintetički testovi. Raniji plan za produkcijski Echosline/Nishman suspendiran je MASTER RULE pravilom; ne instalirati dodatke, rezervirati zalihu ili slati testne naloge na te stranice bez nove konkretne korisnikove upute.
+- Budući stock rollback mora očuvati konkurentnu stvarnu prodaju; ne vraćati slijepo staru apsolutnu količinu. Nishmanova produkcija trenutno je izvan opsega, uključujući raniji read-only POC.
 - Testni nalozi ne smiju povećati stvarnu proviziju: postojeći woo-sales-dashboard još ne podržava Barberland 0 bucket. Testovi izvan njegovih processing/completed statusa; stvarna Nishman prodaja za GLS prefiks zadržava Nishman prodajni izvor.
 - Cilj je minimalan rad partnera. Automatiziraj potvrdu uz provjeru zalihe; ručna potvrda svake narudžbe nije zadano pravilo.
 - Početno samo pouzeće, bez kupona/sniženja. Novčani model mora podržati kasnije druge načine plaćanja bez poistovjećivanja pošiljatelja s primateljem novca.

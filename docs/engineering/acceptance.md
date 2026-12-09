@@ -1,5 +1,7 @@
 # Scenariji prihvata buduće implementacije
 
+> **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](../../AGENTS.md).
+
 Ovo su zahtjevi provjere, **ne rezultati testiranja postojećeg dodatka**. Testove provesti nad stvarnom implementacijom i relevantnim WordPress/Woo verzijama. Iznosi su sintetički.
 
 ## Ponuda i checkout

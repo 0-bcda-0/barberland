@@ -1,5 +1,7 @@
 # GLS: istraživanje, automatske naljepnice i ispis
 
+> **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](../../AGENTS.md).
+
 Provjereno 2026-12-08. Nije izvršen stvarni GLS zahtjev. Pregledani su službeni WordPress dodatak **GLS Shipping for WooCommerce 1.5.8** i MyGLS dokumentacija. Ovo je odluka o smjeru POC-a, ne potvrda Hogarovih ugovornih ovlasti.
 
 ## Što smo pronašli

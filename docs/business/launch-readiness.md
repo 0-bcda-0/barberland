@@ -1,5 +1,7 @@
 # Što riješiti sada, a što prije stvarne prodaje
 
+> **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](../../AGENTS.md).
+
 Status: projektni plan razdvajanja internih pokusa i komercijalnog rada. Ovo nije potvrda svih registriranih djelatnosti, ugovora ili pravnog stanja Hogara. Interni POC može početi paralelno s pripremom dogovora, bez čekanja Friskova pristupa ili njegova još nepostojećeg cjenika.
 
 ## Za prvi ograničeni POC
