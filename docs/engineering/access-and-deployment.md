@@ -48,3 +48,11 @@ Prijava je obavljena putem sigurnog browserAuth obrasca. Buduće prijave takođe
 Na slici je Barberlandova mapa /barberland.hr prikazana uz ikonu home direktorija. To ne potvrđuje apsolutni /home/... path niti se glavni public_html smije koristiti kao Barberland. Punu stvarnu putanju provjeriti samo za cilj Barberland, a sve WP-CLI pozive vezati uz nju. Čitanje drugog wp-config.php ili baza i globalni hosting zahvati nisu dopušteni.
 
 Širi pristup shared-hosting računa ne proširuje zadatak. Osim granice putanje provjeriti da Barberlandov kod/cron ne pokreće odlazne pozive koji bi mijenjali druge produkcijske webshopove. Novi ključ i sama prijava ne znače da je izolacija provedena na razini OS-a. Trenutačno nema potvrđene SSH veze ili odobrenja za promjenu account-wide postavki.
+
+## Provjera spremnosti za POC — 2026-12-09
+
+Korisnik potvrđuje da je novi Barberland SSH ključ uvezen i authorized. Dostavljena File Manager slika potvrđuje punu ciljnu mapu unutar korisničkog home direktorija; privatni korisnički naziv/home putanja ne prepisuju se u javni repozitorij. To nije dokaz uspješne autentikacije ili ograničenja ključa na tu mapu.
+
+Jedna neautentificirana provjera TCP dosega kandidata SSH hosta s porta 22 nije uspjela zbog privremenog neuspjeha razrješavanja DNS naziva u okruženju izvođenja. Nije izvršena SSH prijava ili udaljena naredba. Poseban SSH host/port još treba potvrditi ako ih hosting navodi. Ne tvrditi da ključ ne valja ili da hosting blokira prijavu na temelju DNS neuspjeha.
+
+Barberlandova WooCommerce Status stranica pregledana je read-only kroz postojeću prijavljenu sesiju. Prikazuje WordPress 7.1.5, WooCommerce 11.3.1, PHP 8.5.13, MariaDB 10.11.20 i klasičnu checkout stranicu s kratkim kodom [woocommerce_checkout]; HPOS i HPOS sinkronizacija označeni su crticom (nisu uključeni prema izvještaju). Uključivanje HPOS-a ili nadogradnja platforme nisu provedeni niti su preduvjet prvog POC-a.

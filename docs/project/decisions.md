@@ -126,3 +126,12 @@ Pristup pregledniku je potvrđen u ovoj sesiji, ne zajamčen za svaku buduću. T
 | D57 | Korisnik je dostavio cPanel prikaz Barberlandova root direktorija | Prikaz je home-relative /barberland.hr; punu stvarnu putanju provjeriti prije host zahvata, bez čitanja drugih instalacija. |
 
 SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne znače dopuštenje za Echosline ili druge stranice. Korisnički naziv i privatni infrastrukturni detalji nisu prepisani u javnu dokumentaciju.
+
+## Provjera spremnosti POC-a — 2026-12-09
+
+| ID | Potvrda / opažanje | Posljedica |
+| --- | --- | --- |
+| D58 | Korisnik potvrđuje authorized novi SSH ključ | Import/autorizacija više se ne traže ponovno; prijava još nije dokazana |
+| D59 | Dostavljena slika potvrđuje punu Barberland ciljnu mapu | Zadržati strogi MASTER RULE; ne koristiti glavni public_html ili druge instalacije |
+| D60 | Read-only provjera Barberland Woo Statusa pokazuje WP 7.1.5 / Woo 11.3.1 / PHP 8.5.13 i klasični checkout | Poznata početna platforma; bez nadogradnji ili promjene HPOS-a |
+| D61 | Test SSH dosega nije prošao DNS razrješavanje prije autentikacije | Nema SSH prijave/naredbi; lokalni razvoj moguć, instalacija/integracijski testovi još nisu provedeni |

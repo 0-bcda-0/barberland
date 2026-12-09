@@ -90,3 +90,9 @@ Prije Friska potrebno je imati ponovljiv prolaz, zaštićenu redovnu prodaju i o
 ## Provjera drugog GLS prikupa
 
 Jan predlaže vlastiti pokus prikupa s druge adrese kao simulaciju Friska. Zabilježiti odabranu lokaciju, datum, jednu stvarnu pošiljku i potvrdu prikupljanja; ne slati zahtjev za prikup bez konkretnih podataka i kontrole operative. Uspješan prikup ne dokazuje automatski tko dobiva COD ili što se vidi u doznaci: to zasebno provjeriti na izvještaju/naplati. Pristup hostingu prema [planu pristupa](access-and-deployment.md); sve tri stranice dijele MyDataKnox paket.
+
+## Početna pripremna provjera — 2026-12-09
+
+Odrađena je inventura samo Barberlandove Woo Status stranice, bez izmjene podataka/postavki. Poznate su instalirane WP/Woo/PHP verzije i klasični checkout; [pristupi](access-and-deployment.md) navode nalaz. SSH ključ je prema korisniku authorized, a izravna veza nije uspostavljena zbog DNS neuspjeha prije autentikacije. To ne blokira lokalnu izradu izvornog koda, ali stvarna instalacija i integracijski test na Barberlandu još nisu napravljeni.
+
+Prvi mali cilj ostaje: sintetički katalog od 3–5 artikala → Barberland testna narudžba → simulirani dobavljački nalog i rezervacija → otkaz i povrat simulirane količine. To prvo dokazuje tok bez pristupa drugim webshopovima. Nakon toga proširiti na tri pravila dostave, ukupni COD i odvojene rokove; stvarni GLS adapter dolazi poslije. Test simuliranog dobavljača nije dokaz da rade stvarna sinkronizacija, konkurentnost izvornog stocka, GLS ili fiskalizacija.

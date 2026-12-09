@@ -74,3 +74,7 @@ Synesis samo šalje Nishman stock, Slanje na web Nishman Da / Echosline Ne; rač
 ## Potvrđeno povezivanje — 9. prosinca 2026.
 
 Barberland WordPress login uspješno je provjeren u pregledniku. O14 je djelomično riješen: admin pregled radi, zaseban SSH ključ pripremljen; čekaju uvoz/autorizacija javnog ključa i potvrda SSH korisnika/porta/mape te stvarni test veze i WP-CLI-ja. Hub/Supplier ostaju neimplementirani, ništa nije instalirano niti je POC započet ovom prijavom.
+
+## Spremnost razvoja — 2026-12-09
+
+Za lokalnu izradu prvog POC-a raspoloživi su model, specifikacije, Barberland admin pristup i read-only tehnička inventura (WP 7.1.5 / Woo 11.3.1 / PHP 8.5.13 / klasični checkout). Korisnik potvrđuje autoriziran SSH ključ i dostavlja potvrdu pune ciljne mape. SSH doseg iz okruženja nije provjeren uspješnom vezom: DNS razrješavanje kandidata hosta nije uspjelo prije autentikacije. Ne miješati tu prepreku s nedostatkom specifikacije ili nevaljanim ključem. Kod dodataka još nije izrađen/instaliran; pripremna inventura nije izvršeni POC.
