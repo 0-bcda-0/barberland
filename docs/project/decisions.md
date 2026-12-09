@@ -106,3 +106,12 @@ Novi model POC-a zamjenjuje stariji prijedlog odvojenih testnih kopija. Produkci
 | D51 | Jan može probati stvarni prikup s druge adrese | Test ne dokazuje automatski sav COD/povratni tok; ne naručivati bez točne odabrane adrese/paketa |
 | D52 | Barberland, Nishman i Echosline na istom MyDataKnox paketu, cPanel | Provjeriti stvarne SSH ovlasti i document root; račun hostinga može obuhvaćati sve stranice |
 | D53 | Korisnik želi omogućiti radni pristup Barberland WordPressu | Pripremiti SSH ključ + WP-CLI i admin pregled; pristup još nije uspostavljen; bez lozinki u javnom repozitoriju |
+
+## Provjera pristupa — 2026-12-09
+
+| ID | Opaženo / napravljeno | Posljedica |
+| --- | --- | --- |
+| D54 | Uspješna sigurna prijava u Barberlandovu WordPress administraciju | Administrativni pregled dostupan; sadržaj, postavke i dodaci nisu mijenjani |
+| D55 | Pripremljen poseban SSH par za Barberland; korisnik vidi SSH Access | Uvoz/autorizacija javnog dijela i test veze slijede; postojeći pt_deploy se ne dira |
+
+Pristup pregledniku je potvrđen u ovoj sesiji, ne zajamčen za svaku buduću. Tajne/privatni ključevi nisu dio repozitorija. SSH račun, port, stvarne ovlasti i mapa još zahtijevaju provjeru.

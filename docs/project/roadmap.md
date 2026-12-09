@@ -68,3 +68,7 @@ Kartice, promocije, bankovno automatsko izvršavanje isplata, drugi dostavljači
 Synesis samo šalje Nishman stock, Slanje na web Nishman Da / Echosline Ne; računi su ručni. Postojeću 1:1 vezu i rješavanje više webshopova ne mijenjamo. Prvi implementacijski zadatak je najmanji Hub/Supplier prolaz Echosline 3–5 proizvoda → Barberland skice → označen Woo nalog → kontrolirana rezerva → otkaz i usklađen povrat. Tek nakon toga dodavati GLS i drugi izvor.
 
 [Priprema za stvarnu prodaju](../business/launch-readiness.md) razdvaja interne pokuse od ugovora/uvjeta za kupce. Izrada/instalacija koda nije provedena samim ažuriranjem dokumentacije.
+
+## Potvrđeno povezivanje — 9. prosinca 2026.
+
+Barberland WordPress login uspješno je provjeren u pregledniku. O14 je djelomično riješen: admin pregled radi, zaseban SSH ključ pripremljen; čekaju uvoz/autorizacija javnog ključa i potvrda SSH korisnika/porta/mape te stvarni test veze i WP-CLI-ja. Hub/Supplier ostaju neimplementirani, ništa nije instalirano niti je POC započet ovom prijavom.

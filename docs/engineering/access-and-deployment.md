@@ -1,6 +1,6 @@
 # Pristupi WordPressu i hostingu
 
-Status: korisnik želi omogućiti radni pristup; nijedan WordPress/hosting login, SSH ključ ili API pristup još nije uspostavljen ovim dokumentiranjem. Korisnik potvrđuje MyDataKnox i cPanel; Barberland, Nishman i Echosline na istom su hosting paketu. Naziv „barberhood” u poruci tumačimo kao Barberland, ne novu domenu.
+Status 2026-12-09: sigurna prijava u Barberland WordPress uspješno je provjerena u pregledniku; prikazana je autentificirana administracija s WooCommerceom, stranicama i dodacima. Nije izvršena instalacija ili sadržajna promjena. Zaseban SSH par pripremljen je za korisnikov uvoz javnog dijela; SSH veza i API pristup još nisu uspostavljeni. Korisnik potvrđuje MyDataKnox i cPanel; Barberland, Nishman i Echosline na istom su hosting paketu. Naziv „barberhood” u poruci tumačimo kao Barberland, ne novu domenu.
 
 ## Preporučena radna kombinacija
 
@@ -34,3 +34,9 @@ Application Password nije lozinka za wp-admin. Nasljeđuje korisnikove ovlasti; 
 Kod ostaje verzioniran u Barberland GitHub repozitoriju; vjerodajnice, backup baze, produkcijski logovi i podaci kupaca nikada u njemu. Prije promjene ciljano sačuvati pogođene postavke/sadržaj ili dodatak i pripremiti povrat. Za rad na sadržaju prvo pregledati postojeće Woo stranice, poveznice i potvrđene registrirane podatke Hogara; ne popunjavati OIB, adresu, kontakt, obradu podataka ili rokove iz pretpostavki.
 
 Pristup nije potvrda da su uvjeti ili privatnost objavljeni. Ovlasti obuhvaćaju konkretan korisnikov zadatak; ne pretvarati login u dopuštenje za stvarne bankovne isplate, GLS prikup bez određenih podataka ili mijenjanje obične Nishman/Echosline prodaje. Produkcijski POC slijedi vlastiti allowlist i plan povrata; WordPress content update i deploy dodataka odvojene su operacije.
+
+## Sljedeći korak povezivanja
+
+Korisnik na svom cPanelu vidi SSH Access i postojeći neautorizirani ključ pt_deploy; taj ključ ne koristiti ili mijenjati za Barberland. Uvoziti novi javni ključ, bez privatnog dijela i bez lozinke ključa, zatim Manage → Authorize. Za test povezivanja još pribaviti SSH korisničko ime/port, potvrđeni hostname i Barberland document root. Vidljivost SSH Access nije dokaz da hosting dopušta interaktivni shell ili da je port dostupan iz okruženja izvođenja.
+
+Prijava je obavljena putem sigurnog browserAuth obrasca. Buduće prijave također provoditi sigurnim unosom korisnika; ne unositi tajne iz chata model-vidljivim alatima niti ih prepisivati u dokumente. Ako je privatni ključ u izvođenju nedostupan u kasnijoj sesiji, ne obećavati da se isti pristup može nastaviti; po potrebi pripremiti novi ključ i opozvati stari. Nisu naručeni GLS prikupi, napravljene isplate ni pokrenut produkcijski POC ovom provjerom pristupa.

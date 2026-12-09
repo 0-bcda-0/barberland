@@ -2,7 +2,7 @@
 
 Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proizvodima više dobavljača. Ovaj repozitorij čuva poslovne dogovore i tehničku specifikaciju. **Dodaci još nisu implementirani, instalirani ni testirani na trgovinama.**
 
-Ažurirano: **8. prosinca 2026.**, Europe/Zagreb.
+Ažurirano: **9. prosinca 2026.**, Europe/Zagreb.
 
 ## Pregled u dvije minute
 
@@ -70,3 +70,7 @@ Mašinica 100 EUR, dogovorena nabava 70 EUR, standard dostave 7 EUR: kupac uplat
 ## Stanje projekta
 
 Ovo je dokumentirana osnova za dogovor i razvoj, ne produkcijski dodatak ili konačni ugovor. Nisu kontaktirani GLS/dobavljači, nisu premješteni proizvodi, nisu poslane narudžbe i nisu napravljene isplate. Repozitorij je javan: bez vjerodajnica, osobnih podataka kupaca i stvarnih bankovnih podataka.
+
+## Potvrda radnog pristupa — 9. prosinca 2026.
+
+U pregledniku je uspješno provjerena prijava u Barberlandovu WordPress administraciju. Time nisu instalirani dodaci niti izmijenjeni sadržaj ili postavke trgovine. Pripremljen je zaseban javni SSH ključ; njegov uvoz/autorizacija na hostingu i stvarna SSH veza još čekaju korisnikov korak i podatke. Privatni ključevi i prijavne tajne ne pohranjuju se u ovom repozitoriju.
