@@ -119,7 +119,7 @@ Jedan dobavljač, jedna izravna COD pošiljka pod Hogarovim ugovorom, točan pri
 | A80 | Synesis stock push nakon Woo rezervacije | Otkriven mogući overwrite; nema izmišljene ERP potvrde, prije stvarne prodaje potvrđen postupak očuvanja zaduženja |
 | A81 | Izbornik GLS klijenta drukčiji od imena adrese | Blokirana pretpostavka ugovornog vlasnika; naziv adrese ne odlučuje primatelja naplate |
 
-Ovi scenariji nisu provedeni nad implementacijom. POC plan definira gdje ih treba dokazati.
+Ovo je šira produkcijska matrica prihvata, ne popis potpuno provedenih testova. Lokalni POC 0.1.0 provjerava podskup: četiri logistička plana, COD, centne iznose, rezervacije/ponovne zahtjeve, delta otkaz, Woo podnaloge, 50/50 i izolaciju. [Izvedba](poc-implementation.md) i [izvještaj](../../reports/poc-0.1.0.json) navode provedene provjere. GLS, udaljeni API, javni checkout, parcijalni povrati i konačni obračuni ostaju nedokazani.
 
 ## Produkcijski POC i ručni računi — novija pojašnjenja
 

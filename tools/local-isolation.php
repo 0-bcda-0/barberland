@@ -9,9 +9,12 @@ add_filter('pre_option_active_plugins', function () { if (defined('BARBERLAND_IM
  return $plugins; }, PHP_INT_MAX);
 add_filter('pre_site_option_active_sitewide_plugins', '__return_empty_array', PHP_INT_MAX);
 add_filter('pre_option_blog_public', function () { return '0'; });
-add_action('send_headers', function () {
+$barberland_poc_headers = static function () {
  header("X-Robots-Tag: noindex, nofollow, noarchive");
- header("Content-Security-Policy: default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; form-action 'self'");
-});
+ header("Content-Security-Policy: default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; form-action 'self'; frame-ancestors 'self'");
+};
+foreach (['init', 'send_headers', 'admin_init', 'login_init'] as $barberland_poc_hook) {
+ add_action($barberland_poc_hook, $barberland_poc_headers, PHP_INT_MAX);
+}
 
 if (defined('BARBERLAND_POC_HPOS_TEST') && BARBERLAND_POC_HPOS_TEST) { add_filter('pre_option_woocommerce_custom_orders_table_enabled', static fn() => 'yes'); }

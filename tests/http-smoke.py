@@ -37,6 +37,7 @@ try:
  check("connect-src 'self'" in (front.headers.get('Content-Security-Policy') or ''),'External browser calls restricted')
  response=get('/wp-admin/admin.php?page=barberland-poc')
  html=response.read().decode();check('LOKALNA SIMULACIJA' in html and 'wp-login' not in response.url,'Local-only launcher authenticates synthetic administrator')
+ check("connect-src 'self'" in (response.headers.get('Content-Security-Policy') or ''),'Admin also restricts external browser requests')
  logged_front=get('/').read().decode();check('barberland' in logged_front.lower() and 'kritična greška' not in logged_front,'Logged-in front page renders cloned design')
  nonce=re.search(r'name="_wpnonce" value="([^"]+)"',html).group(1)
  ref=re.search(r'name="reference" value="([^"]+)"',html).group(1)

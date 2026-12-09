@@ -85,4 +85,4 @@ Ovo je dokumentirana osnova za dogovor i razvoj, ne produkcijski dodatak ili kon
 
 ## Potvrda radnog pristupa — 9. prosinca 2026.
 
-U pregledniku je uspješno provjerena prijava u Barberlandovu WordPress administraciju. Time nisu instalirani dodaci niti izmijenjeni sadržaj ili postavke trgovine. Pripremljen je zaseban javni SSH ključ; njegov uvoz/autorizacija na hostingu i stvarna SSH veza još čekaju korisnikov korak i podatke. Privatni ključevi i prijavne tajne ne pohranjuju se u ovom repozitoriju.
+U pregledniku je uspješno provjerena prijava u Barberlandovu WordPress administraciju. Time nisu instalirani dodaci niti izmijenjeni sadržaj ili postavke trgovine. Zaseban Barberland SSH ključ korisnik je već uvezao i autorizirao. Uspješna SSH veza još nije potvrđena zbog DNS ograničenja okruženja; uvoz se ne traži ponovno. Izrada lokalne kopije izvršena je kroz postojeći Barberlandov WordPress backup alat. Privatni ključevi i prijavne tajne ne pohranjuju se u ovom repozitoriju.
