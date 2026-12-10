@@ -171,11 +171,26 @@ def label_checks(job):
     (args.output / 'sample-local-label.pdf').write_bytes(pdf)
 
 
-def inspect_order(role, order_id):
+def inspect_order(role, order_id, *options):
     return json.loads(subprocess.check_output([
         os.environ['BARBERLAND_NATIVE_PHP'], repo / 'tests/pilot-order-snapshot.php',
-        config[role]['site'], str(order_id),
+        config[role]['site'], str(order_id), *options,
     ], text=True, timeout=30))
+
+
+def invoice_rest_view(order_id, wax, brush):
+    orders = inspect_order('hub', order_id, 'rest')
+    check(orders['processing'] == [] and len(orders['on-hold']) == 1,
+          'Woo REST processing excludes the confirmed Hub order and on-hold includes it')
+    order, = orders['on-hold']
+    check(order['id'] == order_id and order['status'] == 'on-hold'
+          and order['total'] == '41.00' and order['shipping_total'] == '7.00',
+          'Woo REST gives the original customer total and separately exposes the 7 EUR shipping charge')
+    skus = sorted((item['sku'], item['quantity']) for item in order['line_items'])
+    check(skus == sorted([(f'REMOTE-{wax}', 1), (f'REMOTE-{brush}', 1)]),
+          'Woo REST exposes the Hub fixture SKUs, which will need Synesis article mapping')
+    return {'status': order['status'], 'shipping': order['shipping_total'], 'total': order['total'],
+            'sku_prefix': 'REMOTE-', 'excluded_by_processing_filter': True}
 
 
 def invoice_boundary(projection):
@@ -383,6 +398,7 @@ def run():
               'Woo Action Scheduler retried the same job after both failures')
         check({part['woo_order_id'] for part in job['queue']['parts'].values()} == set(job['supplier_orders'].values()),
               'The worker recorded the same Woo ID for every part it committed')
+    invoice_rest = invoice_rest_view(job['woo_order_id'], wax, brush) if args.invoice_boundary else None
     label_checks(job)
     receipt = client.open(result['redirect'], timeout=40)
     receipt_html = receipt.read().decode()
@@ -416,7 +432,7 @@ def run():
     tracking_checks(ref + '-tracking')
     pilot = invoice_boundary(projection) if args.invoice_boundary else None
     erp_replay = replay_stale_erp_stock(ref + '-erp-replay') if args.erp_replay else None
-    report = {'race_winner': race_winner, 'erp_replay': erp_replay, 'invoice_boundary': pilot, 'passed': checks, 'wordpress_checkout': 'classic guest checkout on two local peers', 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
+    report = {'race_winner': race_winner, 'erp_replay': erp_replay, 'invoice_boundary': pilot, 'invoice_rest': invoice_rest, 'passed': checks, 'wordpress_checkout': 'classic guest checkout on two local peers', 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
     (args.output / 'classic-checkout.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report), flush=True)
 

@@ -206,3 +206,9 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 - Jan u Synesisu učitava postojeće Woo narudžbe s nishman.hr i radi Račun G. Račun razdužuje skladište. Naknadni sync prenosi Synesisovu konačnu količinu u Woo. Time je ispravljena ranija pretpostavka da Synesis ne uvozi narudžbe.
 - Za Barberland provjeriti koji kupčev Woo zapis Synesis može učitati, jednom ga povezati s računom i odvojiti opcionalni Woo completed iz Synesisa od GLS isporuke. Dobavljački podnalog ima operativnu svrhu.
 - Jan potvrđuje da MyGLS pri tiskanju jedne ili više adresnica traži početni slobodni A4 kvadrant 1–4. Sačuvati identitet svake pošiljke i izvorni PDF pri ponovnom tiskanju.
+
+## ePortal postavke i ručno dovršavanje narudžbe — 2026-12-10
+
+- Jan u ePortalu učitava Nishmanove narudžbe po datumu i statusu `processing`. Za svaku izradi Račun G. Kada složi narudžbu, ručno joj u WooCommerceu postavi `completed`. Količine šalje u naknadnoj ručnoj sinkronizaciji.
+- ePortal ima odabrano Glavno skladište (Veleprodaja) i grupu za dostavu `17 - Usluga`. Uključeno je slanje samo stanja zaliha. Isključeni su automatska promjena Woo statusa i automatsko ažuriranje web-zalihe pri izradi računa.
+- Za Barberland provjeriti filtar statusa i šifre robe prije prvog uvoza kupčeva zapisa. U pilotu evidentirati vezu s brojem Računa G prije ručnog zatvaranja obrade. GLS događaji i doznaka pouzeća imaju zasebne zapise. [Provjera računa i podnaloga](../engineering/synesis-order-pilot.md)

@@ -22,13 +22,24 @@ Naredba izvršava uobičajenu lokalnu Woo provjeru te dodatno uspoređuje kupče
 
 Lokalni prolaz 10. prosinca 2026. potvrdio je sve iznose iz tablice na istoj verziji WooCommercea s oba tipa pohrane narudžbi. Prošla je 51 provjera s uključenim HPOS-om i 56 s klasičnom pohranom, uključujući pet dodatnih provjera simuliranog izvoza zalihe iz ERP-a. Oba prolaza provela su nula produkcijskih zahtjeva.
 
+Dopunjena HPOS provjera prošla je 54 provjere. Na kupnji od 41 EUR lokalni Woo REST vraća potvrđenu narudžbu pod `on-hold`, dok je upit za `processing` izostavlja. REST nosi 7 EUR dostave odvojeno od ukupnog iznosa, a stavke imaju sintetičke šifre s prefiksom `REMOTE-`. To su podaci koje treba usporediti sa statusima i šiframa robe u ePortalu. Rezultat je u `invoice_rest` u istom izvještaju. Provjera izvršava Woo REST upit unutar lokalnog WordPressa. Prijava iz Synesisa i uvoz Računa G čekaju zaseban prolaz.
+
+## Potvrđeni Nishmanov postupak
+
+1. U Synesisu otvori **ePortal → WooCommerce → Narudžbe**, odaberi razdoblje i status `processing` pa učitaj podatke.
+2. Za svaku učitanu narudžbu izradi i spremi **Račun G**. Račun razdužuje Synesisovo skladište.
+3. Nakon slaganja narudžbe ručno postavi `completed` u WooCommerceu. Taj korak bilježi završenu obradu u trgovini.
+4. Naknadno pokreni ručnu sinkronizaciju zalihe iz Synesisa u WooCommerce.
+
+U postojećem ePortalu odabrano je **Glavno skladište (Veleprodaja)** i grupa za trošak dostave **17 - Usluga**. Slanje samo stanja zaliha je uključeno. Automatsko postavljanje Woo statusa te automatsko slanje zalihe pri izradi računa su isključeni.
+
 ## Provjera Synesisa prije prve stvarne narudžbe
 
-1. **Odredi ulaz za račun.** Provjeri iz kojeg izvora Hogarova instalacija Synesisa može učitati kupčevu Barberlandovu narudžbu. Zabilježi podržane Woo statuse, mapiranje artikla i upotrebljivu referencu računa. Ako se zadržava postojeća Woo veza, treba odlučiti kako će preko nje stići isključivo kupčev zapis spreman za izdavanje računa. [Pupilla: WooCommerce i Synesis](https://www.pupilla.hr/pdf/eportal.pdf#page=10)
+1. **Odredi ulaz za račun.** Potvrdi postoji li u ePortalu filtar `on-hold` i zaseban način za učitavanje kupčevih Barberland narudžbi. Ako je dostupan, isprobaj ga u odvojenoj testnoj vezi. Ako se koristi `processing`, potvrdi kada kupčev zapis smije ući u taj status i kako se prepoznaje već izdani račun. Mapiraj stvarnu Synesisovu šifru robe za svaki pilot-artikl. Postojeća Nishmanova veza ostaje na svojoj konfiguraciji. [Pupilla: WooCommerce i Synesis](https://www.pupilla.hr/pdf/eportal.pdf#page=10)
 2. **Prođi pregled jednog računa.** U pregledu provjeri sve stavke, količine, kupčeve cijene, pouzeće i ukupni iznos. Provjeri i narudžbu s naplaćenom dostavom od 7 EUR. Prema uputama Pupille, stavka dostave može izostati pri uvozu ako Synesis nema odgovarajuću stavku s tim iznosom. Operativni podnalozi služe pripremi i internom praćenju. [Pupilla: Račun G](https://www.pupilla.hr/wp-content/themes/Synesis/details.php?id=InvoiceGF2) · [Uvoz narudžbi i troškova dostave](https://www.pupilla.hr/pdf/eportal.pdf#page=10)
 3. **Prođi pregled razduženja.** Za prvi pilot evidentiraj jedno konkretno skladište i jednu količinu po stavci. Razdvoji provjeru prodaje na dva skladišta, jer Synesisov modul Prodaja veže dokument uz odabrano skladište. Za taj slučaj s knjigovodstvom potvrdi vrstu kupčeva dokumenta i točno jednu skladišnu stavku izlaza za svaki prodani komad. [Pupilla: modul Prodaja](https://www.pupilla.hr/categories/prodaja/)
-4. **Odvoji račun, otpremu i doznaku.** Zabilježi koristi li Synesis opciju koja po spremanju računa javlja Woo status completed. GLS broj i stanje paketa vode se zasebno. Za stvarni prolaz prije izdavanja računa trebaju autorizacija, ugovorene cijene, odabrana roba i mjerljiv postupak provjere. [MyGLS pilot](mygls-sandbox-pilot.md)
+4. **Poveži račun prije zatvaranja obrade.** Na kupčevoj narudžbi evidentiraj broj izdanog Računa G. Pri ponovnom učitavanju provjeri ima li narudžba već račun, jer i fakturirana narudžba ostaje u `processing` dok se ručno ne dovrši. Status otpreme vodi po paketu, uz zaseban događaj za doznaku pouzeća. Za stvarni prolaz prije izdavanja računa trebaju autorizacija, ugovorene cijene, odabrana roba i mjerljiv postupak provjere. [MyGLS pilot](mygls-sandbox-pilot.md)
 
-Dok se provjerava postojeća konfiguracija, dovoljan je anonimizirani prikaz Synesisova prozora za učitavanje Woo narudžbi i postavke automatske promjene Woo statusa. Izostavi API ključeve i podatke kupaca. Ako je automatski uvoz Barberlandova zapisa nedostupan, za pilot provjeri ručni unos iz originalne narudžbe uz njezinu referencu i evidentiraj broj računa na Barberlandu. Uvoz i razduženje u stvarnom Synesisu provjeravaju se zasebno.
+Ako je automatski uvoz Barberlandova zapisa nedostupan, za pilot provjeri ručni unos iz originalne narudžbe uz njezinu referencu i evidentiraj broj računa na Barberlandu. Uvoz i razduženje u stvarnom Synesisu provjeravaju se zasebno.
 
 Prije uključivanja stvarne zajedničke zalihe treba provjeriti redoslijed rezervacije, izdavanja računa i slanja količine iz Synesisa. Lokalna simulacija pokazala je da izvoz stare apsolutne količine može ponovno učiniti prodani komad dostupnim dok prodaja još nije razdužena u ERP-u. [Pilot i provjera zalihe](poc-mariadb-gls.md)

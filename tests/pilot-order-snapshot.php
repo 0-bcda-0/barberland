@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 use Barberland\Poc\Money;
 
-if (PHP_SAPI !== 'cli' || $argc !== 3 || !ctype_digit($argv[2])) {
+if (PHP_SAPI !== 'cli' || !in_array($argc, [3, 4], true) || !ctype_digit($argv[2])
+    || ($argc === 4 && $argv[3] !== 'rest')) {
     exit(1);
 }
 $site = realpath($argv[1]);
@@ -28,6 +29,30 @@ if (!$order || $order->get_meta('_barberland_poc') !== '1' || $order->get_meta('
 }
 
 $role = $order->get_meta('_barberland_poc_role');
+if ($argc === 4) {
+    $admin = get_user_by('login', 'barberland_poc');
+    if ($role !== 'customer' || $matches[1] !== '127.0.0.1:9447' || !$admin) {
+        throw new RuntimeException('Use the marked customer order on the local Hub.');
+    }
+    wp_set_current_user($admin->ID);
+    $lists = [];
+    foreach (['processing', 'on-hold'] as $status) {
+        $request = new WP_REST_Request('GET', '/wc/v3/orders');
+        $request->set_query_params([
+            'include' => [$order->get_id()],
+            'status' => $status,
+            '_fields' => 'id,status,total,shipping_total,line_items',
+        ]);
+        $response = rest_do_request($request);
+        if ($response->is_error()) {
+            throw new RuntimeException('Woo REST order query failed for status ' . $status . '.');
+        }
+        $lists[$status] = $response->get_data();
+    }
+    echo json_encode($lists, JSON_THROW_ON_ERROR), PHP_EOL;
+    exit;
+}
+
 $lines = [];
 foreach ($order->get_items() as $item) {
     $product = $item->get_product();
