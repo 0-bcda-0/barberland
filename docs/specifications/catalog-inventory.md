@@ -44,6 +44,8 @@ Jan u Synesisu ručno učitava Nishmanove Woo narudžbe sa statusom `processing`
 
 Woo sa standardnim upravljanjem zalihom razdužuje web količinu kada nalog uđe u odgovarajući status. Ako Woo smanji 100 na 95, sync od 95 nakon Računa G ponovno postavlja 95. Izvoz 100 prije računa može vratiti već prodane komade u web ponudu. Lokalne provjere pokrivaju tu utrku. Za Barberland treba potvrditi stvarni zapis koji Synesis učitava, povezivanje s Računom G i prepoznavanje kojim je izvozom zaduženje obuhvaćeno. Ručni Woo `completed` označava završenu obradu, dok dostavu i doznaku pouzeća potvrđuju zasebni događaji. [S10, S18, S19]
 
+Lokalna zaštita 0.8.0 tretira apsolutnu Woo REST prijavu za odabrani artikl kao očitanje. Jednako stanje potvrđuje se bez promjene Woo količine, a različito stanje pauzira prodaju te traži usklađivanje. Potvrda usklađivanja uz referencu svježeg izvještaja mora odgovarati trenutačnoj Woo količini. [Provedba i preduvjeti ePortala](../engineering/verification-0.8.0.md#zaštita-erp-zalihe)
+
 Barberland čuva prikaz raspoložive količine, ali ne upravlja drugom neovisnom zalihom istih komada. Izvorna prodaja na Nishmanu/Frisku, Barberlandova narudžba, ručna promjena i fizički povrat moraju završiti u istoj evidenciji.
 
 Ako su ista fizička količina ili bundle komponente izložene preko više izvornih zapisa, mapirati stock_pool_id. Dva reda za isti fond ne stvaraju dva seta komada.

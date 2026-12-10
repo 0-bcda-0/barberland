@@ -2,8 +2,10 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../plugins/barberland-supplier/includes/Domain.php';
+require __DIR__ . '/../plugins/barberland-supplier/includes/Protocol.php';
+require __DIR__ . '/../plugins/barberland-hub/includes/CodRemittance.php';
 
-use Barberland\Poc\{Money, Fixtures, Planner, SupplierEngine};
+use Barberland\Poc\{CodRemittance, Money, Fixtures, Planner, SupplierEngine};
 
 $count = 0;
 function verify(bool $condition, string $message): void {
@@ -92,5 +94,14 @@ $snapshot = $state;
 rejects(function () use (&$state, $config) { SupplierEngine::reserve($state, 'loss-001', ['POC-A-WAX' => 1, 'POC-B-BRUSH' => 1], array_merge($config, ['minimum_minor' => 99999]), 1000); }, 'Unprofitable basket rejected before reservation');
 verify($state === $snapshot, 'Rejected plan leaves stock intact');
 rejects(function () use (&$state, $config) { SupplierEngine::reserve($state, 'qty-0001', ['POC-A-CLIPPER' => 1.5], $config, 1000); }, 'Fractional quantity rejected');
+
+$header = 'parcel_number,gross_minor,fee_minor,net_minor';
+$csv = CodRemittance::readCsv($header . "\r\nTEST-BL-12-P1,5100,50,5050\r\n");
+verify($csv === [['parcel_number' => 'TEST-BL-12-P1', 'gross_minor' => 5100, 'fee_minor' => 50, 'net_minor' => 5050]], 'CSV normalizes cents and Windows line endings');
+rejects(fn () => CodRemittance::readCsv($header . "\nTEST-BL-12-P1,51.00,50,5050"), 'CSV rejects decimal strings');
+rejects(fn () => CodRemittance::readCsv($header . "\nTEST-BL-12-P1,5100,50"), 'CSV rejects missing columns');
+$deposit = ['reference' => 'deposit-001', 'received_on' => '2026-12-10', 'net_minor' => 5050, 'entries' => $csv];
+rejects(fn () => CodRemittance::validate(array_replace($deposit, ['received_on' => '2026-02-31'])), 'Invalid calendar date refused');
+rejects(fn () => CodRemittance::validate(array_replace($deposit, ['entries' => [$csv[0], $csv[0]]])), 'Cannot report a parcel twice inside one deposit');
 
 echo json_encode(['passed' => $count, 'scope' => 'domain: routing, COD, money, idempotency, expiry, stock compensation'], JSON_UNESCAPED_UNICODE), PHP_EOL;

@@ -5,6 +5,11 @@ namespace Barberland\Poc;
 
 final class ShipmentSimulation
 {
+    public const STATUS_LABELS = [
+        'prepared' => 'Pripremljeno', 'in_transit' => 'U dostavi', 'delivered' => 'Dostavljeno',
+        'returned' => 'Vraćeno', 'void' => 'Poništeno',
+    ];
+
     private const NEXT = [
         'prepared' => ['in_transit'],
         'in_transit' => ['delivered', 'returned'],

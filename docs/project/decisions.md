@@ -242,3 +242,8 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 - Agent radi na lokalnim kopijama i na Barberlandu prije javne prodaje. Jan osobno uvodi spremne dodatke na produkcijski Echosline i Nishman. Spremnost čitajućeg kataloga i spremnost za stvarne narudžbe imaju zasebne kriterije.
 - Na lokalnim kopijama podnalog ima identitet dobavljača i lokalni Woo ID. Izravni dobavljač dobiva samo dostavni kontakt. Partneru koji priprema preuzimanje dovoljni su stavke, referenca i uputa, uz nula eura pouzeća.
 - Nakon uvoza skica korisnik može osvježavati samo podatke o izvornoj zalihi. Taj postupak čuva Barberlandovu cijenu, opise i slike. [Izvedba i provjere](../engineering/verification-0.7.0.md)
+
+## Neslaganje zalihe i doznaka — 2026-12-10
+
+- Lokalni ERP test odbija različitu apsolutnu Woo REST količinu za odabrani artikl. Dok se fizički i Woo podaci ne usklade, testni dobavljač i Barberland ne mogu prihvatiti nove kupnje tog artikla. Ovo pravilo treba provjeriti prema stvarnom načinu Synesis upisa prije korištenja na Nishmanu.
+- Probna doznaka može obuhvatiti više paketa i evidenciju odbitaka. Jedna bankovna referenca i jedan paket evidentiraju se jednom. Kupčev prikaz dostave prikazuje status paketa bez podataka za uparivanje doznake. [Provedba i primjer CSV-a](../engineering/verification-0.8.0.md)

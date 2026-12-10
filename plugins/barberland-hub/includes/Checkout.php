@@ -53,12 +53,20 @@ final class Checkout
         }
     }
 
-    private static function packages(array $plan): void
+    private static function packages(array $plan, array $shipments = []): void
     {
-        echo '<p><strong>Isporuka i pouzeće po paketu</strong></p><ul>';
+        echo '<p><strong>Isporuka i pouzeće po paketu</strong></p>';
+        if ($shipments) {
+            $delivered = count(array_filter($shipments, static fn (array $shipment): bool => $shipment['status'] === 'delivered'));
+            printf('<p>Dostavljeno %d od %d paketa.</p>', $delivered, count($plan['packages']));
+        }
+        echo '<ul>';
         foreach ($plan['packages'] as $package) {
             $label = $package['mode'] === 'direct' ? 'Izravna dostava' : 'Objedinjena dostava';
-            printf('<li>%s · %s € · %s radnih dana</li>', esc_html($label), esc_html(Money::decimal($package['cod_minor'])), esc_html(implode('–', $package['delivery_business_days'])));
+            $status = $shipments[$package['reference_suffix']]['status'] ?? '';
+            printf('<li>%s · %s € · %s radnih dana%s</li>', esc_html($label), esc_html(Money::decimal($package['cod_minor'])),
+                esc_html(implode('–', $package['delivery_business_days'])),
+                isset(ShipmentSimulation::STATUS_LABELS[$status]) ? ' · ' . esc_html(ShipmentSimulation::STATUS_LABELS[$status]) : '');
         }
         echo '</ul>';
     }
@@ -204,8 +212,8 @@ final class Checkout
         $order = wc_get_order($id);
         $plan = $order ? $order->get_meta('_barberland_poc_plan') : null;
         if (is_array($plan)) {
-            self::packages($plan);
             $job = (new HubApi())->listing()['jobs'][$order->get_meta('_barberland_poc_reservation')] ?? [];
+            self::packages($plan, $job['shipments'] ?? []);
             self::cancelForm($order, $job);
         }
     }

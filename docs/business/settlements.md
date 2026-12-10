@@ -70,6 +70,8 @@ Predložena deterministička raspodjela: ako neki partner koristi svoj ugovor i 
 
 ## Evidencija obveze nije isto što i raspoloživa isplata
 
+Lokalni POC 0.8.0 ima centralni uvoz probne doznake iz normaliziranog CSV-a. Po paketu evidentira potvrđeni bruto, odbitak i neto iznos. Zbroj neto iznosa mora odgovarati doznaci. Status paketa, nabavna obveza i odobrenje isplate ostaju zasebni zapisi. [Format i provjere](../engineering/verification-0.8.0.md#probne-doznake)
+
 1. Nabavna obveza nastaje prema ugovoru i dokumentu, ne proizvoljno klikom dodatka.
 2. Primitak novca prati se po paketima iz doznake/referenci, uz moguć zbirni bankovni iznos za više kanala Hogara.
 3. Predložena ugovorna politika je uključivanje isporučenih i potvrđeno naplaćenih stavki u redovni obračun isplate. To ne smije potajno produžiti već ugovoreno dospijeće računa; prenijeti kao otvoreno pitanje ugovora.

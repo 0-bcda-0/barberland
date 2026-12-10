@@ -19,9 +19,13 @@ parser.add_argument('--mariadb-base', type=Path, help='Optional prefix of an ext
 parser.add_argument('--serve', action='store_true', help='Open the disposable sites for manual testing')
 parser.add_argument('--hpos', action='store_true', help='Use WooCommerce HPOS on both peers')
 parser.add_argument('--erp-replay', action='store_true', help='Check a stale ERP write using synthetic Woo stock')
+parser.add_argument('--erp-guard', action='store_true', help='Use real Woo REST requests to verify guarded ERP stock observations')
+parser.add_argument('--cod-remittance', action='store_true', help='Validate a synthetic COD deposit across deliveries')
 parser.add_argument('--invoice-boundary', action='store_true', help='Compare the buyer and supplier orders in the five-unit pilot')
 parser.add_argument('--split-suppliers', action='store_true', help='Use a separate Woo database and HTTP endpoint per supplier')
 args = parser.parse_args()
+if args.erp_replay and args.erp_guard:
+    parser.error('Use either --erp-replay for the unprotected baseline or --erp-guard.')
 repo = Path(__file__).resolve().parent.parent
 destination = args.destination.resolve()
 if repo in destination.parents or repo == destination or destination.exists():
@@ -107,6 +111,8 @@ try:
         if source.count(marker) != 1:
             raise RuntimeError('Unexpected local WordPress bootstrap.')
         queue_settings = "define('BARBERLAND_POC_WP_QUEUE', true);\n"
+        if args.erp_guard and role == ('supplier_b' if args.split_suppliers else 'supplier'):
+            queue_settings += "define('BARBERLAND_POC_ERP_SKU', 'POC-B-CLIPPER');\n"
         if role == 'hub':
             if args.split_suppliers:
                 pairs = [f"'{supplier}' => '{peers[peer]['secret']}'" for supplier, peer in
@@ -149,6 +155,8 @@ try:
         sys.executable, repo / 'tests/classic-checkout.py', config_path, destination / 'results',
         '--race-barrier', destination / 'race-barrier',
         *(['--erp-replay'] if args.erp_replay else []),
+        *(['--erp-guard'] if args.erp_guard else []),
+        *(['--cod-remittance'] if args.cod_remittance else []),
         *(['--invoice-boundary'] if args.invoice_boundary else []),
     ], check=True, cwd=repo, env=env)
     # Catalogue availability clamps at zero, so verify the persisted quantity too.

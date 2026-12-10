@@ -20,6 +20,7 @@ final class HubApi
             'pdf_base64' => base64_encode($this->shipmentPdf(Protocol::reference($body['reference'] ?? null), (int) ($body['position'] ?? 0))),
         ]);
         Protocol::route('barberland-hub/v1', '/shipment-event', 'POST', fn($body) => $this->shipmentEvent($body));
+        Protocol::route('barberland-hub/v1', '/cod-remittances', 'POST', fn($body) => $this->registerRemittance($body));
     }
     public function projection():array
     {
@@ -125,11 +126,22 @@ final class HubApi
         });
     }
 
+    public function registerRemittance(array $body): array
+    {
+        $remittance = CodRemittance::validate($body);
+        return $this->repo->transact(static function (array &$state) use ($remittance): array {
+            return CodRemittance::post($state, $remittance);
+        });
+    }
+
     public static function quote(array $catalogue, array $cart): array
     {
         $lines = [];
         foreach ($cart as $sku => $quantity) {
             $item = $catalogue[$sku] ?? null;
+            if (($item['inventory_paused'] ?? false) === true) {
+                throw new \DomainException('Dostupnost artikla trenutačno nije moguće potvrditi.');
+            }
             if (!$item || $item['quantity'] < $quantity) {
                 throw new \DomainException('Raspoloživa količina se promijenila. Osvježite košaricu.');
             }

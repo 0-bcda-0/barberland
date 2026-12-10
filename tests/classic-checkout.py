@@ -24,9 +24,11 @@ parser.add_argument('config', type=Path)
 parser.add_argument('output', type=Path)
 parser.add_argument('--race-barrier', type=Path, help='Native MariaDB only, with the supplied test MU plugin')
 parser.add_argument('--erp-replay', action='store_true', help='Model a stale absolute ERP write on one synthetic source SKU')
+parser.add_argument('--erp-guard', action='store_true', help='Exercise Woo REST stock reconciliation on a synthetic product')
+parser.add_argument('--cod-remittance', action='store_true', help='Exercise financial reconciliation separately from package tracking')
 parser.add_argument('--invoice-boundary', action='store_true', help='Inspect the stored buyer order and two operational suborders')
 args = parser.parse_args()
-if (args.race_barrier or args.invoice_boundary) and not os.getenv('BARBERLAND_NATIVE_PHP'):
+if (args.race_barrier or args.invoice_boundary or args.erp_guard) and not os.getenv('BARBERLAND_NATIVE_PHP'):
     raise SystemExit('The parallel checkout and invoice checks require native PHP and MariaDB.')
 config = json.loads(args.config.read_text())
 origins = {'hub': 'http://127.0.0.1:9447', 'supplier': 'http://127.0.0.1:9448'}
@@ -285,7 +287,15 @@ def invoice_boundary(projection):
 
 
 def tracking_checks(reference):
-    api('hub', 'jobs', {'reference': reference, 'cart': {'POC-A-WAX': 1, 'POC-B-BRUSH': 1, 'POC-C-DRYER': 1}})
+    skus = ['POC-A-WAX', 'POC-B-BRUSH', 'POC-C-DRYER']
+    if args.cod_remittance:
+        products = api('hub', 'projection')['products']
+        buyer, _, fields = prepared('hub', [products[sku]['id'] for sku in skus])
+        purchase = buy('hub', buyer, fields)
+        check(purchase['result'] == 'success', 'Hybrid parcels start from a real local Woo guest checkout')
+        reference = 'checkout-' + fields['bl_attempt']
+    else:
+        api('hub', 'jobs', {'reference': reference, 'cart': dict.fromkeys(skus, 1)})
     job = wait_job(reference, 'committed')
     parcels = api('hub', 'shipments', {'reference': reference})
     check(job['plan']['mode'] == 'hybrid' and len(parcels) == 2, 'The hybrid route prepares two independently tracked parcels')
@@ -308,6 +318,57 @@ def tracking_checks(reference):
         check(error.code == 409, 'Whole-order cancellation is blocked after simulated handover')
     else:
         raise AssertionError('The coordinator could cancel a handed-over shipment.')
+    if args.cod_remittance:
+        confirmation = buyer.open(purchase['redirect'], timeout=40).read().decode()
+        check('Dostavljeno 1 od 2 paketa.' in confirmation and 'Otkaži cijelu narudžbu' not in confirmation,
+              'The buyer sees a partially delivered checkout and can no longer cancel the entire order')
+        reconcile_cod(reference, parcels)
+        confirmation = buyer.open(purchase['redirect'], timeout=40).read().decode()
+        check('Dostavljeno 1 od 2 paketa.' in confirmation and 'Vraćeno' in confirmation
+              and reference + '-deposit' not in confirmation, 'Buyer tracking reflects the returned parcel and excludes financial evidence')
+
+
+def reconcile_cod(reference, parcels):
+    def shipments():
+        return api('hub', 'jobs/' + reference)['shipments']
+
+    def rejected(payload, status, message):
+        try:
+            api('hub', 'cod-remittances', payload)
+        except urllib.error.HTTPError as error:
+            check(error.code == status, message)
+        else:
+            raise AssertionError(message)
+
+    entries = []
+    for index, parcel in enumerate(parcels.values()):
+        fee = 125 if index == 0 else 0
+        entries.append({'parcel_number': parcel['number'], 'gross_minor': parcel['cod_minor'],
+                        'fee_minor': fee, 'net_minor': parcel['cod_minor'] - fee})
+    payload = {'reference': reference + '-deposit', 'received_on': '2026-12-10', 'net_minor': 13275, 'entries': entries}
+    check(all('remittance' not in parcel for parcel in shipments().values()), 'Delivered tracking does not post a deposit')
+    rejected(payload, 409, 'A batch containing an undelivered parcel is refused')
+    check(all('remittance' not in parcel for parcel in shipments().values()), 'Refused batch leaves every parcel unpaid')
+    suffix = list(parcels)[1]
+    for status in ('in_transit', 'delivered'):
+        api('hub', 'shipment-event', {'reference': reference, 'package': suffix, 'status': status,
+                                     'event_id': reference + '-other-' + status})
+    rejected({**payload, 'net_minor': 13274}, 400, 'Bank total must match net entries exactly')
+    rejected({**payload, 'entries': [{**entries[0], 'gross_minor': entries[0]['gross_minor'] + 1,
+                                     'fee_minor': entries[0]['fee_minor'] + 1}, entries[1]]}, 409,
+             'A balanced batch with unexpected gross COD is refused')
+    registered = api('hub', 'cod-remittances', payload)
+    check(registered == api('hub', 'cod-remittances', {**payload, 'entries': list(reversed(entries))}),
+          'Retrying the same deposit in a different row order does not post again')
+    check(sum(p['remittance']['net_minor'] for p in shipments().values()) == 13275
+          and sum(p['remittance']['fee_minor'] for p in shipments().values()) == 125
+          and all(p['status'] == 'delivered' for p in shipments().values()), 'Gross, net and fees are recorded independently of package status')
+    rejected({**payload, 'received_on': '2026-12-11'}, 409, 'A posted deposit cannot be changed under the same reference')
+    rejected({**payload, 'reference': reference + '-other-deposit'}, 409, 'A different deposit cannot double-book paid parcels')
+    returned = api('hub', 'shipment-event', {'reference': reference, 'package': suffix, 'status': 'returned',
+                                             'event_id': reference + '-other-returned'})
+    check(returned['status'] == 'returned' and returned['remittance']['reference'] == payload['reference'],
+          'A return preserves original remittance evidence for a later correction')
 
 
 def replay_stale_erp_stock(reference):
@@ -340,6 +401,97 @@ def replay_stale_erp_stock(reference):
     adjust('-restore-seed', initial - quantity())
     check(quantity() == initial, 'ERP risk test restores this disposable fixture')
     return 'stale_absolute_value_makes_sold_unit_sellable'
+
+
+def guarded_erp_stock(reference):
+    sku = 'POC-B-CLIPPER'
+    peer = source_peer('mock-b')
+    php = os.environ['BARBERLAND_NATIVE_PHP']
+
+    def request(kind, data=None, *, target=sku, guest=False, version=3):
+        body = {'type': kind, 'sku': target, 'data': data, 'guest': guest, 'version': version}
+        return json.loads(subprocess.check_output(
+            [php, repo / 'tests/erp-stock-rest.php', config[peer]['site'], json.dumps(body)], text=True,
+        ))
+
+    def adjust(suffix, delta):
+        api(peer, 'fixture-adjust', {'reference': reference + suffix, 'sku': sku, 'delta': delta})
+
+    original = source_item(sku)['quantity']
+    adjust('-seed', 1 - original)
+    until(lambda: api('hub', 'projection')['products'][sku]['quantity'] == 1)
+    matched = request('woo-update', {'stock_quantity': 1, 'sku': 'SOURCE-' + sku, 'manage_stock': True})
+    check(matched['status'] == 200 and matched['stored_quantity'] == 1 and matched['available'],
+          'A matching report uses the standard Woo REST path without changing availability')
+    for version in (1, 2):
+        match = request('woo-update', {'stock_quantity': 1, 'sku': 'SOURCE-' + sku}, version=version)
+        check(match['status'] == 200 and match['stored_quantity'] == 1, f'Woo REST v{version} accepts the matching observation')
+    api('hub', 'jobs', {'reference': reference, 'cart': {sku: 1}})
+    wait_job(reference, 'committed')
+    check(source_item(sku)['quantity'] == 0, 'A real Hub order consumed the last guarded Woo unit')
+
+    rejected = request('woo-update', {'stock_quantity': 1, 'stock_status': 'instock'})
+    incident = rejected['response']['data']['incident']
+    check(rejected['status'] == 409 and rejected['stored_quantity'] == 0 and not rejected['available'],
+          'A stale absolute Woo REST quantity cannot put the sold unit back on sale')
+    for version in (1, 2):
+        stale = request('woo-update', {'stock_quantity': 1, 'sku': 'SOURCE-' + sku}, version=version)
+        check(stale['status'] == 409 and stale['stored_quantity'] == 0 and stale['response']['data']['incident'] == incident,
+              f'Woo REST v{version} cannot overwrite guarded stock')
+    batch = request('woo-batch', {'stock_quantity': 1})
+    check(batch['response']['update'][0]['error']['code'] == 'bl_erp_stock_mismatch' and batch['stored_quantity'] == 0,
+          'A Woo batch update is also blocked for the guarded SKU')
+    check(request('woo-update', {'stock_quantity': 1})['response']['data']['incident'] == incident,
+          'Repeating an identical stale report preserves the incident reference')
+    check(request('view', guest=True)['status'] in (401, 403), 'An unauthenticated caller cannot inspect a discrepancy')
+    check(request('reconcile', {'incident': incident, 'verified_quantity': 0, 'verification_ref': 'test-ack'}, guest=True)['status']
+          in (401, 403), 'An unauthenticated caller cannot reconcile stock')
+    check(request('woo-update', {'stock_quantity': 0})['status'] == 409,
+          'A matching report does not silently clear an existing discrepancy')
+    other_initial = source_item('POC-B-BRUSH')['quantity']
+    other = request('woo-update', {'stock_quantity': other_initial + 3}, target='POC-B-BRUSH')
+    check(other['status'] == 200 and other['stored_quantity'] == other_initial + 3,
+          'Normal Woo inventory updates still work for other source products')
+    request('woo-update', {'stock_quantity': other_initial}, target='POC-B-BRUSH')
+
+    api('hub', 'event', {'reference': reference, 'event': 'cancelling'})
+    wait_job(reference, 'cancelled')
+    view = request('view')
+    check(view['stored_quantity'] == 1 and not view['available'] and view['response']['reconciliation']['state'] == 'pending',
+          'Cancellation restores its own Woo unit while the discrepancy keeps the product paused')
+    screen = request('admin-page')['html']
+    check('Prodaja artikla pauzirana je do usklađivanja' in screen and 'name="_wpnonce"' in screen and incident in screen,
+          'Woo admin shows the discrepancy and a protected reconciliation form')
+    check(source_item(sku).get('inventory_paused') and source_item(sku)['quantity'] == 0,
+          'The signed catalogue publishes a restricted availability without changing Woo stock')
+    try:
+        api(peer, 'reserve', {'reference': reference + '-blocked', 'cart': {sku: 1}, 'expected_costs': {sku: 6300}})
+    except urllib.error.HTTPError as error:
+        check(error.code == 409, 'Supplier reserve refuses a physically stocked but paused product')
+    else:
+        raise AssertionError('Supplier accepted a paused product.')
+    shop = browser().open(origins[peer] + '/?bl_demo_shop=1', timeout=30).read().decode()
+    before_product = source_item(sku)
+    check(f'add-to-cart={before_product["product_id"]}"' not in shop, 'The paused unit is unavailable in the supplier storefront')
+
+    newer = request('woo-update', {'stock_quantity': 0})
+    current = newer['response']['data']['incident']
+    check(newer['status'] == 409 and current != incident and newer['stored_quantity'] == 1,
+          'An inconsistent lower number also remains an observation and replaces the incident reference')
+    check(request('reconcile', {'incident': incident, 'verified_quantity': 1, 'verification_ref': 'old-ack'})['status'] == 409,
+          'A stale incident cannot reopen the SKU')
+    evidence = {'incident': current, 'verified_quantity': 1, 'verification_ref': 'TEST-ERP-REPORT'}
+    check(request('reconcile', {**evidence, 'verified_quantity': 0})['status'] == 409,
+          'A verified count which differs from current Woo inventory does not reopen the SKU')
+    cleared = request('reconcile', evidence)
+    check(cleared['status'] == 200 and cleared['response']['state'] == 'resolved' and cleared['available'],
+          'An authorised reconciliation reopens only a SKU that matches the verified count')
+    check(request('reconcile', evidence) == cleared, 'Retrying the same reconciliation is idempotent')
+    until(lambda: api('hub', 'projection')['products'][sku]['quantity'] == 1)
+    check(True, 'Barberland resumes offering stock after the resolved state propagates')
+    adjust('-restore', original - 1)
+    return 'unversioned_woo_stock_observation_keeps_woo_quantity_and_pauses_until_reconciled'
+
 
 
 def native_race(ref, product_id):
@@ -493,7 +645,8 @@ def run():
     tracking_checks(ref + '-tracking')
     pilot = invoice_boundary(projection) if args.invoice_boundary else None
     erp_replay = replay_stale_erp_stock(ref + '-erp-replay') if args.erp_replay else None
-    report = {'race_winner': race_winner, 'erp_replay': erp_replay, 'invoice_boundary': pilot, 'invoice_rest': invoice_rest, 'passed': checks, 'wordpress_checkout': 'classic guest checkout using loopback', 'wordpress_peers': len(origins), 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
+    erp_guard = guarded_erp_stock(ref + '-erp-guard') if args.erp_guard else None
+    report = {'race_winner': race_winner, 'erp_replay': erp_replay, 'erp_guard': erp_guard, 'cod_remittance': args.cod_remittance, 'invoice_boundary': pilot, 'invoice_rest': invoice_rest, 'passed': checks, 'wordpress_checkout': 'classic guest checkout using loopback', 'wordpress_peers': len(origins), 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
     (args.output / 'classic-checkout.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report), flush=True)
 

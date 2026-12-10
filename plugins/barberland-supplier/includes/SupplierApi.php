@@ -96,6 +96,9 @@ final class SupplierApi
                 'description' => $product->get_description(),
                 'image_base64' => base64_encode(file_get_contents(dirname(__DIR__) . '/fixtures/' . strtolower($sku) . '.png')),
             ];
+            if (ErpStockGuard::paused($product)) {
+                $items[$sku]['inventory_paused'] = true;
+            }
         }
         // Every snapshot advances, including changes made by native Woo checkout.
         $this->repo->transact(static fn(array &$state) => null);
