@@ -189,3 +189,8 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 - Jan potvrđuje da GLS može preuzimati pakete s različitih adresa pod Hogarovim ugovorom i uplaćivati pouzeće Hogaru.
 - MyGLS API pristup, konkretna povratna adresa i vidljivost reference u COD izvještaju ostaju provjere pilota.
 - Jan će dobiti zahtjev za zasebno odobrenje prije prvog zahvata na Nishman produkciji. Nakon lokalne reprodukcije rizika može se paralelno provjeriti testni GLS API i očitati jedan produkcijski Nishman SKU, uz Janovo zasebno odobrenje za izravan pristup. [Pilot](../engineering/mygls-sandbox-pilot.md)
+
+## Prvi MyGLS portal test i ručni Synesis izvoz — 2026-12-10
+
+- Jan nema testni MyGLS račun. Odobrio je jednu probnu adresnicu na postojećem Hogarovu računu i može je obrisati nakon provjere. Za ispis i zasebne provjere koristi se [plan pilota](../engineering/mygls-sandbox-pilot.md).
+- Jan ručno pokreće Synesis izvoz prema Nishmanu svakih nekoliko dana. Odabran je jedan SKU sa stanjem usklađenim između WooCommercea i Synesisa. Dok traje očitanje, vrijedi postojeće pravilo pristupa Nishman produkciji.

@@ -2,7 +2,16 @@
 
 Jan je 10.12.2026. potvrdio da GLS pod Hogarovim ugovorom može preuzimati pakete s različitih adresa i uplaćivati pouzeće Hogaru. To služi kao potvrda poslovnog toka. Konkretni API pristup, povratna adresa i mogućnost povezivanja doznake prema COD referenci provjeravaju se zasebno.
 
-## Prvi GLS test
+## Prvi test na postojećem MyGLS računu
+
+Jan koristi postojeći Hogarov račun i trenutno nema sandbox račun. Odobrio je izradu jedne probne adresnice koju može povući u portalu. Za prvi prolaz koristi [MyGLS prijavu](https://mygls.hr/Account/Login) i Janovu odobrenu adresu primatelja. Jan može osobno uspostaviti prijavu u pregledniku. Vjerodajnice, adresu, broj ugovora i stvarni PDF zadrži izvan repozitorija.
+
+1. Na odabranom Hogarovu klijentskom ID-u provjeri **Nova adresnica**. U trenutnom sučelju prije potvrde provjeri da radnja stvara adresnicu bez zasebnog zahtjeva za prikup i bez slanja kupcu. Kartica **Preuzimanje&prijevoz – Preuzimanje&povrat** služi za nalog prikupa. Ako su koraci na računu spojeni, stani na pregledu.
+2. Koristi jednu adresnicu, jednu Janovu odobrenu adresu primatelja i jedinstvenu referencu `BLTEST-…`. Za početni test ispisa zadrži zadanu Hogarovu adresu pošiljatelja, prazno ili nulto pouzeće i isključene usluge obavijesti. Probni paket se ne predaje kuriru.
+3. Provjeri A4 položaje i ponovni ispis **iste** adresnice, s istim brojem paketa. Zabilježi što je dostupno za pretraživanje i ponovni ispis u **Informacijama o paketu**. Nakon provjere Jan može obrisati probnu adresnicu i potvrditi uklanjanje na istom računu. Ako potvrda stvaranja izostane, prvo traži postojeću referencu.
+4. Adresa izvan redovitog prikupa, pouzdan API pristup i izvještaj o stvarnoj doznaci zasebne su provjere. Za API prvo provjeri ovlasti i čitanje točno odabrane naljepnice. Sandbox CLI ostaje na testnoj domeni. [MyGLS upute, poglavlja 3 i 5](https://gls-group.com/HR/media/downloads/MyGLS_HR_kratke_upute.pdf)
+
+## Pripremljeni alternativni sandbox test
 
 Za prvi poziv potrebni su **MyGLS testni API korisnik i pripadajući testni ClientNumber**. Tajne se učitavaju iz `BL_MYGLS_TEST_USER` i `BL_MYGLS_TEST_PASSWORD` u privatnom izvršnom okruženju. Broj je u `BL_MYGLS_TEST_CLIENT`. Unos osigurava vlasnik računa ili sustav za tajne. Za adresu i datum koristi sintetički testni slučaj koji GLS prepoznaje. Pravila vrijede za testni račun. Produkcijski GLS korisnik i broj mogu biti drugačiji.
 
@@ -30,6 +39,12 @@ Priprema zapisuje referencu prije MyGLS poziva. Ponovljena priprema s istim sadr
 | Prvi produkcijski test s Woo upisom | Zasebno odobrenje za odabrani SKU, planiran termin, odvojena testna narudžba, poznat postupak otkaza i provjera gdje se narudžba pojavljuje u izvještajima. Prije toga treba dokazati da Synesisov upis čuva aktivna zaduženja te da je podrijetlo **Barberland** pravilno izdvojeno od Nishmanove provizije. Za narudžbu koja će se i otpremiti prvo potvrdi MyGLS tok. |
 
 Na zadnjem komadu vremenski razmak između Woo potvrde i sljedećeg Synesis izvoza važan je za prodaju. Woo rezervacija ima rok i koristi izvornu zalihu. Ako Synesis naknadno upiše staru apsolutnu količinu, može ponovno prikazati raspoloživ komad koji je Woo već prodao. Zabilježi oba izvora i trenutke upisa za isti SKU, uključujući djelovanje normalne Nishman kupnje i otkaza. Lokalni test `tools/test-local-mariadb.py --erp-replay` reproducira učinak takvog upisa na sintetičkom Woo artiklu. On služi kao provjera rizika, a način i raspored stvarnog Synesis upisa treba ustanoviti na odobrenom očitanju. [Pravilo pristupa](../../AGENTS.md) · [Katalog i zalihe](../specifications/catalog-inventory.md) · [Pravila provizije](../specifications/nishman-commission.md)
+
+### Ručno pokrenut Synesis izvoz
+
+Jan pokreće izvoz zaliha ručno, svakih nekoliko dana. Za početnu provjeru odabran je jedan Nishmanov SKU i prijavljeno usklađeno stanje na obje strane. Na sljedećem redovnom izvozu dovoljno je zabilježiti **Synesis prije → Woo prije → Woo poslije**, uz vrijeme izvoza i oznaku je li u međuvremenu bilo Woo prodaje. Ako su stanja jednaka prije izvoza, taj prolaz potvrđuje početno stanje, a pokus o prepisivanju ostaje otvoren.
+
+Primjer rizika je da oba sustava počnu s 8, Woo prodajom padne na 7, a Synesis još prikazuje 8. Ako izvoz upiše stari broj, ponovno se vidi 8. Ručno smanjenje Synesis količine pokazalo bi smjer prijenosa. Za dokaz ponašanja uz stvarnu prodaju prikupi redovne zapise ili provjeri kod izvoza. Stari upis namjerno reproduciramo u lokalnom paru. Zaliha produkcije mijenja se redovnim procesom poslovanja.
 
 ## Opseg izdanja
 

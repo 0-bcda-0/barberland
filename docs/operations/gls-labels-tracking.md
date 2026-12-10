@@ -70,6 +70,8 @@ Jedno automatsko kreiranje; siguran reprint na 1–4; skupni PDF 6 naljepnica; s
 
 ## Odobreni stvarni GLS pokusi
 
+Jan nema MyGLS sandbox račun. Za prvi usporedni prolaz odobrio je izradu jedne probne adresnice na postojećem Hogarovu računu i može je obrisati nakon provjere. Koristi portal s jasno odvojenim ispisom i prikupom. [Postupak i opseg](../engineering/mygls-sandbox-pilot.md#prvi-test-na-postojećem-mygls-računu)
+
 Korisnik dopušta stvarnu izradu pa povlačenje probnih naljepnica, te osobno testiranje prefiksa na nekoliko postojećih stvarnih Nishman pošiljaka. POC stoga ne zahtijeva isključivo testni GLS račun. Mode live_label odvojen je od automatske najave prikupa i stvarnog slanja; očuvati audit i potvrdu povlačenja, ne samo ukloniti PDF lokalno. Jedna stvarna pošiljka smije imati samo jednu važeću naljepnicu.
 
 Za probu reference na pravoj Nishman narudžbi mijenja se samo ugovorena GLS referenca/prefiks, ne prodajni izvor narudžbe, COD, adresa ili Janova redovna Nishman provizija. BL/BLTEST na transportnoj referenci nije kanonski `_barberland_origin`. Jan promatra stvarnu doznaku i javi što se u njoj vidi; ne kreirati drugu aktivnu naljepnicu za isti paket.

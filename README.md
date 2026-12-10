@@ -8,7 +8,7 @@ Ažurirano: **10. prosinca 2026.**, Europe/Zagreb.
 
 ## Aktualno 0.6.0 — priprema MyGLS testnog pilota
 
-Jan je potvrdio da GLS može preuzimati s različitih adresa pod Hogarovim ugovorom i doznačavati pouzeće Hogaru. MyGLS pilot priprema jedan probni paket, A4 ispisuje postojeći paket, očitava tracking i provjerava povlačenje. Automatizirani testovi koriste simulirane API odgovore. Prvi poziv na hrvatski GLS testni API čeka testni račun.
+Jan je potvrdio da GLS može preuzimati s različitih adresa pod Hogarovim ugovorom i doznačavati pouzeće Hogaru. MyGLS pilot priprema jedan probni paket, A4 ispisuje postojeći paket, očitava tracking i provjerava povlačenje. Automatizirani testovi koriste simulirane API odgovore. Prva provjera sa stvarnim MyGLS računom predviđena je kroz portal i uključuje jednu probnu adresnicu. Sandbox CLI ostaje dostupan za testni račun.
 
 [MyGLS test i redoslijed odobravanja Nishman pilota](docs/engineering/mygls-sandbox-pilot.md)
 
