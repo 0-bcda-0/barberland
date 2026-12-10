@@ -194,3 +194,9 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 
 - Jan nema testni MyGLS račun. Odobrio je jednu probnu adresnicu na postojećem Hogarovu računu i može je obrisati nakon provjere. Za ispis i zasebne provjere koristi se [plan pilota](../engineering/mygls-sandbox-pilot.md).
 - Jan ručno pokreće Synesis izvoz prema Nishmanu svakih nekoliko dana. Odabran je jedan SKU sa stanjem usklađenim između WooCommercea i Synesisa. Dok traje očitanje, vrijedi postojeće pravilo pristupa Nishman produkciji.
+
+## MyGLS ponovni ispis i autoritet zaliha — 2026-12-10
+
+- MyGLS pilot dodijelio je broj originalnom paketu nakon zahtjeva za A4 ispis od pozicije 4. Pregled PDF-a bio je prazan, a izravni prikaz vratio je 404. Status je **Prije dostave**, uz događaj **Podaci poslani**.
+- Portal je opcijom **Ponoviti ispis** dodao novi red s istom referencom i drugim internim ID-jem. Novi red ostavljen je neispisan. GLS dokumentira dodjelu novog broja paketa pri takvom ispisu. Automatizacija za isti broj treba koristiti originalni PDF ili provjereni API dohvat postojeće adresnice. [Pilot](../engineering/mygls-sandbox-pilot.md#rezultat-spremanja-adresnice-10122026)
+- Jan je potvrdio da Woo preuzima Synesis količinu. Preostala provjera odnosi se na knjiženje Woo prodaje u Synesisu i trenutak kad izvoz obuhvaća to zaduženje.
