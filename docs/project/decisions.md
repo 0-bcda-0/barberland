@@ -212,3 +212,8 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 - Jan u ePortalu učitava Nishmanove narudžbe po datumu i statusu `processing`. Za svaku izradi Račun G. Kada složi narudžbu, ručno joj u WooCommerceu postavi `completed`. Količine šalje u naknadnoj ručnoj sinkronizaciji.
 - ePortal ima odabrano Glavno skladište (Veleprodaja) i grupu za dostavu `17 - Usluga`. Uključeno je slanje samo stanja zaliha. Isključeni su automatska promjena Woo statusa i automatsko ažuriranje web-zalihe pri izradi računa.
 - Za Barberland provjeriti filtar statusa i šifre robe prije prvog uvoza kupčeva zapisa. U pilotu evidentirati vezu s brojem Računa G prije ručnog zatvaranja obrade. GLS događaji i doznaka pouzeća imaju zasebne zapise. [Provjera računa i podnaloga](../engineering/synesis-order-pilot.md)
+
+## ePortal filtar za Barberland — 2026-12-10
+
+- Jan je prikazom izbornika Status potvrdio da njegova instalacija ePortala nudi `on-hold`. Lokalni Hub već koristi taj status za potvrđenu kupčevu narudžbu. Prvi pokušaj uvoza koristi postojeći status u odvojenoj vezi za test s Barberlandom.
+- Sljedeća provjera u Synesisu je učitavanje jedne probne kupčeve narudžbe i pregled nacrta Računa G. Treba potvrditi povezivanje probnih šifri robe, dostavu od 7 EUR i ukupni iznos od 41 EUR. [Plan pregleda](../engineering/synesis-order-pilot.md#provjera-synesisa-prije-prve-stvarne-narudžbe)
