@@ -4,7 +4,9 @@
 
 ## Trenutačno stanje
 
-Lokalni POC 0.5.0 obuhvaća klasičnu gostujuću blagajnu na dvjema Woo kopijama, paralelni test izvornog Woo fonda na MariaDB-u, WooCommerce Action Scheduler, oporavak tijekom Woo upisa, cijeli otkaz iz potvrde kupnje te simulaciju GLS paketa, naljepnica i praćenja. [Rezultat i pokretanje](../engineering/poc-release.md). U postojećem woo-sales-dashboardu pregledan je kod; korisnik je odabrao **zasad samo specifikaciju, bez izmjene tog repozitorija**.
+Lokalna Woo izvedba od 0.5.0 obuhvaća klasičnu gostujuću blagajnu na dvjema Woo kopijama, paralelni test izvornog Woo fonda na MariaDB-u, WooCommerce Action Scheduler, oporavak tijekom Woo upisa, cijeli otkaz iz potvrde kupnje te simulaciju GLS paketa, naljepnica i praćenja. [Rezultat i pokretanje](../engineering/poc-release.md). U postojećem woo-sales-dashboardu pregledan je kod; korisnik je odabrao **zasad samo specifikaciju, bez izmjene tog repozitorija**.
+
+Verzija 0.6.0 dodaje [odvojeni MyGLS sandbox pilot](../engineering/mygls-sandbox-pilot.md). Izvedba i provjere su lokalne. Prvi poziv testnom GLS-u slijedi s odobrenim testnim računom.
 
 ## Potvrđeno, više ne pitati kao otvorenu odluku
 
@@ -15,6 +17,7 @@ Lokalni POC 0.5.0 obuhvaća klasičnu gostujuću blagajnu na dvjema Woo kopijama
 - Nishman nalog iz Barberlanda ima 0 dodatne Nishman provizije Janu.
 - Kupčeva dostava 7 EUR ukupno; iznad 40 EUR robe snosi je Barberland. Fiksni standard izlaznog paketa 7; partner ne unosi stvarnu tarifu.
 - Standardni Woo ekran narudžbe s dodatnim blokom, automatski PDF, A4 izbor početka 1–4.
+- GLS može preuzimati s različitih adresa pod Hogarovim ugovorom i uplaćivati pouzeće Hogaru.
 - GLS prikup prema korisniku pon–pet 11–15; priprema i cutoff po partneru.
 - Hibrid: izravni dio prvi, objedinjeni ostatak kasnije.
 - Samostalni cijeli/djelomični otkaz kad se roba može sigurno zaustaviti, automatski tracking i odvojena evidencija doznake.
@@ -24,7 +27,7 @@ Lokalni POC 0.5.0 obuhvaća klasičnu gostujuću blagajnu na dvjema Woo kopijama
 
 | ID | Pitanje | Vlasnik | Napomena |
 | --- | --- | --- | --- |
-| O03 | Stvarni GLS ClientNumber/nositelj, drugi prikup, Hogar COD i povratna adresa | Zoran/GLS | Na slici naziv ID klijenta i adrese nije isti; ne zaključivati po polju Ime |
+| O03 | MyGLS API račun i ClientNumber, povratna adresa i ovlasti za odabranu lokaciju | Jan/Zoran/GLS | Prikup s različitih adresa i COD na Hogaru potvrđeni. Testirati točan račun i prikaz |
 | O04 | Vanjski cjenik, Echosline transferi, potvrda Nishman referentne cijene/porezne osnovice | Komercijala/knjigovodstvo | Nishman pravilo Standard Commission potvrđeno; referentni kod pregledan, instalacija još nije |
 | O05 | Porezna osnovica 7 i pravilo povratnog troška | Financije | Iznos standarda potvrđen, povrat nije automatski uključen |
 | O06 | Predloženi minimum max(5 EUR, 8 % robe) | Ivan/Jan | Scenarijski prijedlog, još nije potvrđen |
@@ -40,7 +43,7 @@ Lokalni POC 0.5.0 obuhvaća klasičnu gostujuću blagajnu na dvjema Woo kopijama
 
 ## POC prije komercijalnog kontakta
 
-Aktualno se izvršava samo lokalni POC. Prvi prolaz kataloga, rezervacija, četiriju logističkih scenarija, Woo podnaloga i cijelog otkaza izveden je na sintetičkim podacima. [Plan P0–P7](../engineering/poc-plan.md) ostaje šira specifikacija; koraci prema produkcijskim dobavljačima su suspendirani. Lokalni potpisani transport i odvojene baze sada postoje. Lokalna zajednička Woo zaliha i klasična blagajna su uvedene. Test konkurencije za zadnji komad izveden je na lokalnim MariaDB kopijama. GLS simulacija i oporavak nakon spremljenih Woo naloga su implementirani. Za stvarni pilot ostaju produkcijski WP radnik, potvrđena GLS veza i provjere stvarnog izvora zalihe, uključujući ERP ako ga dobavljač koristi.
+Aktualno se izvršava samo lokalni POC. Prvi prolaz kataloga, rezervacija, četiriju logističkih scenarija, Woo podnaloga i cijelog otkaza izveden je na sintetičkim podacima. [Plan P0–P7](../engineering/poc-plan.md) ostaje šira specifikacija; koraci prema produkcijskim dobavljačima su suspendirani. Lokalni potpisani transport i odvojene baze sada postoje. Lokalna zajednička Woo zaliha i klasična blagajna su uvedene. Test konkurencije za zadnji komad izveden je na lokalnim MariaDB kopijama. GLS simulacija i oporavak nakon spremljenih Woo naloga su implementirani. Za stvarni pilot ostaju produkcijski WP radnik, provjera MyGLS API-ja za taj račun i provjere stvarnog izvora zalihe, uključujući ERP ako ga dobavljač koristi.
 
 ## Redoslijed izrade
 

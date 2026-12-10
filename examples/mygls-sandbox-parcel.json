@@ -1,0 +1,18 @@
+{
+  "cod_minor": 4101,
+  "pickup_date": "2026-12-11",
+  "pickup": {
+    "Name": "Barberland probno mjesto A",
+    "Street": "Primjer ulice",
+    "HouseNumber": "1",
+    "ZipCode": "10000",
+    "City": "Zagreb"
+  },
+  "delivery": {
+    "Name": "Barberland probni primatelj",
+    "Street": "Primjer dostavne ulice",
+    "HouseNumber": "2",
+    "ZipCode": "10090",
+    "City": "Zagreb"
+  }
+}

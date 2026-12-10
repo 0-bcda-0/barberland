@@ -2,7 +2,7 @@
 
 ## Polazni uvjeti
 
-Primarni smjer je Hogarov GLS ugovor s prikupom kod vanjskog partnera i naplatom na Hogarov račun. Službene MyGLS upute opisuju prikup s druge adrese; službena API dokumentacija postoji. To ne potvrđuje cijenu, kombinaciju usluga ili ovlasti Hogarova ugovora. Vidi S04–S06 u [izvorima](../project/sources.md).
+Primarni smjer je Hogarov GLS ugovor s prikupom kod vanjskog partnera i naplatom na Hogarov račun. Službene MyGLS upute opisuju prikup s druge adrese; službena API dokumentacija postoji. Jan je potvrdio prikup s različitih adresa pod Hogarovim ugovorom i doznaku Hogaru. Tarife, prava MyGLS računa i uvjete na konkretnoj adresi provjerava pilot. Vidi S04–S06 u [izvorima](../project/sources.md).
 
 ## Izravni tok
 
@@ -56,8 +56,7 @@ Prvi neuspjeli pokušaj nije konačno nepreuzimanje. Tek konačni povrat/cancel 
 
 ## Što GLS mora potvrditi prije pilot-pošiljke
 
-- Je li Hogarov customer/client broj dopušten za redovni prikup na partnerovim adresama, uključujući Frisko.
-- Kako se kombiniraju druga adresa prikupa, COD i isplata na Hogarov ugovoreni račun.
+- Koji se MyGLS client broj koristi za konkretne adrese, uključujući Frisko, i koje API operacije su dostupne na tom računu.
 - Može li se promet Barberlanda označiti odvojenim korisničkim brojem, podračunom ili referencama uz isti Hogar; to nije obećana opcija.
 - Točna polja/adrese prikupa i povrata te naziv vidljiv kupcu.
 - Način autorizacije prikupa, API operacije, dostupnost naljepnice i otkazivanja naljepnice/prikupa.

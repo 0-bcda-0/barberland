@@ -19,7 +19,7 @@
 2. Pročitaj docs/project/roadmap.md: razlikuj potvrđeno, predloženo i vanjsku potvrdu.
 3. Prije promjene financija pročitaj docs/business/settlements.md i docs/business/legal-model.md.
 4. Prije promjene integracija pročitaj obje specifikacije dodataka, protokol i scenarije prihvata.
-5. Aktualni POC 0.5.0 i postupak testiranja opisani su u docs/engineering/poc-release.md. Privatni ZIP od 9.12. ostaje izvor za novi lokalni par.
+5. Lokalna Woo blagajna opisana je u docs/engineering/poc-release.md, a aktualni MyGLS sandbox pilot 0.6.0 u docs/engineering/mygls-sandbox-pilot.md. Privatni ZIP od 9.12. ostaje izvor za novi lokalni par.
 
 ## Projektna pravila
 

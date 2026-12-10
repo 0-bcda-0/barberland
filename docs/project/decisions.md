@@ -27,7 +27,7 @@ Datum: 2026-12-08. Sve stavke opisuju ovu raspravu; ne pretpostavljaju potpisane
 | D17 | Korekcije nakon mjesečne isplate ostaju povezane s izvornikom | Ne prepisivati zaključene obračune |
 | D18 | Što manje operativnih obveza partnera | Ugovor, instalacija/povezivanje, priprema/predaja robe, pregled obračuna; automatske tehničke potvrde |
 | D19 | Hogar vodi Nishman/Echosline, ima GLS ugovor i sklapa partnerske ugovore | Jedna navedena pravna osoba; Barberland odvojeno vodstvo i analitika |
-| D20 | Razraditi Hogarov GLS prikup kod Friska i centralnu naplatu | Preferirani projektni smjer, još zahtijeva potvrdu GLS-a |
+| D20 | Razraditi Hogarov GLS prikup kod Friska i centralnu naplatu | Jan potvrdio prikup s različitih adresa i doznaku Hogaru. Konkretna Friskova adresa i API ostaju za pilot |
 | D21 | Partneri koji plaćaju dostavu imaju prednost u raspodjeli kupčeve dostavne naknade | Ne stvarati naknadu partneru koji samo pakira, a GLS račun plaća Hogar |
 | D22 | Sav kontekst i specifikacije pohraniti u 0-bcda-0/barberland | Sažetak za ljude i upute za AI; implementacija dodataka nije naručena ovim dokumentacijskim korakom |
 
@@ -183,3 +183,9 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 - Korisnik traži da se lokalna izvedba, pakiranje i testiranje dovrše u kontinuitetu. Stvarne trgovine ostaju izvan opsega.
 - Verzija 0.5.0 koristi WooCommerce Action Scheduler na lokalnom paru s MariaDB-om. Stanje reda i dobavljački Woo ID-ovi vidljivi su na Hubu. Lokalna klasična blagajna prihvaća cijeli otkaz s potvrde narudžbe do predaje paketa.
 - Za stvarni pilot trebaju odobrenje pilot-okruženja, konkretan partner i potvrda GLS-a pod Hogarovim ugovorom. [Granice i pokretanje](../engineering/poc-release.md)
+
+## Hogarov GLS prikup i doznaka — 2026-12-10
+
+- Jan potvrđuje da GLS može preuzimati pakete s različitih adresa pod Hogarovim ugovorom i uplaćivati pouzeće Hogaru.
+- MyGLS API pristup, konkretna povratna adresa i vidljivost reference u COD izvještaju ostaju provjere pilota.
+- Jan će dobiti zahtjev za zasebno odobrenje prije prvog zahvata na Nishman produkciji. Nakon lokalne reprodukcije rizika može se paralelno provjeriti testni GLS API i očitati jedan produkcijski Nishman SKU, uz Janovo zasebno odobrenje za izravan pristup. [Pilot](../engineering/mygls-sandbox-pilot.md)

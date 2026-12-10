@@ -23,6 +23,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('config', type=Path)
 parser.add_argument('output', type=Path)
 parser.add_argument('--race-barrier', type=Path, help='Native MariaDB only, with the supplied test MU plugin')
+parser.add_argument('--erp-replay', action='store_true', help='Model a stale absolute ERP write on one synthetic source SKU')
 args = parser.parse_args()
 if args.race_barrier and not os.getenv('BARBERLAND_NATIVE_PHP'):
     raise SystemExit('The parallel checkout race requires native PHP and MariaDB.')
@@ -195,6 +196,37 @@ def tracking_checks(reference):
         raise AssertionError('The coordinator could cancel a handed-over shipment.')
 
 
+def replay_stale_erp_stock(reference):
+    # The fixture hook takes a delta. Compute the delta from the current Woo
+    # quantity so it models setting a known old absolute value on this SKU.
+    sku = 'POC-B-CLIPPER'
+
+    def quantity():
+        return api('supplier', 'catalog')['items'][sku]['quantity']
+
+    def adjust(suffix, delta):
+        if delta:
+            api('supplier', 'fixture-adjust', {'reference': reference + suffix, 'sku': sku, 'delta': delta})
+
+    initial = quantity()
+    adjust('-seed', 1 - initial)
+    until(lambda: api('hub', 'projection')['products'][sku]['quantity'] == 1)
+    api('hub', 'jobs', {'reference': reference, 'cart': {sku: 1}})
+    wait_job(reference, 'committed')
+    check(quantity() == 0, 'Confirmed Barberland order consumes the only Woo unit')
+    adjust('-stale-write', 1 - quantity())
+    check(quantity() == 1, 'Simulated stale absolute ERP write makes the sold unit available again')
+    until(lambda: api('hub', 'projection')['products'][sku]['quantity'] == 1)
+    check(True, 'Hub copy would also advertise the stale unit without ERP-aware stock authority')
+    adjust('-restore-db', -quantity())
+    api('hub', 'event', {'reference': reference, 'event': 'cancelling'})
+    wait_job(reference, 'cancelled')
+    check(quantity() == 1, 'With the stale write undone, Woo cancellation restores only the test unit')
+    adjust('-restore-seed', initial - quantity())
+    check(quantity() == initial, 'ERP risk test restores this disposable fixture')
+    return 'stale_absolute_value_makes_sold_unit_sellable'
+
+
 def native_race(ref, product_id):
     api('supplier', 'fixture-adjust', {'reference': ref + '-race-last', 'sku': 'POC-A-CLIPPER', 'delta': 1})
 
@@ -335,7 +367,8 @@ def run():
     check(all(parcel['status'] == 'void' for parcel in voided.values()), 'Pre-handover cancellation voids its prepared label')
     race_winner = native_race(ref, source[sku]['product_id']) if args.race_barrier else None
     tracking_checks(ref + '-tracking')
-    report = {'race_winner': race_winner, 'passed': checks, 'wordpress_checkout': 'classic guest checkout on two local peers', 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
+    erp_replay = replay_stale_erp_stock(ref + '-erp-replay') if args.erp_replay else None
+    report = {'race_winner': race_winner, 'erp_replay': erp_replay, 'passed': checks, 'wordpress_checkout': 'classic guest checkout on two local peers', 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
     (args.output / 'classic-checkout.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report), flush=True)
 
