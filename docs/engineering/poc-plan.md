@@ -54,6 +54,8 @@ Izvorne Echosline spremišne količine i narudžbe kupaca ostaju u postojećem n
 - Produkcijski pokus obuhvaća dva proizvoda koja je Jan odabrao. Postavke parova i ključ spremaju se na ciljane instalacije. Kreiranje radnih naloga i rezervacije pripadaju drugoj fazi.
 - Paket nastaje naredbom `python3 tools/build-plugins.py` kao `artifacts/barberland-catalog-bridge-0.1.0.zip`. [Lokalna provjera](../../tools/test-catalog-bridge.py) pokreće odvojene Woo baze i stvarni HTTP između kopija. Provjera pokriva potpis, odbijanje neodobrenih zahtjeva, SKU i EAN, skice, osnovnu sliku, stanje i ponavljanje uvoza.
 
+Lokalna provjera izdanja 0.1.0 prošla je 22 testa s klasičnom Woo pohranom i 22 s HPOS-om. U oba prolaza izvezena su dva izmišljena proizvoda iz odvojene Woo baze kroz HTTP, uvezena kao skice, a ponovljeni zahtjev zadržao je iste ID-jeve proizvoda i slika. U tim prolazima produkcijske instalacije nisu bile dio testa.
+
 ## Odgođeni produkcijski scenariji P0–P7
 
 Ostatak plana čuva ranije razrađene scenarije. Spominjanje Echosline/Nishman instalacije, čitanja stocka ili privremenih promjena ispod nije aktualna dozvola; primjenjuje se MASTER RULE i lokalna simulacija dok korisnik ne odredi novu konkretnu radnju.

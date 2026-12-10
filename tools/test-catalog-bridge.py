@@ -104,18 +104,19 @@ add_filter('pre_wp_mail', '__return_false', PHP_INT_MAX);
     fixture = json.loads(subprocess.check_output([php, repo / 'tests/catalog-bridge.php', sites['supplier'], 'export'],
                                                 env=environment, text=True))
     with socket.socket() as endpoint:
+        endpoint.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         endpoint.bind(('127.0.0.1', 9448))
     supplier_log = stack.enter_context((temp / 'supplier.log').open('w'))
     server = subprocess.Popen([php, '-d', 'log_errors=1', '-S', '127.0.0.1:9448', '-t', sites['supplier'], repo / 'tools/native-router.php'],
                               stdout=supplier_log, stderr=subprocess.STDOUT)
     stack.callback(stop, server)
     for _ in range(50):
+        if server.poll() is not None:
+            raise RuntimeError('Disposable supplier HTTP server exited.')
         try:
             with socket.create_connection(('127.0.0.1', 9448), 0.1):
                 break
         except OSError:
-            if server.poll() is not None:
-                raise RuntimeError('Disposable supplier HTTP server exited.')
             time.sleep(0.1)
     else:
         raise RuntimeError('Disposable supplier did not start.')
