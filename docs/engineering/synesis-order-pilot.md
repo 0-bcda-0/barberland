@@ -35,19 +35,13 @@ U postojećem ePortalu odabrano je **Glavno skladište (Veleprodaja)** i grupa z
 
 ## Provjera Synesisa prije prve stvarne narudžbe
 
-Hogar izdaje kupčev račun za Barberlandovu prodaju. Barberlandova narudžba izvor je stavki i iznosa za račun. Za prvi pregled može se ručno prepisati u nacrt Računa G u Hogarovu Synesisu. Ovo je početni predloženi postupak uz postojeću konfiguraciju ePortala. Trenutna veza s nishman.hr služi Nishmanovim kupčevim narudžbama. Echoslineov webshop nema Synesisovu web vezu. Dobavljački podnalozi služe pripremi i isporuci robe.
+Hogar koristi postojeći Synesis za robu Nishmana i Echoslinea. Jan je potvrdio da Synesis prepoznaje njihove šifre, pa je ručna provjera istih šifri uklonjena iz Barberland pilota. Kupčev račun polazi od originalne Barberland narudžbe. Dobavljački podnalog izvor je informacija za pripremu i isporuku robe.
 
-Jan je odobrio probni uvoz i otvaranje nacrta u produkcijskom Synesisu jer zasebna tvrtka ili kopija baze nije dostupna. Dozvoljeno je po potrebi izraditi probnog klijenta. Granica pokusa je nespremljen Račun G. Na kraju zatvori nacrt bez spremanja ili fiskalizacije i preskoči slanje zalihe.
-
-### Prvi prolaz s ručnim nacrtom
-
-1. Iz probne kupčeve narudžbe preuzmi dvije robne stavke po 17 EUR i dostavu 7 EUR. To su probne cijene. Ukupni iznos je 41 EUR.
-2. U Hogarovu Synesisu otvori novi Račun G. Upotrijebi postojeće šifre robe za oba artikla i odaberi pouzeće. Provjeri da nacrt ima ispravne šifre, količinu 1 po artiklu, zasebnu dostavu i isti ukupni iznos.
-3. Provjeri ispravan odabir skladišta i zabilježi referencu originalne Barberland narudžbe. Zatvori nacrt bez spremanja. Time se provjerava ručni postupak i sadržaj nacrta. Knjiženje i stvarno razduženje ostaju za zasebni prolaz.
+Za kasniju provjeru prijenosa narudžbe u produkcijskom Synesisu odobreni su učitavanje, probni klijent po potrebi i nespremljen nacrt. Knjiženje i stvarno razduženje imaju zaseban prolaz.
 
 ### Zasebna provjera automatskog uvoza ePortalom
 
-Automatski uvoz služi prijenosu podataka kupčeve narudžbe iz Barberlandova WooCommercea. Moguće ga je provjeriti poslije ručnog nacrta.
+Automatski uvoz provjerava prijenos originalne Barberland narudžbe u Hogarov Synesis. Provodi se ako se odabere automatizirati prijepis podataka za račun.
 
 ePortal traži adresu WooCommercea dostupnu s računala sa Synesisom putem HTTPS-a te potrošački ključ i tajnu. Sadašnji POC sluša samo na lokalnom `127.0.0.1` u razvojnom okruženju. Za ovaj korak treba pripremiti dostupan HTTPS Woo izvor s jednom probnom narudžbom i zasebnim API ključem s ovlašću **Read**. Postojeće Nishmanove vjerodajnice pripadaju postojećoj vezi. Pupilline upute prikazuju jedno polje za URL trgovine. Ako instalacija nudi samo tu konfiguraciju, zasebno dogovori termin i povrat postavki prije privremene izmjene aktivne veze. [Pupilla: ePortal parametri](https://www.pupilla.hr/pdf/eportal.pdf#page=9) · [WooCommerce REST API ključevi](https://woocommerce.com/document/woocommerce-rest-api/)
 

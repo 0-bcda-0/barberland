@@ -36,7 +36,7 @@ Verzija 0.6.0 dodaje [odvojeni MyGLS sandbox pilot](../engineering/mygls-sandbox
 | O10 | Nabavna obveza, dospijeće, obračunski dan, odobrenja povrata | Ugovorne strane | Mjesečni izvještaj ne zamjenjuje račun |
 | O11 | Kako postojeći Synesis → Nishman push utječe na Woo rezervacije | Zoran/razvoj | Nema novog ERP konektora; Nishman prvo read-only, prije stvarne prodaje očuvati nedovršena zaduženja |
 | O12 | COD reference u izvještaju i bankovnoj doznaci | Zoran/GLS | Provjeriti stvarni izvoz, ne mijenjati naziv adrese kao zamjenu |
-| O13 | Jedan kupčev račun iz Barberlandove narudžbe | Zoran/knjigovodstvo | Prvo provjeriti ručni nacrt i referencu. Automatski uvoz kroz ePortal zaseban je korak. |
+| O13 | Jedan kupčev račun iz Barberlandove narudžbe | Zoran/knjigovodstvo | Poznate Synesisove šifre su potvrđene. Pri prvom stvarnom računu povezati broj računa i izvornu narudžbu. |
 | O14 | WP/Woo/PHP, HPOS, checkout i produkcijski pristupi/POC scope | Razvoj | Potrebno prije implementacije/deploya POC-a |
 | O15 | Pakiranje/povrat i pripadajuće naknade | Komercijala | Nije dogovoreno i ne izmišljati |
 | O16 | Pojedine kategorije troškova/poreza, rezerve, pravna isplata i iznos Janove naknade Hogaru | Ivan/Jan/Zoran | Zajednički troškovi prije 50/50 potvrđeni; Hogarova naknada samo Jan nakon podjele |
@@ -45,7 +45,7 @@ Verzija 0.6.0 dodaje [odvojeni MyGLS sandbox pilot](../engineering/mygls-sandbox
 
 Aktualno se izvršava samo lokalni POC. Prvi prolaz kataloga, rezervacija, četiriju logističkih scenarija, Woo podnaloga i cijelog otkaza izveden je na sintetičkim podacima. [Plan P0–P7](../engineering/poc-plan.md) ostaje šira specifikacija; koraci prema produkcijskim dobavljačima su suspendirani. Lokalni potpisani transport i odvojene baze sada postoje. Lokalna zajednička Woo zaliha i klasična blagajna su uvedene. Test konkurencije za zadnji komad izveden je na lokalnim MariaDB kopijama. GLS simulacija i oporavak nakon spremljenih Woo naloga su implementirani. Za stvarni pilot ostaju produkcijski WP radnik, provjera MyGLS API-ja za taj račun i provjere stvarnog izvora zalihe, uključujući ERP ako ga dobavljač koristi.
 
-Lokalni prolaz potvrđuje jednu kupčevu narudžbu, dva operativna podnaloga i ispravan zbroj pouzeća. Sljedeća je provjera kako izdati kupčev račun i razdužiti robu u Synesisu. Za prvi stvarni pilot predlažemo jedno skladište Hogara. [Pilot kupčeva računa i dobavljačkih naloga](../engineering/synesis-order-pilot.md)
+Lokalni prolaz potvrđuje jednu kupčevu narudžbu, podnaloge, rezervacije, otkaz i simulaciju GLS-a. Sljedeći tehnički korak je priprema izdanja za kontroliranu probu na Barberlandu sa sintetičkim katalogom i simuliranim dobavljačem. Trenutačni dodaci se aktiviraju samo na lokalnim kopijama. Poslovna provjera računa i razduženja nastavlja se s prvom odobrenom stvarnom prodajom. [Granice POC izdanja](../engineering/poc-release.md) · [Pilot kupčeva računa i dobavljačkih naloga](../engineering/synesis-order-pilot.md)
 
 ## Redoslijed izrade
 

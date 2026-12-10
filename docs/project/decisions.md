@@ -227,3 +227,8 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 
 - Hogar izdaje račun kupcu iz originalne Barberland narudžbe. Predloženi prvi prolaz je ručna priprema nacrta u Hogarovu Synesisu, uz postojeću ePortal konfiguraciju. Postupak završava bez spremanja Računa G.
 - Zasebni Woo uvoz kroz ePortal ispituje automatizaciju prijepisa. Sinkronizacija zalihe i dobavljački podnalozi imaju vlastiti postupak. [Plan pilota](../engineering/synesis-order-pilot.md#prvi-prolaz-s-ručnim-nacrtom)
+
+## Poznate Synesisove šifre i nastavak Woo pilota — 2026-12-10
+
+- Jan potvrđuje da postojeći Synesis već obrađuje Nishmanovu i Echoslineovu robu. Plan više ne traži ručni probni Račun G radi provjere postojećih šifri. Automatski prijepis Barberland narudžbe ostaje opcionalna zasebna provjera.
+- Sljedeći tehnički korak je priprema izdanja za kontroliranu probu na Barberlandu sa sintetičkim katalogom i simuliranim dobavljačem. Lokalni POC ima zaštitu koja ograničava aktivaciju na lokalne kopije. [Roadmap](roadmap.md#poc-prije-komercijalnog-kontakta)
