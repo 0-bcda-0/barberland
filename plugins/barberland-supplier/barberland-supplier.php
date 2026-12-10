@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Barberland Supplier — lokalni POC
  * Description: Dobavljački lokalni POC: potpisani API, probna zaliha i Woo radni nalozi. Bez produkcijskih veza.
- * Version: 0.8.0
+ * Version: 0.8.1
  * Requires PHP: 8.1
  * Requires Plugins: woocommerce
  */

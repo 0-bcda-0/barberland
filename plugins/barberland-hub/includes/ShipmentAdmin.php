@@ -96,6 +96,7 @@ final class ShipmentAdmin
         if (isset($_GET['bl_remittance'])) {
             echo '<div class="notice notice-success"><p>Probna doznaka je evidentirana.</p></div>';
         }
+        self::searchExport();
         echo '<table class="widefat striped"><thead><tr><th>Woo nalog</th><th>Paketi</th><th>Naljepnice</th></tr></thead><tbody>';
         foreach (array_reverse((new HubApi())->listing()['jobs']) as $reference => $job) {
             if ($job['status'] !== 'committed' && empty($job['shipments'])) {
@@ -134,6 +135,63 @@ final class ShipmentAdmin
         echo '</tbody></table>';
         self::remittanceForm();
         echo '</div>';
+    }
+
+    private static function searchExport(): void
+    {
+        $sender = 'Barberland';
+        $preview = null;
+        if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['bl_search_export'])) {
+            check_admin_referer('barberland_poc_search_export');
+            $input = wp_unslash($_POST['bl_gls_sender'] ?? '');
+            $file = $_FILES['bl_gls_csv'] ?? [];
+            try {
+                if (!is_string($input) || ($file['error'] ?? null) !== UPLOAD_ERR_OK
+                    || !is_string($file['tmp_name'] ?? null) || !is_uploaded_file($file['tmp_name'])) {
+                    throw new \InvalidArgumentException('Odaberi MyGLS CSV i upiši ime pošiljatelja.');
+                }
+                $sender = $input;
+                $contents = file_get_contents($file['tmp_name'], false, null, 0, MyGlsSearchExport::MAX_BYTES + 1);
+                if ($contents === false) {
+                    throw new \RuntimeException('CSV se ne može pročitati.');
+                }
+                $preview = MyGlsSearchExport::preview($contents, $sender);
+            } catch (\RuntimeException|\InvalidArgumentException $error) {
+                echo '<div class="notice notice-error"><p>' . esc_html($error->getMessage()) . '</p></div>';
+            }
+        }
+        echo '<h2>Pregled MyGLS popisa paketa</h2>';
+        echo '<p>Paketi s referencom BL- ili navedenim imenom pošiljatelja. Iznosi su evidentirana pouzeća iz adresnica.</p>';
+        echo '<form method="post" enctype="multipart/form-data" action="' . esc_url(admin_url('admin.php?page=' . self::PAGE)) . '">';
+        wp_nonce_field('barberland_poc_search_export');
+        echo '<input type="hidden" name="bl_search_export" value="1">';
+        printf('<p><label>Ime pošiljatelja <input name="bl_gls_sender" value="%s" maxlength="160" required></label></p>', esc_attr($sender));
+        echo '<p><label>MyGLS SearchExport CSV <input type="file" name="bl_gls_csv" accept=".csv,text/csv" required></label></p>';
+        submit_button('Prikaži pakete', 'secondary');
+        echo '</form>';
+        if ($preview === null) {
+            return;
+        }
+        printf('<p>Pronađeno %d jedinstvenih paketa u %d redaka. Dostavljeno %d.</p>',
+            count($preview['rows']), $preview['scanned'], $preview['delivered']);
+        foreach ($preview['reported_cod_minor'] as $currency => $amount) {
+            printf('<p>Iznos pouzeća iz adresnica %s %s</p>', esc_html(Money::decimal($amount)), esc_html($currency));
+        }
+        if (!$preview['rows']) {
+            return;
+        }
+        echo '<table class="widefat striped"><thead><tr><th>Broj paketa</th><th>Status</th><th>Datum isporuke</th><th>Pouzeće</th><th>Referenca klijenta</th><th>Referenca pouzeća</th><th>Uvršten po</th></tr></thead><tbody>';
+        foreach (array_slice($preview['rows'], 0, 200) as $row) {
+            printf('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
+                esc_html($row['number']), esc_html($row['status']), esc_html($row['delivered_on'] ?: '—'),
+                esc_html(trim(Money::decimal($row['cod_minor']) . ' ' . $row['currency'])),
+                esc_html($row['client_reference'] ?: '—'), esc_html($row['cod_reference'] ?: '—'),
+                $row['matched_by'] === 'reference' ? 'Referenci' : 'Imenu pošiljatelja');
+        }
+        echo '</tbody></table>';
+        if (count($preview['rows']) > 200) {
+            echo '<p>Tablica prikazuje prvih 200 pronađenih paketa. Ukupni iznosi uključuju sve pronađene pakete.</p>';
+        }
     }
 
     private static function remittanceForm(): void

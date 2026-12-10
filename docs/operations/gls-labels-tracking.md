@@ -99,3 +99,13 @@ Za probu reference na pravoj Nishman narudžbi mijenja se samo ugovorena GLS ref
 ## Pokus preuzimanja s druge adrese
 
 Jan može organizirati prikup na drugoj odabranoj adresi kao simulaciju Friska. Potrebno odvojeno dokazati: fizički prikup, ispravnog ugovornog nalogodavatelja, adresu povrata, primatelja COD-a i dostupnu referencu. Jedan uspješan prikup nije dokaz svih financijskih uvjeta. Točna adresa/termin/paket još nisu zadani i ovim zapisivanjem ništa nije naručeno.
+
+## Pregled MyGLS SearchExport CSV-a
+
+U izdanju 0.8.1 **Barberland POC → GLS simulacija → Pregled MyGLS popisa paketa** prima SearchExport CSV iz MyGLS-a. Prihvaća razdjelnik točka-zarez, UTF-8 ili Windows-1250 i iznose s decimalnim zarezom. Pregled prikazuje samo pripadajuće brojeve, statuse, datume isporuke, iznose i reference. Imena primatelja i izvorni CSV se ne spremaju.
+
+Za Barberlandovu pošiljku u MyGLS upiši jedinstvenu referencu po paketu, primjerice `BL-2045-1` i `BL-2045-2` za dva paketa iste narudžbe. Upotrijebi je kao referencu klijenta i, kad paket ima pouzeće, kao referencu pouzeća. Ostani unutar 20 znakova. Kao pomoćni kriterij može se unijeti točno ime pošiljatelja iz GLS-a. To omogućuje probu s nazivom Barberland koji je odobren na Hogarovu računu. [MyGLS upute](https://gls-group.com/HR/media/downloads/MyGLS_HR_kratke_upute.pdf#page=11) · [API, polja pošiljke](https://api.mygls.hr/docs/MyGLS_API.pdf#page=9)
+
+Pregled ima prednost za referencu `BL-` pred imenom pošiljatelja i spaja identične duplikate po broju paketa. Stupac iznosa pouzeća iz adresnice služi operativnom pregledu. Za potvrdu stvarne uplate i dalje se koristi zaseban dokaz doznake. [Probne doznake](../engineering/verification-0.8.0.md#probne-doznake)
+
+Provjeren je korisnikov izmijenjeni izvoz s tri paketa i lokalni WordPress upload sintetičkog Windows-1250 CSV-a. Testovi `tests/domain.php` dodatno pokrivaju razlikovanje pošiljatelja, prazne reference, deduplikaciju i točno čitanje centi. Na stvarni MyGLS račun nema automatiziranih poziva iz pregleda.

@@ -247,3 +247,8 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 
 - Lokalni ERP test odbija različitu apsolutnu Woo REST količinu za odabrani artikl. Dok se fizički i Woo podaci ne usklade, testni dobavljač i Barberland ne mogu prihvatiti nove kupnje tog artikla. Ovo pravilo treba provjeriti prema stvarnom načinu Synesis upisa prije korištenja na Nishmanu.
 - Probna doznaka može obuhvatiti više paketa i evidenciju odbitaka. Jedna bankovna referenca i jedan paket evidentiraju se jednom. Kupčev prikaz dostave prikazuje status paketa bez podataka za uparivanje doznake. [Provedba i primjer CSV-a](../engineering/verification-0.8.0.md)
+
+## MyGLS SearchExport i oznaka kanala — 2026-12-10
+
+- Jan je dostavio izmijenjeni MyGLS SearchExport. Sadrži broj i status paketa, podatke o isporuci, iznos i valutu pouzeća, obje reference i ime pošiljatelja. Ne sadrži identitet bankovne doznake.
+- Lokalni pregled izdvaja pakete po referenci `BL-` ili po točnom imenu pošiljatelja. Jan može koristiti Barberland kao oznaku pošiljatelja kad je dopuštena za Hogarov račun. Ista jedinstvena referenca po paketu u oba MyGLS polja olakšava trajno povezivanje. [Upute](../operations/gls-labels-tracking.md#pregled-mygls-searchexport-csv-a)

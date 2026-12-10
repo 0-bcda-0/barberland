@@ -2,9 +2,13 @@
 
 > **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](AGENTS.md).
 
-Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proizvodima više dobavljača. Repozitorij čuva poslovne dogovore, specifikaciju i **lokalni POC 0.8.0**. Hub i Supplier testiraju se na izoliranim WooCommerce kopijama. Poseban dodatak za vezu kataloga priprema Woo skice i očitava zalihu.
+Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proizvodima više dobavljača. Repozitorij čuva poslovne dogovore, specifikaciju i **lokalni POC 0.8.1**. Hub i Supplier testiraju se na izoliranim WooCommerce kopijama. Poseban dodatak za vezu kataloga priprema Woo skice i očitava zalihu.
 
 Ažurirano: **10. prosinca 2026.**, Europe/Zagreb.
+
+## 0.8.1 — pregled MyGLS CSV-a
+
+Barberland Hub prihvaća MyGLS SearchExport CSV i izdvaja pakete po referenci `BL-` ili odabranom imenu pošiljatelja. [Format i postupak](docs/operations/gls-labels-tracking.md#pregled-mygls-searchexport-csv-a)
 
 ## 0.8.0 — ERP zaliha i doznake po paketu
 

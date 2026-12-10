@@ -4,8 +4,9 @@ declare(strict_types=1);
 require __DIR__ . '/../plugins/barberland-supplier/includes/Domain.php';
 require __DIR__ . '/../plugins/barberland-supplier/includes/Protocol.php';
 require __DIR__ . '/../plugins/barberland-hub/includes/CodRemittance.php';
+require __DIR__ . '/../plugins/barberland-hub/includes/MyGlsSearchExport.php';
 
-use Barberland\Poc\{CodRemittance, Money, Fixtures, Planner, SupplierEngine};
+use Barberland\Poc\{CodRemittance, Money, Fixtures, MyGlsSearchExport, Planner, SupplierEngine};
 
 $count = 0;
 function verify(bool $condition, string $message): void {
@@ -103,5 +104,25 @@ rejects(fn () => CodRemittance::readCsv($header . "\nTEST-BL-12-P1,5100,50"), 'C
 $deposit = ['reference' => 'deposit-001', 'received_on' => '2026-12-10', 'net_minor' => 5050, 'entries' => $csv];
 rejects(fn () => CodRemittance::validate(array_replace($deposit, ['received_on' => '2026-02-31'])), 'Invalid calendar date refused');
 rejects(fn () => CodRemittance::validate(array_replace($deposit, ['entries' => [$csv[0], $csv[0]]])), 'Cannot report a parcel twice inside one deposit');
+
+$glsHeader = 'Broj paketa;Status;Ime primatelja;Datum isporuke;Iznos pouzeća;Valuta pouzeća;Referenca pouzeća;Referenca klijenta;Ime pošiljatelja;';
+$parcelA = '0000004210;Delivered;"Izmišljeni kupac";12/10/2026 12:07:10 PM;"78,00";EUR;BL-2045-1;BL-2045-1;Hogar d.o.o.;';
+$parcelB = '0000004320;BeforeDelivery;"Drugi kupac"; ;"27,00";EUR; ; ;Barberlan;';
+$parcelC = '0000004430;DeliveryInProgress;"Treći kupac"; ;"24,00";EUR; ; ;Hogar d.o.o.;';
+$export = implode("\r\n", [$glsHeader, $parcelA, $parcelB, $parcelC, $parcelA]);
+$preview = MyGlsSearchExport::preview("\xEF\xBB\xBF" . $export, 'barberlan');
+verify($preview['scanned'] === 4 && $preview['duplicates'] === 1 && count($preview['rows']) === 2, 'GLS file filters unrelated rows and deduplicates parcel IDs');
+verify($preview['delivered'] === 1 && $preview['reported_cod_minor'] === ['EUR' => 10500], 'GLS file reports declared COD in cents and delivery count');
+verify($preview['rows'][0]['number'] === '0000004210' && $preview['rows'][0]['matched_by'] === 'reference'
+    && $preview['rows'][1]['matched_by'] === 'sender', 'GLS numbers retain leading zeroes and reference takes precedence over sender');
+verify(!str_contains(json_encode($preview, JSON_UNESCAPED_UNICODE), 'kupac')
+    && !isset($preview['rows'][0]['remittance']), 'GLS preview contains neither the recipient nor a remittance record');
+verify(count(MyGlsSearchExport::preview($export)['rows']) === 1, 'Default sender ignores a differently spelled name with no reference');
+rejects(fn () => MyGlsSearchExport::preview($export . "\r\n" . str_replace('78,00', '77,00', $parcelA), 'Barberlan'), 'GLS preview refuses conflicting duplicate data');
+rejects(fn () => MyGlsSearchExport::preview(str_replace('Ime pošiljatelja', 'Pošiljatelj', $export)), 'Unknown GLS CSV header is rejected');
+if (function_exists('iconv') || function_exists('mb_convert_encoding')) {
+    $windows = function_exists('iconv') ? iconv('UTF-8', 'Windows-1250', $export) : mb_convert_encoding($export, 'Windows-1250', 'UTF-8');
+    verify(MyGlsSearchExport::preview($windows, 'Barberlan') === $preview, 'Windows-1250 reproduces the UTF-8 preview');
+}
 
 echo json_encode(['passed' => $count, 'scope' => 'domain: routing, COD, money, idempotency, expiry, stock compensation'], JSON_UNESCAPED_UNICODE), PHP_EOL;
