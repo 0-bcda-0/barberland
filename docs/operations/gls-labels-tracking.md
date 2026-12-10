@@ -14,6 +14,26 @@ Službeni dodatak ima skupne operacije, položaj ispisa, reference, više račun
 
 MyGLS dokumentira odvojenu pripremu i dohvat PDF-a, A4_2x2 i početni PrintPosition, ClientReference/CODReference te pojedinačni i skupni dohvat statusa. Detalje i ograničenja potvrditi protiv API-ja dostupnog na našem računu. [S06]
 
+
+### Provjera 1.5.8 na lokalnom WooCommerceu
+
+Šest provjera prošlo je na WordPressu 7.1.5 i WooCommerceu 11.3.1 s HPOS-om. Na sintetičkim Woo nalozima pozvan je tvornički GLS generator podataka za zahtjev. Provjera pokriva sadržaj zahtjeva. Za administratorsko sučelje, aktivaciju dodatka i stvarni GLS poziv potrebne su zasebne provjere.
+
+| Scenarij | Što je lokalno potvrđeno |
+| --- | --- |
+| Jedna obična Woo narudžba s payment method `cod` | GLS zahtjev koristi ukupni iznos narudžbe i podržava A4 početnu poziciju 4. |
+| Dvije naljepnice iz iste Woo narudžbe | Zahtjev šalje jednu stavku s `Count=2`, jednom adresom prikupa i jednim iznosom od 134,00 €. |
+| Dvije zasebne Woo narudžbe | Zahtjev ima dva unosa s 100,00 € i 34,00 €, dvije COD reference i različite adrese prikupa putem filtra. |
+| Barberlandova trenutačna lokalna metoda `barberland_poc_cod` | Tvornički generator GLS zahtjeva izostavlja COD iznos za tu metodu. Prije uporabe treba mapiranje plaćanja ili paketni adapter. |
+
+Za početak je službeni dodatak kandidat za jedan izravni paket iz jedne Woo narudžbe na Hubu. Podijeljena narudžba treba paketni tok koji zna iznos naplate i adresu prikupa za svaki paket. Dodatak može označiti Woo nalog dovršenim pri izradi naljepnice kad je uključena postavka `auto_complete_order`. U Barberlandovom toku status dostave treba podatak o stvarnoj isporuci, pa tu postavku ostavi isključenu.
+
+Reprodukcija na svježem MariaDB demo paru iz [uputa za POC](../engineering/poc-release.md), s izvornim službenim dodatkom 1.5.8 raspakiranim izvan repozitorija:
+
+```sh
+php tests/official-gls-payload.php /putanja/do/demo/peers/hub /putanja/do/gls-shipping-for-woocommerce
+```
+
 ## Preporučeni smjer
 
 POC prvo uspoređuje službeni dodatak i tanki centralni MyGLS adapter. Produkcijski cilj je **jedan vlasnik kreiranja pošiljki na Hubu**, uz Hogarove vjerodajnice samo ondje. Ne instalirati Hogarov glavni GLS pristup kod svakog partnera. Službeni dodatak može poslužiti kao kontrolni primjer i opcionalni centralni adapter ako testovi potvrde per-package iznose, različite prikupne adrese, pozadinske poslove i sigurne ponovne ispise. Ne forkati njegov cijeli kod niti spajati kroz nestabilne privatne metode bez verzijske zaštite.
