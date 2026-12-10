@@ -217,3 +217,8 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 
 - Jan je prikazom izbornika Status potvrdio da njegova instalacija ePortala nudi `on-hold`. Lokalni Hub već koristi taj status za potvrđenu kupčevu narudžbu. Prvi pokušaj uvoza koristi postojeći status u odvojenoj vezi za test s Barberlandom.
 - Sljedeća provjera u Synesisu je učitavanje jedne probne kupčeve narudžbe i pregled nacrta Računa G. Treba potvrditi povezivanje probnih šifri robe, dostavu od 7 EUR i ukupni iznos od 41 EUR. [Plan pregleda](../engineering/synesis-order-pilot.md#provjera-synesisa-prije-prve-stvarne-narudžbe)
+
+## Produkcijski Synesis, pregled bez spremanja — 2026-12-10
+
+- Jan nema testnu tvrtku ni kopiju Synesisove baze. Odobrio je učitavanje narudžbi, izradu probnog klijenta ako je potreban i pripremu Računa G u produkcijskom Synesisu bez spremanja. U ovoj provjeri nema knjiženja ni provjere stvarnog razduženja.
+- Status `on-hold` ostaje ulaz za probni zapis. Za prvi uvoz treba pripremiti Woo HTTPS adresu dostupnu Synesisu i probnu narudžbu. Postupak pregleda i točke provjere su u [planu pilota](../engineering/synesis-order-pilot.md#provjera-synesisa-prije-prve-stvarne-narudžbe).

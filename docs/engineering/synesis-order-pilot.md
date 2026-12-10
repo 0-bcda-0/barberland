@@ -35,7 +35,9 @@ U postojećem ePortalu odabrano je **Glavno skladište (Veleprodaja)** i grupa z
 
 ## Provjera Synesisa prije prve stvarne narudžbe
 
-Za prvi prolaz dovoljan je pregled u ePortalu i otvaranje nacrta Računa G u testnom okruženju. Isti se prolaz može ponoviti bez spremanja računa ili slanja zalihe.
+Jan je odobrio probni uvoz i otvaranje nacrta u produkcijskom Synesisu jer zasebna tvrtka ili kopija baze nije dostupna. Dozvoljeno je po potrebi izraditi probnog klijenta. Granica pokusa je nespremljen Račun G. Na kraju zatvori nacrt bez spremanja ili fiskalizacije i preskoči slanje zalihe.
+
+ePortal traži adresu WooCommercea dostupnu s računala sa Synesisom putem HTTPS-a te potrošački ključ i tajnu. Sadašnji POC sluša samo na lokalnom `127.0.0.1` u razvojnom okruženju. Za ovaj korak treba pripremiti dostupan HTTPS Woo izvor s jednom probnom narudžbom i zasebnim API ključem s ovlašću **Read**. Postojeće Nishmanove vjerodajnice pripadaju postojećoj vezi. Pupilline upute prikazuju jedno polje za URL trgovine. Ako instalacija nudi samo tu konfiguraciju, zasebno dogovori termin i povrat postavki prije privremene izmjene aktivne veze. [Pupilla: ePortal parametri](https://www.pupilla.hr/pdf/eportal.pdf#page=9) · [WooCommerce REST API ključevi](https://woocommerce.com/document/woocommerce-rest-api/)
 
 | Provjera u ePortalu | Očekivani rezultat za probnu kupnju od 41 EUR |
 | --- | --- |
@@ -44,11 +46,15 @@ Za prvi prolaz dovoljan je pregled u ePortalu i otvaranje nacrta Računa G u tes
 | Dostava i ukupno | Dostava 7,00 EUR kao zasebna stavka, ukupno 41,00 EUR |
 | Naplata i račun | Pouzeće, jedan nacrt kupčeva računa |
 
-1. **Učitaj originalnu kupčevu narudžbu.** Jan je potvrdio da je `on-hold` ponuđen u ePortalu. U odvojenoj testnoj vezi s Barberlandom odaberi taj status i razdoblje probne kupnje. Po Woo broju pronađi originalnu kupčevu narudžbu. Postojeća Nishmanova veza ostaje na svojoj konfiguraciji. [Pupilla: WooCommerce i Synesis](https://www.pupilla.hr/pdf/eportal.pdf#page=10)
+1. **Učitaj originalnu kupčevu narudžbu.** Na vezi odabranoj za probni pristup Barberlandu filtriraj `on-hold` i razdoblje probne kupnje. Po Woo broju pronađi jedan kupčev zapis. [Pupilla: WooCommerce i Synesis](https://www.pupilla.hr/pdf/eportal.pdf#page=10)
 2. **Prođi pregled jednog računa.** U pregledu provjeri sve stavke, količine, kupčeve cijene, pouzeće i ukupni iznos. Provjeri i narudžbu s naplaćenom dostavom od 7 EUR. Prema uputama Pupille, stavka dostave može izostati pri uvozu ako Synesis nema odgovarajuću stavku s tim iznosom. Operativni podnalozi služe pripremi i internom praćenju. [Pupilla: Račun G](https://www.pupilla.hr/wp-content/themes/Synesis/details.php?id=InvoiceGF2) · [Uvoz narudžbi i troškova dostave](https://www.pupilla.hr/pdf/eportal.pdf#page=10)
-3. **Prođi pregled razduženja.** Za prvi pilot evidentiraj jedno konkretno skladište i jednu količinu po stavci. Razdvoji provjeru prodaje na dva skladišta, jer Synesisov modul Prodaja veže dokument uz odabrano skladište. Za taj slučaj s knjigovodstvom potvrdi vrstu kupčeva dokumenta i točno jednu skladišnu stavku izlaza za svaki prodani komad. [Pupilla: modul Prodaja](https://www.pupilla.hr/categories/prodaja/)
-4. **Poveži račun prije zatvaranja obrade.** Na kupčevoj narudžbi evidentiraj broj izdanog Računa G. Pri ponovnom učitavanju provjeri ima li narudžba već račun, jer i fakturirana narudžba ostaje u `processing` dok se ručno ne dovrši. Status otpreme vodi po paketu, uz zaseban događaj za doznaku pouzeća. Za stvarni prolaz prije izdavanja računa trebaju autorizacija, ugovorene cijene, odabrana roba i mjerljiv postupak provjere. [MyGLS pilot](mygls-sandbox-pilot.md)
+3. **Zaključi pregled.** Zabilježi rezultat provjere i zatvori nacrt bez spremanja. Ovom provjerom potvrđujemo uvoz i popunjavanje polja. Knjiženje, razduženje i ponašanje nakon slanja količine provjeravaju se u zasebnom prolazu nakon odobrenja.
 
-Ako je automatski uvoz Barberlandova zapisa nedostupan, za pilot provjeri ručni unos iz originalne narudžbe uz njezinu referencu i evidentiraj broj računa na Barberlandu. Uvoz i razduženje u stvarnom Synesisu provjeravaju se zasebno.
+## Provjera nakon odobrenja izdavanja računa
+
+- Kreni s jednim konkretnim skladištem. Za slučaj s dva skladišta s knjigovodstvom potvrdi vrstu dokumenta i po jedan skladišni izlaz svakog prodanog komada. [Pupilla: modul Prodaja](https://www.pupilla.hr/categories/prodaja/)
+- Poveži broj stvarno izdanog Računa G s originalnom kupčevom narudžbom. Provjeri tu vezu pri sljedećem učitavanju jer fakturirana narudžba može ostati u filtru prije ručnog zatvaranja. Status otpreme i doznaku pouzeća prati zasebno. [MyGLS pilot](mygls-sandbox-pilot.md)
+
+Ako uvoz zapne, nacrt se može pripremiti ručno iz originalne narudžbe uz njezinu referencu. Time se provjeravaju polja nacrta, a provjera automatskog uvoza ostaje otvorena.
 
 Prije uključivanja stvarne zajedničke zalihe treba provjeriti redoslijed rezervacije, izdavanja računa i slanja količine iz Synesisa. Lokalna simulacija pokazala je da izvoz stare apsolutne količine može ponovno učiniti prodani komad dostupnim dok prodaja još nije razdužena u ERP-u. [Pilot i provjera zalihe](poc-mariadb-gls.md)
