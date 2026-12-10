@@ -24,9 +24,10 @@ parser.add_argument('config', type=Path)
 parser.add_argument('output', type=Path)
 parser.add_argument('--race-barrier', type=Path, help='Native MariaDB only, with the supplied test MU plugin')
 parser.add_argument('--erp-replay', action='store_true', help='Model a stale absolute ERP write on one synthetic source SKU')
+parser.add_argument('--invoice-boundary', action='store_true', help='Inspect the stored buyer order and two operational suborders')
 args = parser.parse_args()
-if args.race_barrier and not os.getenv('BARBERLAND_NATIVE_PHP'):
-    raise SystemExit('The parallel checkout race requires native PHP and MariaDB.')
+if (args.race_barrier or args.invoice_boundary) and not os.getenv('BARBERLAND_NATIVE_PHP'):
+    raise SystemExit('The parallel checkout and invoice checks require native PHP and MariaDB.')
 config = json.loads(args.config.read_text())
 origins = {'hub': 'http://127.0.0.1:9447', 'supplier': 'http://127.0.0.1:9448'}
 if any(config[role]['url'] != url for role, url in origins.items()):
@@ -168,6 +169,52 @@ def label_checks(job):
     check(pdf.startswith(b'%PDF-1.4') and b'SIMULACIJA - NE SLATI' in pdf, 'Printable PDF is explicitly marked as simulation')
     check(pdf == base64.b64decode(api('hub', 'shipment-labels', print_command)['pdf_base64']), 'Reprinting produces the same PDF and parcel number')
     (args.output / 'sample-local-label.pdf').write_bytes(pdf)
+
+
+def inspect_order(role, order_id):
+    return json.loads(subprocess.check_output([
+        os.environ['BARBERLAND_NATIVE_PHP'], repo / 'tests/pilot-order-snapshot.php',
+        config[role]['site'], str(order_id),
+    ], text=True, timeout=30))
+
+
+def invoice_boundary(projection):
+    wax, brush = 'POC-A-WAX', 'POC-B-BRUSH'
+    products = [projection[wax]['id']] * 3 + [projection[brush]['id']] * 2
+    cart_client, _, fields = prepared('hub', products)
+    result = buy('hub', cart_client, fields)
+    check(result.get('result') == 'success', 'Five-unit checkout succeeds on the local Hub')
+    job = wait_job('checkout-' + fields['bl_attempt'], 'committed')
+    customer = inspect_order('hub', job['woo_order_id'])
+    check(job['woo_order_id'] == result['order_id'] and customer['role'] == 'customer'
+          and customer['reference'] == job['reference'] and customer['status'] == 'on-hold',
+          'The original buyer checkout is the single customer record')
+    check(customer['lines'] == {
+        wax: {'quantity': 3, 'total_minor': 5100}, brush: {'quantity': 2, 'total_minor': 3400},
+    } and customer['total_minor'] == 8500, 'Customer Woo order retains all five items at 85 EUR retail')
+    check(customer['supplier_orders'] == job['supplier_orders'] and len(job['supplier_orders']) == 2,
+          'One confirmed customer order points to two supplier Woo orders')
+    supplier_totals = {}
+    for supplier, sku, quantity, total in [('mock-a', wax, 3, 3570), ('mock-b', brush, 2, 2380)]:
+        order = inspect_order('supplier', job['supplier_orders'][supplier])
+        check(order['role'] == 'supplier' and order['status'] == 'bl-poc'
+              and order['reference'] == job['parts'][supplier]['reference'],
+              'Supplier record retains its separate operational type and reference')
+        check(order['total_minor'] == total and order['lines'] == {sku: {'quantity': quantity, 'total_minor': total}},
+              'Supplier sees only its items at the synthetic purchase price')
+        supplier_totals[supplier] = order['total_minor']
+    parcels = api('hub', 'shipments', {'reference': job['reference']})
+    check(len(parcels) == 2 and sorted(parcel['cod_minor'] for parcel in parcels.values()) == [3400, 5100]
+          and sum(parcel['cod_minor'] for parcel in parcels.values()) == customer['total_minor'],
+          'The two parcel CODs add up to the customer total, separately from internal amounts')
+    api('hub', 'event', {'reference': job['reference'], 'event': 'cancelling'})
+    wait_job(job['reference'], 'cancelled')
+    return {
+        'verified': 'Woo order records only',
+        'buyer_total_minor': customer['total_minor'],
+        'supplier_work_totals_minor': supplier_totals,
+        'parcel_cod_minor': sorted(parcel['cod_minor'] for parcel in parcels.values()),
+    }
 
 
 def tracking_checks(reference):
@@ -367,8 +414,9 @@ def run():
     check(all(parcel['status'] == 'void' for parcel in voided.values()), 'Pre-handover cancellation voids its prepared label')
     race_winner = native_race(ref, source[sku]['product_id']) if args.race_barrier else None
     tracking_checks(ref + '-tracking')
+    pilot = invoice_boundary(projection) if args.invoice_boundary else None
     erp_replay = replay_stale_erp_stock(ref + '-erp-replay') if args.erp_replay else None
-    report = {'race_winner': race_winner, 'erp_replay': erp_replay, 'passed': checks, 'wordpress_checkout': 'classic guest checkout on two local peers', 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
+    report = {'race_winner': race_winner, 'erp_replay': erp_replay, 'invoice_boundary': pilot, 'passed': checks, 'wordpress_checkout': 'classic guest checkout on two local peers', 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
     (args.output / 'classic-checkout.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report), flush=True)
 

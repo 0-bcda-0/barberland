@@ -19,6 +19,7 @@ parser.add_argument('--mariadb-base', type=Path, help='Optional prefix of an ext
 parser.add_argument('--serve', action='store_true', help='Open the disposable sites for manual testing')
 parser.add_argument('--hpos', action='store_true', help='Use WooCommerce HPOS on both peers')
 parser.add_argument('--erp-replay', action='store_true', help='Check a stale ERP write using synthetic Woo stock')
+parser.add_argument('--invoice-boundary', action='store_true', help='Compare the buyer and supplier orders in the five-unit pilot')
 args = parser.parse_args()
 repo = Path(__file__).resolve().parent.parent
 destination = args.destination.resolve()
@@ -140,6 +141,7 @@ try:
         sys.executable, repo / 'tests/classic-checkout.py', config_path, destination / 'results',
         '--race-barrier', destination / 'race-barrier',
         *(['--erp-replay'] if args.erp_replay else []),
+        *(['--invoice-boundary'] if args.invoice_boundary else []),
     ], check=True, cwd=repo, env=env)
     # Catalogue availability clamps at zero, so verify the persisted quantity too.
     table = subprocess.check_output(client + ['-N', '-D', 'barberland_supplier', '-e', "SHOW TABLES LIKE '%postmeta'"], text=True).strip()

@@ -45,6 +45,8 @@ Verzija 0.6.0 dodaje [odvojeni MyGLS sandbox pilot](../engineering/mygls-sandbox
 
 Aktualno se izvršava samo lokalni POC. Prvi prolaz kataloga, rezervacija, četiriju logističkih scenarija, Woo podnaloga i cijelog otkaza izveden je na sintetičkim podacima. [Plan P0–P7](../engineering/poc-plan.md) ostaje šira specifikacija; koraci prema produkcijskim dobavljačima su suspendirani. Lokalni potpisani transport i odvojene baze sada postoje. Lokalna zajednička Woo zaliha i klasična blagajna su uvedene. Test konkurencije za zadnji komad izveden je na lokalnim MariaDB kopijama. GLS simulacija i oporavak nakon spremljenih Woo naloga su implementirani. Za stvarni pilot ostaju produkcijski WP radnik, provjera MyGLS API-ja za taj račun i provjere stvarnog izvora zalihe, uključujući ERP ako ga dobavljač koristi.
 
+Lokalni prolaz potvrđuje jednu kupčevu narudžbu, dva operativna podnaloga i ispravan zbroj pouzeća. Sljedeća je provjera kako izdati kupčev račun i razdužiti robu u Synesisu. Za prvi stvarni pilot predlažemo jedno skladište Hogara. [Pilot kupčeva računa i dobavljačkih naloga](../engineering/synesis-order-pilot.md)
+
 ## Redoslijed izrade
 
 1. Zaključiti testne capabilityje i adapter granice, okruženja te sintetičke podatke.
