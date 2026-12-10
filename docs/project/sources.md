@@ -25,6 +25,8 @@ Provjereno 2026-12-08. Izvori potvrđuju opće mogućnosti/pravila, ne Hogarov p
 | S15 | [WordPress Application Passwords](https://developer.wordpress.org/advanced-administration/security/application-passwords/) | API vjerodajnica, izrada i zaseban opoziv | Nije wp-admin login; ovlasti povezane s korisnikom |
 | S16 | [WordPress REST autentikacija](https://developer.wordpress.org/rest-api/using-the-rest-api/authentication/) i [WP-CLI instalacija dodataka](https://developer.wordpress.org/cli/commands/plugin/install/) | Podržani pristupi i operacije | Ne dokazuje dostupnost mreže, shell-a ili funkcija konkretnog hostinga |
 | S17 | [cPanel SSH Access](https://docs.cpanel.net/cpanel/security/ssh-access/) | Uvoz/autorizacija ključa i moguće ograničenje shell-a | Provider određuje dostupnost; ključ sam nije izolacija mape |
+| S18 | [Pupilla: ePortal, povezivanje s WooCommerceom](https://www.pupilla.hr/pdf/eportal.pdf#page=9) i [Račun G](https://www.pupilla.hr/wp-content/themes/Synesis/details.php?id=InvoiceGF2) | Preuzimanje narudžbi, opcionalni completed, prijenos količine i knjiženje izlaza robe | Potvrditi stvarne postavke trgovine i tip dokumenta. |
+| S19 | [WooCommerce: wc-stock-functions.php](https://github.com/woocommerce/woocommerce/blob/trunk/plugins/woocommerce/includes/wc-stock-functions.php) | Standardni statusi koji pokreću umanjenje i zaštita od ponovljenog umanjenja | Konkretni dodatci i konfiguracija Nishmana mogu utjecati na trenutak knjiženja. |
 
 ## Tvrdnje koje još nisu potvrđene izvana
 
@@ -39,7 +41,7 @@ Provjereno 2026-12-08. Izvori potvrđuju opće mogućnosti/pravila, ne Hogarov p
 
 Preprodaja bez vlastitog lagera je odabrana; Frisko koristi WooCommerce; Hogar koristi Synesis; Echosline webshop nema Synesis zalihu; oba Hogarova dobavljača fizički su isto skladište; Ivan/Jan vode Barberland 50/50; Jan vodi Nishman, Zoran Echosline/Hogar; prikup GLS-a pon–pet 11–15. To su korisničke potvrde, ne rezultat našeg pristupa produkciji.
 
-Novije pojašnjenje: oba dobavljačka webshopa su produkcijska, Barberland pre-production; Synesis **samo šalje stock Nishmanu**, računi su ručni. Slanje na web za Nishman Da, za Echosline Ne; postojeća veza 1:1, promjena te arhitekture izvan opsega. Korisnik dopušta male privremene Echosline stock delte, stvarne GLS naljepnice/povlačenje i vlastite probe prefiksa na pravim Nishman pošiljkama. Te činjenice nadjačavaju ranije pretpostavke o stagingu i automatskom ERP toku.
+Novije pojašnjenje: oba dobavljačka webshopa su produkcijska, Barberland pre-production; Jan učitava Nishmanove Woo narudžbe u Synesis, iz njih radi Račun G i pokreće izvoz ažurirane količine. Slanje na web za Nishman Da, za Echosline Ne; postojeća veza 1:1, promjena te arhitekture izvan opsega. Korisnik dopušta male privremene Echosline stock delte, stvarne GLS naljepnice/povlačenje i vlastite probe prefiksa na pravim Nishman pošiljkama. Te činjenice nadjačavaju ranije pretpostavke o stagingu i automatskom ERP toku.
 
 Ove stavke ne označavati potvrđenima na temelju toga što tehnički izgledaju izvedivo.
 

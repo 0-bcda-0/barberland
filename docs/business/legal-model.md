@@ -49,7 +49,7 @@ Zajednički GLS račun ne znači zajednički prikaz svih podataka svim vodstvima
 
 Mjesečni obračun prikazuje obveze i uplate; nije sam po sebi račun ili eRačun. Rok plaćanja i trenutak izdavanja računa nisu ista stvar. Prema službenom objašnjenju Porezne, od 2026. primjenjuju se fazne B2B obveze eRačuna, ovisno o PDV statusu, a proširenje za obveznike izvan PDV-a slijedi od 2027. [S02]
 
-Hogar koristi Synesis, ali **svi računi izrađuju se ručno**. Jedina sadašnja veza prema webu jest slanje Nishmanove zalihe, bez automatskog importa narudžbi ili izdavanja računa. U POC-u ne razvijati Synesis adapter ni novu fiskalizaciju. Plugin priprema jasan popis za ručnu obradu s jednom izvornom prodajom; interni Nishman/Echosline nalog nije drugi račun kupcu. Buduća automatizacija računa zahtijeva zaseban opseg.
+Hogar koristi Synesis. Jan u postojećem postupku učitava Nishmanove Woo narudžbe, pokreće izradu Računa G i izvoz zalihe. POC zadržava taj postupak. Za Barberland treba potvrditi jedan izvorni kupčev zapis za račun. Interni Nishman/Echosline nalozi služe obradi robe i internom prijenosu vrijednosti. Buduća automatizacija računa zahtijeva zaseban opseg.
 
 ## Što potvrditi
 

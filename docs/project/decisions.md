@@ -91,7 +91,7 @@ Zahtjev „možda ažurirati woo-sales-dashboard” razrađen je u zasebnoj inte
 | D41 | Dopuštene privremene ±5 promjene izdašno dostupnog Echosline artikla | Allowlist, audit i usklađen povrat samo testne promjene, bez brisanja stvarne prodaje |
 | D42 | Dopušteno kreirati pa povući stvarne GLS naljepnice | Live-label pokus odvojiti od stvarnog prikupa/naplate; povlačenje mora biti potvrđeno |
 | D43 | Jan može na par postojećih pravih Nishman pošiljaka probati prefiks | Zadržati pravi COD, prodajni izvor i jednu aktivnu naljepnicu; test reference nije Barberland prodaja |
-| D44 | Synesis samo šalje stock na nishman.hr, svi računi ručni | Nema web-order importa, povratne veze ni automatske fiskalizacije; ranije pretpostavke uklonjene |
+| D44 | Raniji opis navodio je samo slanje zalihe | Ispravljeno potvrdom od 10.12.2026. Synesis učitava Nishmanove Woo narudžbe i Jan iz njih radi Račun G. |
 | D45 | Roba/Usluga → Slanje na web: Nishman Da, Echosline Ne; postojeća veza 1:1 | Ne širiti projekt na rješavanje više webshopova u Synesisu |
 
 Novi model POC-a zamjenjuje stariji prijedlog odvojenih testnih kopija. Produkcijska instalacija i stvarni pokusi još nisu provedeni ovim zapisivanjem. Korisnikova dopuštenja ne traže se ponovno; konkretne pristupe i termin treba imati za izvođenje.
@@ -200,3 +200,9 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 - MyGLS pilot dodijelio je broj originalnom paketu nakon zahtjeva za A4 ispis od pozicije 4. Pregled PDF-a bio je prazan, a izravni prikaz vratio je 404. Status je **Prije dostave**, uz događaj **Podaci poslani**.
 - Portal je opcijom **Ponoviti ispis** dodao novi red s istom referencom i drugim internim ID-jem. Novi red ostavljen je neispisan. GLS dokumentira dodjelu novog broja paketa pri takvom ispisu. Automatizacija za isti broj treba koristiti originalni PDF ili provjereni API dohvat postojeće adresnice. [Pilot](../engineering/mygls-sandbox-pilot.md#rezultat-spremanja-adresnice-10122026)
 - Jan je potvrdio da Woo preuzima Synesis količinu. Preostala provjera odnosi se na knjiženje Woo prodaje u Synesisu i trenutak kad izvoz obuhvaća to zaduženje.
+
+## Točan Nishmanov Synesis tok i A4 dijalog — 2026-12-10
+
+- Jan u Synesisu učitava postojeće Woo narudžbe s nishman.hr i radi Račun G. Račun razdužuje skladište. Naknadni sync prenosi Synesisovu konačnu količinu u Woo. Time je ispravljena ranija pretpostavka da Synesis ne uvozi narudžbe.
+- Za Barberland provjeriti koji kupčev Woo zapis Synesis može učitati, jednom ga povezati s računom i odvojiti opcionalni Woo completed iz Synesisa od GLS isporuke. Dobavljački podnalog ima operativnu svrhu.
+- Jan potvrđuje da MyGLS pri tiskanju jedne ili više adresnica traži početni slobodni A4 kvadrant 1–4. Sačuvati identitet svake pošiljke i izvorni PDF pri ponovnom tiskanju.

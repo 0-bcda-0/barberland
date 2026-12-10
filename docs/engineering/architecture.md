@@ -98,7 +98,7 @@ Buduća nova pravna osoba ne mijenja povijesnog prodavatelja starih narudžbi. P
 
 Hibrid ima neovisne rasporede otpreme nakon potvrđene dostupnosti svih dijelova. Standardni partnerov Woo order UI je primaran. Središnji tracker automatski usklađuje aktivne pakete; Nishmanov analitički dashboard zadržava svoju malu arhitekturu bez tracking polling-a.
 
-Jedina postojeća Synesis veza je izlazni stock prema Nishmanu; svi računi ručni. Nema automatske potvrde uvoza naloga. Produkcijski POC odvojen je operation_mode zastavicom i allowlistom od običnih narudžbi. Echosline smije imati odobrene male testne delte; Nishman prvo read-only zbog vanjskog stock pusha. Dobavljačke same-entity operacije nisu drugi račun kupcu.
+Postojeća Synesis veza uvozi Nishmanove Woo narudžbe na zahtjev operatera i izvozi Synesisovu zalihu. Jan izdaje Račun G iz učitanog zapisa. U Barberland integraciji treba potvrditi importni status, vezu kupčeva zapisa s računom te je li uključena promjena Woo statusa na completed pri spremanju računa. Produkcijski POC odvojen je operation_mode zastavicom i allowlistom od običnih narudžbi. Echosline smije imati odobrene male testne delte; Nishman prvo read-only zbog vanjskog stock pusha. Dobavljačke same-entity operacije nisu drugi račun kupcu.
 
 Kupčeva izmjena ima zasebno requested/locked/transport_pending/applied/rejected/exception stanje. Ne zamjenjuje obični customer status. PrintJob ne kreira pošiljku. ManagementAllocation ne izvršava bankovnu uplatu i ne povećava Nishmanovu proviziju za Barberland nalog.
 

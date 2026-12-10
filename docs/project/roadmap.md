@@ -36,7 +36,7 @@ Verzija 0.6.0 dodaje [odvojeni MyGLS sandbox pilot](../engineering/mygls-sandbox
 | O10 | Nabavna obveza, dospijeće, obračunski dan, odobrenja povrata | Ugovorne strane | Mjesečni izvještaj ne zamjenjuje račun |
 | O11 | Kako postojeći Synesis → Nishman push utječe na Woo rezervacije | Zoran/razvoj | Nema novog ERP konektora; Nishman prvo read-only, prije stvarne prodaje očuvati nedovršena zaduženja |
 | O12 | COD reference u izvještaju i bankovnoj doznaci | Zoran/GLS | Provjeriti stvarni izvoz, ne mijenjati naziv adrese kao zamjenu |
-| O13 | Referenca i popis za postojeći ručni račun | Zoran/knjigovodstvo | Nema automatskog web-order importa ili fiskalizacije; ne graditi taj adapter u POC-u |
+| O13 | Referenca i popis za postojeći ručni račun | Zoran/knjigovodstvo | Potvrditi koji kupčev zapis ulazi u postojeći postupak učitavanja i postaje jedan Račun G |
 | O14 | WP/Woo/PHP, HPOS, checkout i produkcijski pristupi/POC scope | Razvoj | Potrebno prije implementacije/deploya POC-a |
 | O15 | Pakiranje/povrat i pripadajuće naknade | Komercijala | Nije dogovoreno i ne izmišljati |
 | O16 | Pojedine kategorije troškova/poreza, rezerve, pravna isplata i iznos Janove naknade Hogaru | Ivan/Jan/Zoran | Zajednički troškovi prije 50/50 potvrđeni; Hogarova naknada samo Jan nakon podjele |
@@ -70,7 +70,7 @@ Kartice, promocije, bankovno automatsko izvršavanje isplata, drugi dostavljači
 
 ## Precizirani postojeći tok i prvi zadatak
 
-Synesis samo šalje Nishman stock, Slanje na web Nishman Da / Echosline Ne; računi su ručni. Postojeću 1:1 vezu i rješavanje više webshopova ne mijenjamo. Aktualni prvi implementacijski zadatak je lokalni/Barberland prolaz sa sintetičkim katalogom i mock dobavljačem → označen Barberland testni nalog → simulirana rezerva i otkaz. Raniji Echosline prolaz ne izvodi se bez nove konkretne upute; druge produkcijske stranice ostaju izvan opsega.
+Synesis učitava Nishmanove Woo narudžbe na Janov zahtjev. Jan iz narudžbe radi Račun G i zatim izvozi Synesisovu količinu u Woo. U polju Slanje na web Nishman ima Da, a Echosline Ne. Postojeću 1:1 vezu i rješavanje više webshopova ne mijenjamo. Aktualni prvi implementacijski zadatak je lokalni/Barberland prolaz sa sintetičkim katalogom i mock dobavljačem → označen Barberland testni nalog → simulirana rezerva i otkaz. Raniji Echosline prolaz ne izvodi se bez nove konkretne upute; druge produkcijske stranice ostaju izvan opsega.
 
 [Priprema za stvarnu prodaju](../business/launch-readiness.md) razdvaja interne pokuse od ugovora/uvjeta za kupce. Izrada/instalacija koda nije provedena samim ažuriranjem dokumentacije.
 

@@ -131,7 +131,7 @@ Ovo je šira produkcijska matrica prihvata, ne popis potpuno provedenih testova.
 | A85 | POC nalog na Nishmanu dok dashboard nije izmijenjen | Ne ulazi u processing/completed redovni obračun; origin meta sam ne rješava proviziju |
 | A86 | Prava Nishman prodaja s GLS probnim prefiksom | Stvarna prodaja/komisija ostaju Nishman; mijenja se samo transportna referenca |
 | A87 | Povlačenje stvarne probne GLS naljepnice | Potvrđeno u GLS-u i sačuvan audit; brisanje PDF-a nije dovoljno |
-| A88 | Novi POC nalog | Nema automatskog Synesis importa ili računa; priprema za postojeći ručni postupak |
+| A88 | Novi lokalni POC nalog | Probni dobavljački nalog ostaje u izoliranom okruženju. U odobrenom produkcijskom pilotu provjeriti da postojeći Synesis uvoz nudi točan kupčev zapis te da jedan račun pokriva jednu kupnju. |
 | A89 | Javno dostupan Barberland pre-production | POC kupnja ograničena na operatere, bez oslanjanja na nepoznatu domenu |
 
 ## Dodatne provjere raspodjele

@@ -14,15 +14,15 @@ Status nakon najnovije upute: **agent radi samo na Barberlandu**. Dobavljački p
 | Nishman, produkcija | Izvan aktualnog operativnog opsega; raniji read-only/stock POC ne izvodi se. |
 | Hogarov stvarni GLS | Dopuštene probne naljepnice s potvrđenim povlačenjem; live_label nije automatski live_shipment. |
 | Postojeće stvarne Nishman pošiljke | Jan može probati transportni prefiks i pregledati doznaku; ne mijenja se njihov stvarni prodajni izvor. |
-| Synesis | Nema novog konektora, importa ili automatskih računa. Postojeći izlazni stock prema Nishmanu ostaje. |
+| Synesis | Zadržava se postojeći Nishmanov uvoz Woo narudžbi na zahtjev, ručna izrada Računa G i izvoz zalihe. Lokalni POC ne traži novi ERP konektor. |
 
 Nishman/Echosline stvarno su isto skladište, zasebni operativni dobavljači. Mogu imati POC virtualne lokacije radi scenarija bez izmišljanja druge pravne osobe ili duplog fizičkog fonda.
 
 ## Stvarni Synesis tok i opseg
 
-Korisnik potvrđuje: jedina veza s webshopovima jest slanje zalihe na nishman.hr. U Roba/Usluga → Slanje na web Nishman artikli imaju Da, Echosline Ne. Svi računi izrađuju se ručno u Synesisu. Nema web-order importa, povratne sinkronizacije ili automatskog izdavanja/fiskalizacije računa. Postojeća veza je 1:1; rješavanje više webshopova u jednom Synesisu izvan je ovog projekta.
+Jan učitava narudžbe s nishman.hr u Synesis i iz njih izrađuje Račun G. Spremanje dokumenta razdužuje skladište, a ručno pokrenuti sync šalje stanje zalihe u Woo. U Roba/Usluga → Slanje na web Nishman artikli imaju Da, a Echosline Ne. Zadržava se postojeća konfiguracija veze s nishman.hr.
 
-Posljedica: ne treba graditi Synesis API/fiskalni adapter da bismo počeli POC. Treba ustanoviti prepisuje li postojeći Nishman stock push privremenu Woo rezervaciju prije ručne obrade računa. Taj uži problem se ne može ignorirati pred stvarnu Barberland prodaju Nishman robe.
+Posljedica: ne treba graditi Synesis API/fiskalni adapter da bismo počeli POC. Prije produkcijskog pilota treba provjeriti vidi li Synesis odabrani Barberland zapis i može li se knjiženje završiti prije izvoza zalihe. Taj uži problem se ne može ignorirati pred stvarnu Barberland prodaju Nishman robe.
 
 ## Režimi dodatka
 

@@ -62,7 +62,7 @@ Sigurnije je čuvati stanje prepared / label_ready / pickup_requested odvojeno. 
 
 Šest naljepnica od pozicije 1 zauzima **dva fizička A4 lista**: prvi pun, drugi s naljepnicama na 1 i 2. Sljedeća može početi na 3; ne radi se o dva i pol lista.
 
-Predloženi ispis: označi jedan ili više svojih paketa → odaberi početnu poziciju 1–4 → preuzmi PDF → ispiši na odgovarajući papir. Za partnera se može pamtiti zadnja odabrana/sugerirana pozicija, ali ne smije automatski tvrditi da je list potrošen samo zato što je PDF preuzet. Stvarni ispis može biti otkazan, neuspješan ili na drugom pisaču.
+Jan potvrđuje da MyGLS-ov dijalog odabirom 1–4 označava prvi slobodni kvadrant za jednu ili više odabranih adresnica. Predloženi ispis slijedi isti redoslijed. Označi jedan ili više svojih paketa, odaberi početnu poziciju i preuzmi PDF za A4_2x2. Za partnera se može pamtiti zadnja odabrana/sugerirana pozicija, ali ne smije automatski tvrditi da je list potrošen samo zato što je PDF preuzet. Stvarni ispis može biti otkazan, neuspješan ili na drugom pisaču.
 
 Početni MVP: ručni izbor pozicije uz sugestiju. Kasnije: odvojeni print station, ispisni posao i potvrda „Ispisano”; zaključavanje kod više operatera. Ako list ima proizvoljne rupe (npr. slobodni 1 i 4), početna pozicija nije puna maska slobodnih mjesta: zasebni ispisi ili kasniji vlastiti raspored, bez prekrivanja naljepnica. Prvo koristiti izvorni PDF raspored API-ja, bez ručnog crtanja barkoda ili rastezanja.
 
