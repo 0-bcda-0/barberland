@@ -2,11 +2,17 @@
 
 > **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](AGENTS.md).
 
-Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proizvodima više dobavljača. Ovaj repozitorij čuva poslovne dogovore, specifikaciju i **lokalni POC 0.2.0**. Dva POC dodatka rade na dvjema izoliranim lokalnim kopijama Barberlanda; nisu instalirani na aktivni webshop niti spojeni na stvarne dobavljače.
+Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proizvodima više dobavljača. Ovaj repozitorij čuva poslovne dogovore, specifikaciju i **lokalni POC 0.3.0**. Dva POC dodatka rade na dvjema izoliranim lokalnim kopijama Barberlanda; nisu instalirani na aktivni webshop niti spojeni na stvarne dobavljače.
 
 Ažurirano: **10. prosinca 2026.**, Europe/Zagreb.
 
-## Novost 0.2.0 — dvije lokalne instalacije
+## Novost 0.3.0 — Woo zaliha i klasična blagajna
+
+Dobavljačeva lokalna Woo blagajna i Barberlandove rezervacije dijele izvornu Woo količinu i Woo evidenciju rezervacija. Na klasičnoj gostujućoj blagajni Barberland prikazuje pakete, rokove i pojedinačna pouzeća. Kupčev Woo nalog dobiva potvrdu nakon dobavljačevih potvrda. Cijeli test se izvodi na dvjema lokalnim kopijama.
+
+[Pokretanje, provjere i granice lokalne blagajne](docs/engineering/poc-checkout.md)
+
+## Povijest: POC 0.2.0 — dvije lokalne instalacije
 
 Hub i Supplier sada komuniciraju potpisanim HTTP zahtjevima između dvije odvojene WordPress/SQLite kopije. Supplier radi bez Hub dodatka; u svojem WooCommerceu prima označene radne naloge, upute za slanje/preuzimanje i COD. Hub preslikava proizvode/slike/opise, kasnije čuva urednički sadržaj i prodajne cijene, a usklađuje testnu zalihu i nabavu. Lokalni radnik vodi trajni red, ponovne pokušaje i cijeli otkaz.
 

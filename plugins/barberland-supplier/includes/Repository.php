@@ -11,7 +11,7 @@ final class Repository
     public function __construct(string $suffix = 'barberland_poc_state')
     {
         global $wpdb;
-        if (!in_array($suffix, ['barberland_poc_state','barberland_poc_supplier_v2','barberland_poc_hub_v2'], true)) throw new \InvalidArgumentException('Invalid local table.');
+        if (!in_array($suffix, ['barberland_poc_state','barberland_poc_supplier_v2','barberland_poc_supplier_v3','barberland_poc_hub_v2'], true)) throw new \InvalidArgumentException('Invalid local table.');
         $this->table = $wpdb->prefix . $suffix;
     }
 

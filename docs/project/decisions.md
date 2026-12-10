@@ -157,3 +157,13 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 | D69 | Node radnik zadržava mrežnu izolaciju PHP.wasm-a | Ovo je razvojni transport, ne gotov produkcijski WordPress scheduler; potpuni recovery ostaje zaseban zadatak |
 | D70 | Dobavljačka zaliha 0.2.0 još je sintetički fond | Test očuvanja neovisne fixture-prodaje nije dokaz integracije stvarnog Woo checkouta ili Synesisa |
 | D71 | Izvorni privatni ZIP ostaje 0.1.0 | Aktualni javni kod i alat pripreme izrađuju dvije nove lokalne kopije iz njegova site direktorija, bez mijenjanja izvora |
+
+
+## Lokalna zaliha i blagajna — 2026-12-10
+
+| ID | Odluka / dokaz | Posljedica |
+| --- | --- | --- |
+| D72 | Korisnik traži izvornu Woo zalihu i javnu blagajnu na lokalnim kopijama | Obje se provjeravaju uz gostujući checkout i izmišljene artikle |
+| D73 | Isti Woo artikl i Woo hold služe dobavljačevom checkoutu i rezervaciji s Huba | Prodaja iz jednog kanala smanjuje količinu dostupnu drugom |
+| D74 | Klasična blagajna i lokalno pouzeće su početni podržani put | Kupac potvrđuje pregled paketa i rokova, a Woo potvrdu dobiva nakon potvrde dobavljača |
+| D75 | Svježi lokalni par iz prethodnog privatnog ZIP-a | Stare simulirane rezerve iz POC-a 0.2.0 ne prenose se u Woo zalihu |

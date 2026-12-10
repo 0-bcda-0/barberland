@@ -1,0 +1,56 @@
+{
+  "version": "0.3.0",
+  "date": "2026-12-10",
+  "environment": {
+    "wordpress": "7.1.5",
+    "woocommerce": "11.3.1",
+    "php": "8.5.13",
+    "database": "WP_SQLite_DB",
+    "topology": "two isolated local copies, one PHP worker per copy"
+  },
+  "checks": {
+    "domain": 41,
+    "woocommerce_legacy": 70,
+    "woocommerce_hpos": 70,
+    "signed_transport": 68,
+    "classic_checkouts": 20
+  },
+  "assertions_total": 269,
+  "verified": [
+    "A remote native Woo hold prevents the supplier checkout selling the last unit.",
+    "A native supplier guest purchase prevents Barberland reserving the last unit.",
+    "Woo stock mirror follows native checkout and preserves locally edited selling fields.",
+    "Hub classic guest checkout shows consolidated COD 41.00 EUR and 4–5 working days before submission.",
+    "Changed quote is rejected and the original Woo checkout order is confirmed only after both source orders commit.",
+    "The receipt has the delivery plan and the pending endpoint rejects an incorrect order key.",
+    "Hub cancellation restores only its own source stock and does not undo an independent Woo sale.",
+    "Direct, multi-direct, consolidated and hybrid transport, duplicate delivery, lost response and partial reservation compensation."
+  ],
+  "routing_cases": {
+    "direct": {
+      "cod_minor": 10000,
+      "supplier_orders": 1
+    },
+    "multi_direct": {
+      "cod_minor": 19000,
+      "supplier_orders": 2
+    },
+    "consolidated": {
+      "cod_minor": 4100,
+      "supplier_orders": 2
+    },
+    "hybrid": {
+      "cod_minor": 13400,
+      "supplier_orders": 3
+    }
+  },
+  "production_supplier_requests": 0,
+  "live_sites_modified": false,
+  "limits": [
+    "Last-unit conflict tested with interleaved requests on one local worker per copy.",
+    "Classic checkout on local SQLite, not Checkout Blocks or MariaDB concurrency.",
+    "PHP continues to block external HTTP and mail. The local Node worker processes the signed queue.",
+    "Native Woo units belong to synthetic source products. No real supplier or ERP link.",
+    "Interrupted Woo writes can still require controlled recovery. No partial cancellation, carrier, invoice or settlement execution."
+  ]
+}

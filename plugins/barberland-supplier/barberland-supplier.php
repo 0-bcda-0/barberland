@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Barberland Supplier — lokalni POC
  * Description: Dobavljački lokalni POC: potpisani API, probna zaliha i Woo radni nalozi. Bez produkcijskih veza.
- * Version: 0.2.0
+ * Version: 0.3.0
  * Requires PHP: 8.1
  * Requires Plugins: woocommerce
  */
@@ -15,6 +15,10 @@ require_once __DIR__ . '/includes/Domain.php';
 require_once __DIR__ . '/includes/Repository.php';
 require_once __DIR__ . '/includes/Protocol.php';
 require_once __DIR__ . '/includes/SupplierApi.php';
+require_once __DIR__ . '/includes/Shop.php';
+add_action('plugins_loaded', static function (): void {
+    if (Protocol::role('hub') || Protocol::role('supplier')) Shop::register();
+}, 25);
 add_action('rest_api_init', static function (): void { if (Protocol::role('supplier')) (new SupplierApi())->register(); });
 
 add_action('before_woocommerce_init', static function (): void {
@@ -54,6 +58,7 @@ add_action('init', static function (): void {
  add_action('woocommerce_admin_order_data_after_order_details',static function($order):void{
   if($order->get_meta('_barberland_remote')!=='1')return;
   $i=$order->get_meta('_barberland_poc_instruction');
+  if (!is_array($i)) return;
   $label=$i['mode']==='DIRECT_TO_CUSTOMER'?'Pošalji kupcu':'Pripremi za Barberlandovo preuzimanje — ne šalji kupcu';
   echo '<div class="order_data_column" style="width:100%;clear:both"><h3>Barberland — lokalni Supplier POC</h3><p>Nije prava narudžba ili pošiljka.</p><p><strong>'.esc_html($label).'</strong><br><code>'.esc_html($i['mode']).'</code><br>Pouzeće '.esc_html(Money::decimal($i['cod_minor'])).' €<br>Referenca '.esc_html($order->get_meta('_barberland_poc_reservation')).'</p><p>Iznos Woo naloga predstavlja nabavnu vrijednost; za kupčev paket vrijedi zasebno prikazano pouzeće. Naplata je za Hogar u ovoj simulaciji.</p></div>';
  });

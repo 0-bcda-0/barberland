@@ -25,5 +25,9 @@ if (defined('BARBERLAND_POC_HPOS_TEST') && BARBERLAND_POC_HPOS_TEST) { add_filte
 add_action('init', static function () {
  if (!defined('BARBERLAND_POC_ROLE') || !defined('PLAYGROUND_AUTO_LOGIN_AS_USER') || is_user_logged_in()) return;
  $path=parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
- if (is_string($path) && (str_starts_with($path,'/wp-admin/') || $path==='/wp-login.php')) unset($_COOKIE['playground_auto_login_already_happened']);
+ if (is_string($path) && (str_starts_with($path,'/wp-admin/') || $path==='/wp-login.php')) {
+  unset($_COOKIE['playground_auto_login_already_happened']);
+ } else {
+  remove_action('init', 'playground_auto_login', 1);
+ }
 }, 0);

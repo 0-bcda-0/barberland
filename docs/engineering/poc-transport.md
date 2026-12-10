@@ -1,5 +1,7 @@
 # Lokalni transportni POC 0.2.0
 
+Povijesna snimka transporta. Aktualna Woo zaliha i gostujuća klasična blagajna opisane su u [POC-u 0.3.0](poc-checkout.md).
+
 Datum: 10. prosinca 2026., Europe/Zagreb. Vrijedi [MASTER RULE](../../AGENTS.md): dvije instalacije su lokalne kopije Barberlanda, ne Nishman/Echosline ili druge stranice na hostingu.
 
 ## Stvarno izvedeno

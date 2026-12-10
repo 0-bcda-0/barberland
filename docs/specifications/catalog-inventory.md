@@ -1,5 +1,7 @@
 # Katalog, cijene i zajednička zaliha
 
+Lokalni POC 0.3.0 koristi Woo količinu i Woo rezervacije za oba kanala na dobavljačevoj kopiji. [Izvedba, provjere i preostali zahtjevi](../engineering/poc-checkout.md).
+
 > **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](../../AGENTS.md).
 
 ## Identitet i odabir

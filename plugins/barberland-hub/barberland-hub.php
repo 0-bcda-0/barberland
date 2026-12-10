@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Barberland Hub — lokalni POC
  * Description: Testne Woo narudžbe, lokalne rezervacije, plan dostave i podjela zarade. Radi samo na lokalnoj kopiji.
- * Version: 0.2.0
+ * Version: 0.3.0
  * Requires PHP: 8.1
  * Requires Plugins: woocommerce, barberland-supplier
  */
@@ -31,13 +31,20 @@ add_action('plugins_loaded', static function (): void {
     require_once __DIR__ . '/includes/Workflow.php';
     require_once __DIR__ . '/includes/HubApi.php';
     require_once __DIR__ . '/includes/RemoteAdmin.php';
-    if (Protocol::role('hub')) (new RemoteAdmin())->register();
+    if (Protocol::role('hub')) {
+        (new RemoteAdmin())->register();
+        require_once __DIR__ . '/includes/Checkout.php';
+        require_once __DIR__ . '/includes/CheckoutGateway.php';
+        Checkout::register();
+    }
     add_action('rest_api_init', static function (): void { if (Protocol::role('hub')) (new HubApi())->register(); });
     require_once __DIR__ . '/includes/Admin.php';
     add_action('init', static function (): void {
+        register_post_status('wc-bl-wait', ['label'=>'Lokalna provjera zalihe','public'=>false,'show_in_admin_all_list'=>true,'show_in_admin_status_list'=>true]);
         register_post_status('wc-bl-poc', ['label' => 'Barberland POC', 'public' => false, 'show_in_admin_all_list' => true, 'show_in_admin_status_list' => true, 'label_count' => _n_noop('Barberland POC (%s)', 'Barberland POC (%s)', 'barberland-poc')]);
     });
     add_filter('wc_order_statuses', static function (array $statuses): array {
+        $statuses['wc-bl-wait'] = 'Lokalna provjera zalihe';
         $statuses['wc-bl-poc'] = 'Barberland POC';
         return $statuses;
     });

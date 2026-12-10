@@ -4,7 +4,7 @@
 
 ## Trenutačno stanje
 
-Dokumentacija i istraživanje su napravljeni. Lokalni POC 0.2.0 ima dva dodatka i dvije odvojene kopije Barberlanda koje razmjenjuju potpisane HTTP zahtjeve uz lokalni Node radnik. Simulirani dobavljači imaju stvarne označene Woo naloge u svojoj kopiji; zaliha je još sintetički fond. Nije instaliran na aktivnim stranicama; nije kontaktiran Frisko ni GLS. Detalji i granice su u [izvedbi 0.2.0](../engineering/poc-transport.md). U postojećem woo-sales-dashboardu pregledan je kod; korisnik je odabrao **zasad samo specifikaciju, bez izmjene tog repozitorija**.
+Lokalni POC 0.3.0 obuhvaća dvije kopije, potpisani API, izvorne Woo rezervacije i zalihu te klasičnu gostujuću blagajnu. Dobavljačeva lokalna prodaja i Barberland dijele fond Woo artikla. Detalji su u [izvedbi 0.3.0](../engineering/poc-checkout.md). U postojećem woo-sales-dashboardu pregledan je kod; korisnik je odabrao **zasad samo specifikaciju, bez izmjene tog repozitorija**.
 
 ## Potvrđeno, više ne pitati kao otvorenu odluku
 
@@ -40,7 +40,7 @@ Dokumentacija i istraživanje su napravljeni. Lokalni POC 0.2.0 ima dva dodatka 
 
 ## POC prije komercijalnog kontakta
 
-Aktualno se izvršava samo lokalni POC. Prvi prolaz kataloga, rezervacija, četiriju logističkih scenarija, Woo podnaloga i cijelog otkaza izveden je na sintetičkim podacima. [Plan P0–P7](../engineering/poc-plan.md) ostaje šira specifikacija; koraci prema produkcijskim dobavljačima su suspendirani. Lokalni potpisani transport i odvojene baze sada postoje. Slijede stvarni zajednički Woo/ERP stock, javni checkout s pretpregledom plana i roka, produkcijski WP radnik/recovery, djelomični otkazi i GLS mock. Tek potom zasebno ugovoreni stvarni pilot.
+Aktualno se izvršava samo lokalni POC. Prvi prolaz kataloga, rezervacija, četiriju logističkih scenarija, Woo podnaloga i cijelog otkaza izveden je na sintetičkim podacima. [Plan P0–P7](../engineering/poc-plan.md) ostaje šira specifikacija; koraci prema produkcijskim dobavljačima su suspendirani. Lokalni potpisani transport i odvojene baze sada postoje. Lokalna zajednička Woo zaliha i klasična blagajna su uvedene. Slijede provjera paralelnosti na MariaDB-u, stvarne ERP veze, produkcijski WP radnik i oporavak te GLS simulacija. Tek potom zasebno ugovoreni stvarni pilot.
 
 ## Redoslijed izrade
 
