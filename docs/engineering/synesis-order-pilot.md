@@ -35,7 +35,19 @@ U postojećem ePortalu odabrano je **Glavno skladište (Veleprodaja)** i grupa z
 
 ## Provjera Synesisa prije prve stvarne narudžbe
 
+Hogar izdaje kupčev račun za Barberlandovu prodaju. Barberlandova narudžba izvor je stavki i iznosa za račun. Za prvi pregled može se ručno prepisati u nacrt Računa G u Hogarovu Synesisu. Ovo je početni predloženi postupak uz postojeću konfiguraciju ePortala. Trenutna veza s nishman.hr služi Nishmanovim kupčevim narudžbama. Echoslineov webshop nema Synesisovu web vezu. Dobavljački podnalozi služe pripremi i isporuci robe.
+
 Jan je odobrio probni uvoz i otvaranje nacrta u produkcijskom Synesisu jer zasebna tvrtka ili kopija baze nije dostupna. Dozvoljeno je po potrebi izraditi probnog klijenta. Granica pokusa je nespremljen Račun G. Na kraju zatvori nacrt bez spremanja ili fiskalizacije i preskoči slanje zalihe.
+
+### Prvi prolaz s ručnim nacrtom
+
+1. Iz probne kupčeve narudžbe preuzmi dvije robne stavke po 17 EUR i dostavu 7 EUR. To su probne cijene. Ukupni iznos je 41 EUR.
+2. U Hogarovu Synesisu otvori novi Račun G. Upotrijebi postojeće šifre robe za oba artikla i odaberi pouzeće. Provjeri da nacrt ima ispravne šifre, količinu 1 po artiklu, zasebnu dostavu i isti ukupni iznos.
+3. Provjeri ispravan odabir skladišta i zabilježi referencu originalne Barberland narudžbe. Zatvori nacrt bez spremanja. Time se provjerava ručni postupak i sadržaj nacrta. Knjiženje i stvarno razduženje ostaju za zasebni prolaz.
+
+### Zasebna provjera automatskog uvoza ePortalom
+
+Automatski uvoz služi prijenosu podataka kupčeve narudžbe iz Barberlandova WooCommercea. Moguće ga je provjeriti poslije ručnog nacrta.
 
 ePortal traži adresu WooCommercea dostupnu s računala sa Synesisom putem HTTPS-a te potrošački ključ i tajnu. Sadašnji POC sluša samo na lokalnom `127.0.0.1` u razvojnom okruženju. Za ovaj korak treba pripremiti dostupan HTTPS Woo izvor s jednom probnom narudžbom i zasebnim API ključem s ovlašću **Read**. Postojeće Nishmanove vjerodajnice pripadaju postojećoj vezi. Pupilline upute prikazuju jedno polje za URL trgovine. Ako instalacija nudi samo tu konfiguraciju, zasebno dogovori termin i povrat postavki prije privremene izmjene aktivne veze. [Pupilla: ePortal parametri](https://www.pupilla.hr/pdf/eportal.pdf#page=9) · [WooCommerce REST API ključevi](https://woocommerce.com/document/woocommerce-rest-api/)
 
@@ -54,7 +66,5 @@ ePortal traži adresu WooCommercea dostupnu s računala sa Synesisom putem HTTPS
 
 - Kreni s jednim konkretnim skladištem. Za slučaj s dva skladišta s knjigovodstvom potvrdi vrstu dokumenta i po jedan skladišni izlaz svakog prodanog komada. [Pupilla: modul Prodaja](https://www.pupilla.hr/categories/prodaja/)
 - Poveži broj stvarno izdanog Računa G s originalnom kupčevom narudžbom. Provjeri tu vezu pri sljedećem učitavanju jer fakturirana narudžba može ostati u filtru prije ručnog zatvaranja. Status otpreme i doznaku pouzeća prati zasebno. [MyGLS pilot](mygls-sandbox-pilot.md)
-
-Ako uvoz zapne, nacrt se može pripremiti ručno iz originalne narudžbe uz njezinu referencu. Time se provjeravaju polja nacrta, a provjera automatskog uvoza ostaje otvorena.
 
 Prije uključivanja stvarne zajedničke zalihe treba provjeriti redoslijed rezervacije, izdavanja računa i slanja količine iz Synesisa. Lokalna simulacija pokazala je da izvoz stare apsolutne količine može ponovno učiniti prodani komad dostupnim dok prodaja još nije razdužena u ERP-u. [Pilot i provjera zalihe](poc-mariadb-gls.md)

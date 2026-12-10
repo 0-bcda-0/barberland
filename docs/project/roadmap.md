@@ -36,7 +36,7 @@ Verzija 0.6.0 dodaje [odvojeni MyGLS sandbox pilot](../engineering/mygls-sandbox
 | O10 | Nabavna obveza, dospijeće, obračunski dan, odobrenja povrata | Ugovorne strane | Mjesečni izvještaj ne zamjenjuje račun |
 | O11 | Kako postojeći Synesis → Nishman push utječe na Woo rezervacije | Zoran/razvoj | Nema novog ERP konektora; Nishman prvo read-only, prije stvarne prodaje očuvati nedovršena zaduženja |
 | O12 | COD reference u izvještaju i bankovnoj doznaci | Zoran/GLS | Provjeriti stvarni izvoz, ne mijenjati naziv adrese kao zamjenu |
-| O13 | Referenca i popis za postojeći ručni račun | Zoran/knjigovodstvo | Potvrditi koji kupčev zapis ulazi u postojeći postupak učitavanja i postaje jedan Račun G |
+| O13 | Jedan kupčev račun iz Barberlandove narudžbe | Zoran/knjigovodstvo | Prvo provjeriti ručni nacrt i referencu. Automatski uvoz kroz ePortal zaseban je korak. |
 | O14 | WP/Woo/PHP, HPOS, checkout i produkcijski pristupi/POC scope | Razvoj | Potrebno prije implementacije/deploya POC-a |
 | O15 | Pakiranje/povrat i pripadajuće naknade | Komercijala | Nije dogovoreno i ne izmišljati |
 | O16 | Pojedine kategorije troškova/poreza, rezerve, pravna isplata i iznos Janove naknade Hogaru | Ivan/Jan/Zoran | Zajednički troškovi prije 50/50 potvrđeni; Hogarova naknada samo Jan nakon podjele |

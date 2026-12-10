@@ -222,3 +222,8 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 
 - Jan nema testnu tvrtku ni kopiju Synesisove baze. Odobrio je učitavanje narudžbi, izradu probnog klijenta ako je potreban i pripremu Računa G u produkcijskom Synesisu bez spremanja. U ovoj provjeri nema knjiženja ni provjere stvarnog razduženja.
 - Status `on-hold` ostaje ulaz za probni zapis. Za prvi uvoz treba pripremiti Woo HTTPS adresu dostupnu Synesisu i probnu narudžbu. Postupak pregleda i točke provjere su u [planu pilota](../engineering/synesis-order-pilot.md#provjera-synesisa-prije-prve-stvarne-narudžbe).
+
+## Ručni nacrt kao prvi Barberland prolaz — 2026-12-10
+
+- Hogar izdaje račun kupcu iz originalne Barberland narudžbe. Predloženi prvi prolaz je ručna priprema nacrta u Hogarovu Synesisu, uz postojeću ePortal konfiguraciju. Postupak završava bez spremanja Računa G.
+- Zasebni Woo uvoz kroz ePortal ispituje automatizaciju prijepisa. Sinkronizacija zalihe i dobavljački podnalozi imaju vlastiti postupak. [Plan pilota](../engineering/synesis-order-pilot.md#prvi-prolaz-s-ručnim-nacrtom)
