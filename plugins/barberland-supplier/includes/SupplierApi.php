@@ -107,6 +107,11 @@ final class SupplierApi
 
     public function reserve(array $body): array
     {
+        return $this->repo->atomic(fn() => $this->reserveOrder($body));
+    }
+
+    private function reserveOrder(array $body): array
+    {
         $ref = Protocol::reference($body['reference'] ?? null);
         $cart = Protocol::cart($body['cart'] ?? null);
         $expected = $body['expected_costs'] ?? null;
@@ -143,7 +148,9 @@ final class SupplierApi
             ];
         });
         if (isset($record['existing'])) {
-            $record = $this->find($ref);
+            if ($record['status'] === 'reserved' && $record['expires_at'] <= time()) {
+                throw new \DomainException('Reference conflict or inactive reservation.');
+            }
             if ($record['status'] === 'creating' && $this->completedOrderExists($record)) {
                 return $this->setStatus($ref, 'committed');
             }
@@ -192,6 +199,11 @@ final class SupplierApi
 
     public function commit(array $body): array
     {
+        return $this->repo->atomic(fn() => $this->commitOrder($body));
+    }
+
+    private function commitOrder(array $body): array
+    {
         $ref = Protocol::reference($body['reference'] ?? null);
         $input = $body['instruction'] ?? [];
         if (!is_array($input) || !in_array($input['mode'] ?? '', ['DIRECT_TO_CUSTOMER', 'HOLD_FOR_BARBERLAND_PICKUP'], true)
@@ -228,9 +240,10 @@ final class SupplierApi
             return $this->setStatus($ref, 'committed');
         }
         $order = $this->order($record);
-        // Renew the native hold before converting it, including a fresh stock check.
+        // Recheck stock before converting the hold. A different duration also
+        // changes its expiry when both Woo writes fall in the same SQL second.
         try {
-            (new ReserveStock())->reserve_stock_for_order($order, 5);
+            (new ReserveStock())->reserve_stock_for_order($order, 6);
         } catch (ReserveStockException $error) {
             $order->update_status('cancelled', 'WooCommerce nije mogao obnoviti rezervaciju.');
             $this->setStatus($ref, 'cancelled');
@@ -250,6 +263,11 @@ final class SupplierApi
     }
 
     public function cancel(array $body): array
+    {
+        return $this->repo->atomic(fn() => $this->cancelOrder($body));
+    }
+
+    private function cancelOrder(array $body): array
     {
         $ref = Protocol::reference($body['reference'] ?? null);
         $record = $this->repo->transact(static function (array &$state) use ($ref) {

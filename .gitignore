@@ -17,5 +17,6 @@ wp-config.php
 local-credentials.json
 
 local-peers.json
+local-admin.json
 barberland-local-private.php
 .poc-peers/

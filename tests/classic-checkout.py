@@ -224,7 +224,8 @@ def native_race(ref, product_id):
         check(set(visits) == {'checkout', 'barberland-remote-poc'} and len(set(visits.values())) == 2,
               'Both channels reached the same Woo stock hold in separate PHP processes')
         won_native = native_result['result'] == 'success'
-        check(won_native != (job['status'] == 'committed'), 'Exactly one checkout won the last MariaDB unit')
+        check(won_native != (job['status'] == 'committed'),
+              f"Exactly one checkout won the last MariaDB unit (native={native_result['result']}, hub={job['status']})")
         check(supplier_stock() == 0, 'No additional unit is sellable after the race')
         if won_native:
             response = customer.open(hub_result['redirect'], timeout=40)
@@ -288,7 +289,7 @@ def run():
     check(rejected['result'] == 'failure', 'A different offer cannot be silently confirmed')
     fault_dir = os.getenv('BARBERLAND_POC_FAULT_DIR')
     if fault_dir:
-        for role in ['hub', 'supplier']:
+        for role in ['hub', 'supplier', 'stock']:
             (Path(fault_dir) / (role + '.armed')).touch()
     result = buy('hub', client, fields)
     if result.get('result') != 'success':
@@ -297,8 +298,12 @@ def run():
     job = wait_job('checkout-' + fields['bl_attempt'], 'committed')
     check(job['woo_order_id'] == result['order_id'] and job['plan']['total_minor'] == 4100 and len(job['supplier_orders']) == 2, 'Both suppliers commit and the original Woo customer order is used')
     if fault_dir:
-        check(all((Path(fault_dir) / (role + '.armed.fired')).exists() for role in ['hub', 'supplier']),
+        check(all((Path(fault_dir) / (role + '.armed.fired')).exists() for role in ['hub', 'supplier', 'stock']),
               'Both journals recovered after real Woo writes returned a failure')
+        check(job['queue']['attempts'] >= 3 and not job['queue']['paused'],
+              'Woo Action Scheduler retried the same job after both failures')
+        check({part['woo_order_id'] for part in job['queue']['parts'].values()} == set(job['supplier_orders'].values()),
+              'The worker recorded the same Woo ID for every part it committed')
     label_checks(job)
     receipt = client.open(result['redirect'], timeout=40)
     receipt_html = receipt.read().decode()
@@ -312,15 +317,25 @@ def run():
         raise AssertionError('Wrong order key accepted')
     for item in (wax, brush):
         check(api('supplier', 'catalog')['items'][item]['quantity'] == source[item]['quantity'] - 1, f'{item} source stock reduced once')
-    api('hub', 'event', {'reference': job['reference'], 'event': 'cancelling'})
-    wait_job(job['reference'], 'cancelled')
+    nonce = Inputs.parse(receipt_html)['bl_cancel']
+    cancel_url = result['redirect']
+    try:
+        client.open(cancel_url, urllib.parse.urlencode({'bl_cancel': 'bad'}).encode(), timeout=40)
+    except urllib.error.HTTPError as error:
+        check(error.code == 403, 'The same order key still requires a valid cancellation nonce')
+    else:
+        raise AssertionError('Cancellation accepted without a valid nonce')
+    client.open(cancel_url, urllib.parse.urlencode({'bl_cancel': nonce}).encode(), timeout=40).close()
+    cancelled = wait_job(job['reference'], 'cancelled')
+    check(cancelled['cancelled_by_customer'] and 'Narudžba je otkazana' in client.open(cancel_url, timeout=40).read().decode(),
+          'The guest cancels from the original Woo receipt and sees the result')
     check(all(api('supplier', 'catalog')['items'][item]['quantity'] == source[item]['quantity'] for item in (wax, brush)), 'Cancelling the Hub purchase restores only its own Woo source stock')
     check(supplier_stock() == 0, 'The independent native purchase remains deducted')
     voided = api('hub', 'jobs/' + job['reference'])['shipments']
     check(all(parcel['status'] == 'void' for parcel in voided.values()), 'Pre-handover cancellation voids its prepared label')
     race_winner = native_race(ref, source[sku]['product_id']) if args.race_barrier else None
     tracking_checks(ref + '-tracking')
-    report = {'race_winner': race_winner, 'passed': checks, 'wordpress_checkout': 'classic guest checkout on two local peers', 'native_stock': True, 'production_requests': 0}
+    report = {'race_winner': race_winner, 'passed': checks, 'wordpress_checkout': 'classic guest checkout on two local peers', 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
     (args.output / 'classic-checkout.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report), flush=True)
 

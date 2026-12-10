@@ -177,3 +177,9 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 | D77 | Dva PHP procesa istodobno ulaze u istu Woo rezervaciju | Provjerava se da samo jedan kanal dobije zadnji komad, uz sačuvanu stvarnu Woo količinu |
 | D78 | Prekid nakon potpunog Woo upisa simulira izgubljen odgovor | Radnik povezuje već spremljen nalog i nastavlja s istom poslovnom referencom |
 | D79 | Probni GLS paketi i A4 PDF iz zaključanog plana | Lokalni broj, provjera ukupnog pouzeća, ponovni ispis i zasebno praćenje po paketu |
+
+## Lokalni kandidat za pilot — 2026-12-10
+
+- Korisnik traži da se lokalna izvedba, pakiranje i testiranje dovrše u kontinuitetu. Stvarne trgovine ostaju izvan opsega.
+- Verzija 0.5.0 koristi WooCommerce Action Scheduler na lokalnom paru s MariaDB-om. Stanje reda i dobavljački Woo ID-ovi vidljivi su na Hubu. Lokalna klasična blagajna prihvaća cijeli otkaz s potvrde narudžbe do predaje paketa.
+- Za stvarni pilot trebaju odobrenje pilot-okruženja, konkretan partner i potvrda GLS-a pod Hogarovim ugovorom. [Granice i pokretanje](../engineering/poc-release.md)

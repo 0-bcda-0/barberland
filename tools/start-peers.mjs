@@ -20,7 +20,11 @@ async function start(role,port){
 try{
  await start('hub',9447);await start('supplier',9448);
  if(!stopping){
-  const worker=spawn(process.execPath,[path.join(root,'tools/remote-worker.mjs'),file,'watch'],{stdio:'inherit'});children.push(worker);worker.on('exit',code=>{if(!stopping){process.exitCode=code||1;stop();}});
+  const native = process.env.BARBERLAND_NATIVE_PHP;
+  const nativeQueue = native && readFileSync(path.join(config.hub.site, 'wp-config.php'), 'utf8').includes("define('BARBERLAND_POC_WP_QUEUE', true)");
+  const worker = nativeQueue
+    ? spawn(process.execPath, [path.join(root, 'tools/tick-native-queue.mjs'), config.hub.site], {stdio:'inherit'})
+    : spawn(process.execPath,[path.join(root,'tools/remote-worker.mjs'),file,'watch'],{stdio:'inherit'});children.push(worker);worker.on('exit',code=>{if(!stopping){process.exitCode=code||1;stop();}});
   console.log('Probna kupnja: http://127.0.0.1:9447/?bl_demo_shop=1');
   console.log('Probna kupnja kod dobavljača: http://127.0.0.1:9448/?bl_demo_shop=1');
   console.log('Hub: http://127.0.0.1:9447/wp-admin/admin.php?page=barberland-remote-poc');

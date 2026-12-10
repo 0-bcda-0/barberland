@@ -121,7 +121,25 @@ final class Checkout
             wp_die('Narudžba nije pronađena.', '', ['response' => 404]);
         }
         nocache_headers();
-        $confirmed = $order->get_meta('_bl_remote_supplier_orders') && $order->has_status(['on-hold', 'processing', 'completed']);
+        $hub = new HubApi();
+        $job = $hub->listing()['jobs'][$order->get_meta('_barberland_poc_reservation')] ?? [];
+        if (isset($_POST['bl_cancel'])) {
+            if (!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['bl_cancel'])), self::cancelNonce($order))) {
+                wp_die('Zahtjev za otkaz nije valjan.', '', ['response' => 403]);
+            }
+            if (!self::canCancel($job)) {
+                wp_die('Za otkaz ove narudžbe javi se Barberlandu.', '', ['response' => 409]);
+            }
+            try {
+                $hub->event(['reference' => $job['reference'], 'event' => 'cancelling', 'cancelled_by_customer' => true]);
+            } catch (\DomainException $error) {
+                wp_die('Za otkaz ove narudžbe javi se Barberlandu.', '', ['response' => 409]);
+            }
+            wp_safe_redirect(self::statusUrl($order), 303);
+            exit;
+        }
+        $confirmed = ($job['status'] ?? '') === 'committed' && ($job['woo_order_id'] ?? 0) === $id
+            && $order->get_meta('_bl_remote_supplier_orders') && $order->has_status(['on-hold', 'processing', 'completed']);
         if ($confirmed) {
             if (isset($_GET['bl_checkout'])) {
                 if (WC()->cart && WC()->cart->get_cart_hash() === $order->get_cart_hash()) {
@@ -133,10 +151,18 @@ final class Checkout
             return;
         }
         $cancelled = $order->has_status(['cancelled', 'failed']);
-        $title = $cancelled ? 'Kupnja nije potvrđena' : 'Provjeravamo dostupnost';
+        $cancelling = ($job['status'] ?? '') === 'cancelling';
+        $title = $cancelled ? 'Kupnja nije potvrđena' : ($cancelling ? 'Otkaz je zatražen' : 'Provjeravamo dostupnost');
         $message = $cancelled
             ? 'Dobavljač nije mogao potvrditi cijelu košaricu. Ništa nije naplaćeno.'
             : 'Završavamo provjeru zalihe za tvoju kupnju. Potvrda se otvara nakon što dobavljač potvrdi artikle.';
+        if ($cancelled && !empty($job['cancelled_by_customer'])) {
+            $title = 'Narudžba je otkazana';
+            $message = 'Tvoj zahtjev za otkaz je obrađen.';
+        }
+        if ($cancelling && !$cancelled) {
+            $message = 'Potvrdu otkaza prikazat ćemo kad dobavljač oslobodi artikle.';
+        }
         echo '<!doctype html><html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>' . esc_html($title) . '</title>';
         if (!$cancelled) {
             echo '<meta http-equiv="refresh" content="3;url=' . esc_attr(self::statusUrl($order)) . '">';
@@ -146,9 +172,31 @@ final class Checkout
             echo '<a href="' . esc_url(wc_get_checkout_url()) . '">Vrati se na blagajnu</a>';
         } else {
             echo '<a href="' . esc_url(self::statusUrl($order)) . '">Osvježi status</a>';
+            self::cancelForm($order, $job);
         }
         echo '</main></body></html>';
         exit;
+    }
+
+    private static function cancelNonce(\WC_Order $order): string
+    {
+        return 'bl_cancel_' . $order->get_id() . '_' . $order->get_order_key();
+    }
+
+    private static function canCancel(array $job): bool
+    {
+        return in_array($job['status'] ?? '', ['queued', 'dispatching', 'committed'], true)
+            && !ShipmentSimulation::hasHandover($job);
+    }
+
+    private static function cancelForm(\WC_Order $order, array $job): void
+    {
+        if (!self::canCancel($job)) {
+            return;
+        }
+        echo '<form method="post" action="' . esc_url(self::statusUrl($order)) . '">';
+        wp_nonce_field(self::cancelNonce($order), 'bl_cancel', false);
+        echo '<button type="submit">Otkaži cijelu narudžbu</button></form>';
     }
 
     public static function receipt(int $id): void
@@ -157,6 +205,8 @@ final class Checkout
         $plan = $order ? $order->get_meta('_barberland_poc_plan') : null;
         if (is_array($plan)) {
             self::packages($plan);
+            $job = (new HubApi())->listing()['jobs'][$order->get_meta('_barberland_poc_reservation')] ?? [];
+            self::cancelForm($order, $job);
         }
     }
 }

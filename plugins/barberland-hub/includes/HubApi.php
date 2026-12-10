@@ -117,7 +117,7 @@ final class HubApi
     public function queue(array $b, ?\WC_Order $checkout = null):array
     {
         $ref=Protocol::reference($b['reference']??null);$cart=Protocol::cart($b['cart']??null);if(strlen($ref)>80)throw new \InvalidArgumentException('Hub reference is too long.');$hash=hash('sha256',wp_json_encode($cart));$expected=$b['expected_plan_hash']??null;if($expected!==null&&(!is_string($expected)||!preg_match('/^[a-f0-9]{64}$/D',$expected)))throw new \InvalidArgumentException('Invalid plan hash.');
-        return $this->repo->transact(static function(array &$s)use($ref,$cart,$hash,$expected,$checkout){
+        $job = $this->repo->transact(static function(array &$s)use($ref,$cart,$hash,$expected,$checkout){
             if(isset($s['jobs'][$ref])){if($s['jobs'][$ref]['hash']!==$hash || ($expected!==null && $expected!==hash('sha256',wp_json_encode($s['jobs'][$ref]['plan']))))throw new \DomainException('Cart reference conflict.');if($checkout && ($s['jobs'][$ref]['checkout_order_id'] ?? null)!==$checkout->get_id())throw new \DomainException('Ova potvrda kupnje već je poslana.');return $s['jobs'][$ref];}
             $plan=self::quote($s['catalogue'],$cart);$parts=[];if($expected!==null&&!hash_equals($expected,hash('sha256',wp_json_encode($plan))))throw new \DomainException('Offer changed; preview again.');
             foreach($plan['packages'] as $package)foreach($package['lines'] as $line){$id=$line['supplier_id'];$parts[$id]['reference']=$ref.'--'.$id;$parts[$id]['cart'][$line['sku']]=$line['quantity'];$parts[$id]['expected_costs'][$line['sku']]=$line['cost_minor'];$parts[$id]['instruction']=['mode'=>$package['mode']==='direct'?'DIRECT_TO_CUSTOMER':'HOLD_FOR_BARBERLAND_PICKUP','cod_minor'=>$package['mode']==='direct'?$package['cod_minor']:0];}
@@ -126,17 +126,50 @@ final class HubApi
             }
             return $s['jobs'][$ref]=['checkout_order_id'=>$checkout?->get_id(),'reference'=>$ref,'hash'=>$hash,'cart'=>$cart,'plan'=>$plan,'parts'=>$parts,'status'=>'queued','woo_order_id'=>null,'supplier_orders'=>[]];
         });
+        do_action('barberland_poc_queue_job', $ref);
+        return $job;
     }
     public function listing():array{return $this->repo->read()['state'];}
     public function job(string $ref):array{return $this->repo->read()['state']['jobs'][Protocol::reference($ref)]??throw new \DomainException('Unknown hub job.');}
+    public function queueProgress(string $ref, callable $update): array
+    {
+        return $this->repo->transact(static function (array &$state) use ($ref, $update): array {
+            if (!isset($state['jobs'][$ref])) {
+                throw new \DomainException('Unknown hub job.');
+            }
+            $job = &$state['jobs'][$ref];
+            $job['queue'] ??= ['attempts' => 0, 'next_at' => 0, 'error' => '', 'parts' => []];
+            $update($job['queue']);
+            return $job;
+        });
+    }
+
     public function event(array $b):array
     {
+        $result = $this->repo->atomic(fn() => $this->applyEvent($b));
+        if (($b['event'] ?? '') === 'cancelling') {
+            do_action('barberland_poc_queue_job', $result['reference']);
+        }
+        return $result;
+    }
+
+    private function applyEvent(array $b): array
+    {
         $ref=Protocol::reference($b['reference']??null);$event=$b['event']??'';
-        if($event==='dispatching'||$event==='cancelling'||$event==='failed')return $this->repo->transact(static function(array &$s)use($ref,$event){$j=&$s['jobs'][$ref];if(!$j)throw new \DomainException('Unknown job.');
+        $customerCancel = ($b['cancelled_by_customer'] ?? false) === true;
+        if($event==='dispatching'||$event==='cancelling'||$event==='failed')return $this->repo->transact(static function(array &$s)use($ref,$event,$customerCancel){$j=&$s['jobs'][$ref];if(!$j)throw new \DomainException('Unknown job.');
             $allowed=['dispatching'=>['queued','dispatching'],'cancelling'=>['queued','dispatching','committed','cancelling'],'failed'=>['queued','dispatching','failed']];
             if(!in_array($j['status'],$allowed[$event],true))throw new \DomainException('Invalid job transition.');
             if ($event === 'cancelling' && ShipmentSimulation::hasHandover($j)) {
                 throw new \DomainException('Predani paket traži postupak povrata.');
+            }
+            if ($event === 'cancelling' && $j['status'] !== 'cancelling' && isset($j['queue'])) {
+                $j['queue']['attempts'] = $j['queue']['next_at'] = 0;
+                $j['queue']['paused'] = false;
+                $j['queue']['error'] = '';
+            }
+            if ($event === 'cancelling' && $customerCancel) {
+                $j['cancelled_by_customer'] = true;
             }
             $j['status']=$event;return $j;});
         if($event==='complete'){

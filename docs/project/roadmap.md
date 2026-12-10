@@ -4,7 +4,7 @@
 
 ## Trenutačno stanje
 
-Lokalni POC 0.4.0 obuhvaća klasičnu gostujuću blagajnu na dvjema Woo kopijama, paralelni test izvornog Woo fonda na MariaDB-u, oporavak nakon potvrđenih Woo upisa i simulaciju GLS paketa, naljepnica i praćenja. [Rezultat i pokretanje](../engineering/poc-mariadb-gls.md). U postojećem woo-sales-dashboardu pregledan je kod; korisnik je odabrao **zasad samo specifikaciju, bez izmjene tog repozitorija**.
+Lokalni POC 0.5.0 obuhvaća klasičnu gostujuću blagajnu na dvjema Woo kopijama, paralelni test izvornog Woo fonda na MariaDB-u, WooCommerce Action Scheduler, oporavak tijekom Woo upisa, cijeli otkaz iz potvrde kupnje te simulaciju GLS paketa, naljepnica i praćenja. [Rezultat i pokretanje](../engineering/poc-release.md). U postojećem woo-sales-dashboardu pregledan je kod; korisnik je odabrao **zasad samo specifikaciju, bez izmjene tog repozitorija**.
 
 ## Potvrđeno, više ne pitati kao otvorenu odluku
 

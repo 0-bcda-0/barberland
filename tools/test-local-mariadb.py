@@ -16,6 +16,8 @@ parser.add_argument('source', type=Path, help='Sanitized local source from prepa
 parser.add_argument('destination', type=Path, help='New directory outside the source and Git repository')
 parser.add_argument('--php', default='php', help='Native PHP CLI with mysqli, DOM and mbstring')
 parser.add_argument('--mariadb-base', type=Path, help='Optional prefix of an extracted MariaDB installation')
+parser.add_argument('--serve', action='store_true', help='Open the disposable sites for manual testing')
+parser.add_argument('--hpos', action='store_true', help='Use WooCommerce HPOS on both peers')
 args = parser.parse_args()
 repo = Path(__file__).resolve().parent.parent
 destination = args.destination.resolve()
@@ -46,7 +48,7 @@ base = ['--basedir=' + str(args.mariadb_base.resolve())] if args.mariadb_base el
 destination.mkdir(mode=0o700, parents=True)
 peer_root = destination / 'peers'
 db_root = destination / 'db'
-subprocess.run([sys.executable, repo / 'tools/prepare-peers.py', args.source.resolve(), peer_root], check=True)
+subprocess.run([sys.executable, repo / 'tools/prepare-peers.py', args.source.resolve(), peer_root, '--native'], check=True)
 subprocess.run([
     install, '--no-defaults', *base, '--datadir=' + str(db_root),
     '--auth-root-authentication-method=normal', '--skip-test-db', '--skip-name-resolve',
@@ -61,7 +63,7 @@ db = subprocess.Popen([
     '--skip-name-resolve', '--innodb-buffer-pool-size=64M',
 ], stdout=db_log, stderr=subprocess.STDOUT)
 client = [mariadb, '--no-defaults', '--protocol=TCP', '--host=127.0.0.1', f'--port={port}', '--user=root']
-env = {**os.environ, 'BARBERLAND_NATIVE_PHP': php}
+env = {**os.environ, 'BARBERLAND_NATIVE_PHP': php, 'BARBERLAND_NATIVE_HPOS': '1' if args.hpos else '0'}
 fault_directory = destination / 'faults'
 fault_directory.mkdir(mode=0o700)
 env['BARBERLAND_POC_FAULT_DIR'] = str(fault_directory)
@@ -77,6 +79,7 @@ try:
 
     config_path = peer_root / 'local-peers.json'
     peers = json.loads(config_path.read_text())
+    local_admin = {}
     for role, record in peers.items():
         name = f'barberland_{role}'
         password = secrets.token_hex(24)
@@ -96,21 +99,42 @@ try:
             source, replacements = re.subn(pattern, f"define('{key}', '{value}')", source)
             if replacements != 1:
                 raise RuntimeError(f'Unexpected sanitized source setting {key}.')
-        wp_config.write_text(source)
-        sqlite_drop_in = site / 'wp-content/db.php'
-        if sqlite_drop_in.exists():
-            sqlite_drop_in.rename(site / 'wp-content/db.php.sqlite-disabled')
+        marker = "require_once ABSPATH . 'wp-settings.php';"
+        if source.count(marker) != 1:
+            raise RuntimeError('Unexpected local WordPress bootstrap.')
+        queue_settings = "define('BARBERLAND_POC_WP_QUEUE', true);\n"
+        if role == 'hub':
+            queue_settings += f"define('BARBERLAND_POC_SUPPLIER_SECRET', '{peers['supplier']['secret']}');\n"
+        wp_config.write_text(source.replace(marker, queue_settings + marker))
+        wp_config.chmod(0o600)
+        local_admin[role] = {'username': 'barberland_poc', 'password': secrets.token_urlsafe(24), 'url': record['url'] + '/wp-admin/'}
+        peer_env = {**env, 'BARBERLAND_NATIVE_ADMIN_PASSWORD': local_admin[role]['password']}
         for phase in ['wordpress', 'commerce']:
-            subprocess.run([php, repo / 'tools/install-native-peer.php', site, phase], check=True, env=env)
-        shutil.copyfile(repo / 'tests/native-recovery-faults.php', site / 'wp-content/mu-plugins/102-recovery-faults.php')
-    shutil.copyfile(repo / 'tests/native-stock-barrier.php', peer_root / 'supplier/wp-content/mu-plugins/100-stock-race.php')
+            subprocess.run([php, repo / 'tools/install-native-peer.php', site, phase], check=True, env=peer_env)
+        if not args.serve:
+            shutil.copyfile(repo / 'tests/native-recovery-faults.php', site / 'wp-content/mu-plugins/102-recovery-faults.php')
+    if not args.serve:
+        shutil.copyfile(repo / 'tests/native-stock-barrier.php', peer_root / 'supplier/wp-content/mu-plugins/100-stock-race.php')
     engines = subprocess.check_output(client + [
         '-N', '-e', "SELECT table_schema,engine FROM information_schema.tables "
-        "WHERE table_schema IN ('barberland_hub','barberland_supplier') AND table_name LIKE '%wc_reserved_stock' ORDER BY table_schema",
+        "WHERE table_schema IN ('barberland_hub','barberland_supplier') AND table_type='BASE TABLE' AND engine <> 'InnoDB' ORDER BY table_schema",
     ], text=True).splitlines()
-    if engines != ['barberland_hub\tInnoDB', 'barberland_supplier\tInnoDB']:
+    if engines:
         raise RuntimeError(f'Unexpected Woo reservation storage engines: {engines}')
-    print(json.dumps({'woocommerce_reservation_tables': engines}), flush=True)
+    print(json.dumps({'non_transactional_tables': engines}), flush=True)
+    if args.serve:
+        credentials = destination / 'local-admin.json'
+        with os.fdopen(os.open(credentials, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'w') as private:
+            json.dump(local_admin, private, indent=2)
+        print(f'Lokalne prijave: {credentials}', flush=True)
+        launcher = subprocess.Popen(['node', 'tools/start-peers.mjs', config_path], cwd=repo, env=env)
+        try:
+            if launcher.wait() != 0:
+                raise RuntimeError('Local WordPress launcher stopped.')
+        except KeyboardInterrupt:
+            launcher.terminate()
+            launcher.wait(timeout=15)
+        sys.exit(0)
     subprocess.run([
         sys.executable, repo / 'tests/classic-checkout.py', config_path, destination / 'results',
         '--race-barrier', destination / 'race-barrier',

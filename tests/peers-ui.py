@@ -47,7 +47,12 @@ try:
    if 'Automatski radnik je pokrenut' in q.get(timeout=1):break
   except queue.Empty:pass
  else:raise RuntimeError('Pair startup failed')
- response=get(page);body=response.read().decode();check('Probna košarica' in body,'Hub UI authenticated')
+ deadline=time.monotonic()+120
+ while time.monotonic()<deadline:
+  response=get(page);body=response.read().decode()
+  if 'Probna košarica' in body:break
+  time.sleep(2)
+ check('Probna košarica' in body,'Hub UI authenticated after the automatic catalogue import')
  check("connect-src 'self'" in response.headers.get('Content-Security-Policy',''),'Admin browser isolation')
  form=Forms().parse(body)[0]['fields'];form.update({'qty[POC-A-CLIPPER]':'0','qty[POC-A-WAX]':'1','qty[POC-B-CLIPPER]':'0','qty[POC-B-BRUSH]':'1','qty[POC-C-DRYER]':'0'})
  preview=post(page,form).read().decode();check('consolidated' in preview and '41.00' in preview and '4–5' in preview,'Pre-confirmation plan and COD')

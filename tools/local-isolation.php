@@ -1,7 +1,20 @@
 <?php
 /** Local POC isolation: never copy onto the live website. */
 if (!defined('BARBERLAND_LOCAL_POC') || !BARBERLAND_LOCAL_POC) { exit; }
-add_filter('pre_http_request', function () { return new WP_Error('barberland_poc_offline', 'External HTTP disabled in local POC.'); }, PHP_INT_MAX);
+add_filter('pre_http_request', static function ($preempt, array $request, string $url) {
+ if (PHP_SAPI === 'cli' && defined('BARBERLAND_POC_WP_QUEUE') && BARBERLAND_POC_WP_QUEUE
+     && defined('BARBERLAND_POC_ROLE') && BARBERLAND_POC_ROLE === 'hub' && $request['redirection'] === 0) {
+  $route = match ($request['method']) {
+   'GET' => 'catalog|reservation/[a-zA-Z0-9._:-]{1,120}',
+   'POST' => 'reserve|commit|cancel',
+   default => '',
+  };
+  if ($route && preg_match('~^http://127\.0\.0\.1:9448/wp-json/barberland-supplier/v1/(?:'.$route.')$~D', $url)) {
+   return $preempt;
+  }
+ }
+ return new WP_Error('barberland_poc_offline', 'External HTTP disabled in local POC.');
+}, PHP_INT_MAX, 3);
 add_filter('pre_wp_mail', '__return_false', PHP_INT_MAX);
 add_filter('pre_option_active_plugins', function () { if (defined('BARBERLAND_IMPORTING')) return [];
  if (defined('BARBERLAND_POC_ROLE') && BARBERLAND_POC_ROLE === 'supplier') return ['woocommerce/woocommerce.php','barberland-supplier/barberland-supplier.php'];

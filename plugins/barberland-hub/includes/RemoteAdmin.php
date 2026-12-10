@@ -24,7 +24,9 @@ final class RemoteAdmin
         $this->allowed();check_admin_referer('barberland_remote_poc');
         try{
             $ref=Protocol::reference(sanitize_text_field(wp_unslash($_POST['reference']??'')));
-            if(($_POST['operation']??'')==='cancel'){
+            if(($_POST['operation']??'')==='retry' && class_exists(OrderQueue::class)){
+                OrderQueue::retry($ref);
+            }elseif(($_POST['operation']??'')==='cancel'){
                 (new HubApi())->event(['reference'=>$ref,'event'=>'cancelling']);
             }else{
                 $cart=Protocol::cart(json_decode((string)wp_unslash($_POST['cart']??''),true,16,JSON_THROW_ON_ERROR));$plan=$this->preview($cart);
@@ -38,7 +40,8 @@ final class RemoteAdmin
     public function page():void
     {
         $this->allowed();$api=new HubApi();$s=$api->listing();
-        echo '<div class="wrap"><h1>Barberland — veza s lokalnim dobavljačem</h1><p><strong>SAMO LOKALNI POC.</strong> Dvije odvojene baze; izmišljeni artikli i zalihe. Nema pravih pošiljki ili naplate. Pozadinski Node radnik mora biti pokrenut.</p>';
+        echo '<div class="wrap"><h1>Barberland — veza s lokalnim dobavljačem</h1><p><strong>SAMO LOKALNI POC.</strong> Dvije odvojene baze; izmišljeni artikli i zalihe. Nema pravih pošiljki ili naplate. </p>';
+        echo '<p>'.(class_exists(OrderQueue::class) ? 'Obrada koristi WooCommerce Action Scheduler.' : 'Obrada koristi lokalni Node radnik.').'</p>';
         if(isset($_GET['error']))echo '<div class="notice notice-error"><p>'.esc_html(wp_unslash($_GET['error'])).'</p></div>';
         if(isset($_GET['saved']))echo '<div class="notice notice-success"><p>Zahtjev je spremljen u interni red. To još nije potvrda dobavljačke obrade.</p></div>';
         if(!$s['catalogue']){echo '<p>Pokrenite radnika za početni uvoz kataloga.</p></div>';return;}
@@ -58,8 +61,41 @@ final class RemoteAdmin
         echo '<h2>Trajni red i Woo nalozi</h2><table class="widefat striped"><tr><th>Referenca / stanje</th><th>Plan i pouzeće</th><th>Nalozi</th><th>Radnja</th></tr>';
         foreach(array_reverse($s['jobs'])as$ref=>$j){echo '<tr><td>'.esc_html($ref).' / <strong>'.esc_html($j['status']).'</strong></td><td>'.esc_html($j['plan']['mode'].' / '.Money::decimal($j['plan']['total_minor']).' €').'</td><td>';
             if($j['woo_order_id']){$o=wc_get_order($j['woo_order_id']);if($o)echo '<a href="'.esc_url($o->get_edit_order_url()).'">Barberland #'.esc_html((string)$o->get_id()).'</a><br>';}
-            foreach($j['supplier_orders']as$id=>$oid)echo '<a href="'.esc_url('http://127.0.0.1:9448/wp-admin/post.php?post='.(int)$oid.'&action=edit').'">'.esc_html($id.' #'.$oid).'</a><br>';
-            echo '</td><td>';if(in_array($j['status'],['queued','dispatching','committed'],true)){echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';wp_nonce_field('barberland_remote_poc');foreach(['action'=>'barberland_remote_poc','operation'=>'cancel','reference'=>$ref]as$k=>$v)echo '<input type="hidden" name="'.esc_attr($k).'" value="'.esc_attr($v).'">';submit_button('Zatraži POC otkaz','secondary','submit',false);echo '</form>';}echo '</td></tr>';
-        }echo '</table></div>';
+            foreach ($j['supplier_orders'] as $id => $oid) {
+                // Both peers in the local launcher use the same order store.
+                $path = \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()
+                    ? 'admin.php?page=wc-orders&action=edit&id=' . (int) $oid
+                    : 'post.php?action=edit&post=' . (int) $oid;
+                echo '<a href="'.esc_url('http://127.0.0.1:9448/wp-admin/'.$path).'">'.esc_html($id.' #'.$oid).'</a><br>';
+            }
+            if (isset($j['queue'])) {
+                foreach ($j['queue']['parts'] as $id => $part) {
+                    echo '<div>'.esc_html($id.' · '.$part['status'].' · #'.$part['woo_order_id']).'</div>';
+                }
+                if ($j['queue']['error']) {
+                    echo '<p>'.esc_html($j['queue']['error'].' ('.$j['queue']['attempts'].')').'</p>';
+                }
+            }
+            echo '</td><td>';
+            if (!empty($j['queue']['paused'])) {
+                $this->jobButton($ref, 'retry', 'Ponovi obradu');
+            }
+            if(in_array($j['status'],['queued','dispatching','committed'],true)){
+                $this->jobButton($ref, 'cancel', 'Zatraži POC otkaz');
+            }
+            echo '</td></tr>';
+        }
+        echo '</table></div>';
+    }
+
+    private function jobButton(string $ref, string $operation, string $label): void
+    {
+        echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';
+        wp_nonce_field('barberland_remote_poc');
+        foreach (['action'=>'barberland_remote_poc', 'operation'=>$operation, 'reference'=>$ref] as $key=>$value) {
+            echo '<input type="hidden" name="'.esc_attr($key).'" value="'.esc_attr($value).'">';
+        }
+        submit_button($label, 'secondary', 'submit', false);
+        echo '</form>';
     }
 }

@@ -1,0 +1,59 @@
+{
+  "version": "0.5.0",
+  "date": "2026-12-10",
+  "environment": {
+    "wordpress": "7.1.5",
+    "woocommerce": "11.3.1",
+    "native_php": "8.4.27",
+    "wasm_php": "8.5.13",
+    "databases": [
+      "MariaDB 11.8.9 (InnoDB)",
+      "SQLite"
+    ]
+  },
+  "checks": {
+    "business_domain": 41,
+    "woocommerce_legacy": 70,
+    "woocommerce_hpos": 70,
+    "isolated_frontend_and_admin": 14,
+    "automatic_pair_admin": 11,
+    "signed_sqlite_http": 68,
+    "sqlite_classic_checkout": 34,
+    "mariadb_classic_legacy": 42,
+    "mariadb_classic_hpos": 42
+  },
+  "assertions_total": 392,
+  "verified": [
+    "Native WooCommerce Action Scheduler processing and retry",
+    "One source stock pool for the supplier and Hub checkout",
+    "One original customer Woo order and one Woo order per supplier reference",
+    "Supplier order detail displays SKU and shipping instruction on legacy and HPOS",
+    "Retries after forced interruption during stock reduction and after supplier and Hub writes",
+    "Exactly one checkout wins a parallel last-unit test in each MariaDB order storage mode",
+    "Guest cancellation through the original receipt, blocked after parcel handover",
+    "Synthetic catalogue import and later local description and retail price preservation",
+    "Local interactive demo login on both peers",
+    "PDF validated as A4, with two pages and 100.00 and 34.00 EUR COD when starting at position four"
+  ],
+  "mariadb_assertions": {
+    "woo_order_storage_modes": [
+      "legacy",
+      "HPOS"
+    ],
+    "parallel_checkout_php_processes": 2,
+    "max_orders_per_reference_checked_directly_in_database": 1,
+    "negative_product_stock": false
+  },
+  "archives_sha256": {
+    "barberland-hub-poc-0.5.0.zip": "1a36afea583c12af26d63799b3a3f29fe88c6fc4d0599e22f854eb748e4a2476",
+    "barberland-supplier-poc-0.5.0.zip": "8217540956b713cc25bf78dc1238a257fa762ae6bdac6b9365034255fb93b59d"
+  },
+  "production_requests": 0,
+  "gls_requests": 0,
+  "limitations": [
+    "Classic checkout, simple managed products, synthetic catalogue and partner records",
+    "GLS labels and tracking run in simulation on the Hub",
+    "No carrier remittance reconciliation or production supplier connection",
+    "Stock concurrency results measure functional behavior on local test data"
+  ]
+}

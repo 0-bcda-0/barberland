@@ -24,7 +24,11 @@ if ($argv[2] === 'wordpress') {
     if (is_blog_installed()) {
         throw new RuntimeException('Use a fresh peer database.');
     }
-    wp_install('Barberland — lokalni Woo test', 'barberland_poc', 'admin@example.invalid', false);
+    $password = getenv('BARBERLAND_NATIVE_ADMIN_PASSWORD');
+    if (!$password) {
+        throw new RuntimeException('Generated local admin password is missing.');
+    }
+    wp_install('Barberland — lokalni Woo test', 'barberland_poc', 'admin@example.invalid', false, '', $password);
     update_option('siteurl', $url);
     update_option('home', $url);
     return;
@@ -34,10 +38,14 @@ if (!class_exists('WC_Install') || !is_blog_installed()) {
 }
 update_option('permalink_structure', '/%postname%/');
 update_option('woocommerce_currency', 'EUR');
-update_option('woocommerce_custom_orders_table_enabled', 'no');
+update_option('woocommerce_custom_orders_table_enabled', getenv('BARBERLAND_NATIVE_HPOS') === '1' ? 'yes' : 'no');
 update_option('woocommerce_custom_orders_table_data_sync_enabled', 'no');
 switch_theme('twentytwentyfive');
 WC_Install::install();
+$hpos = \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+if ($hpos !== (getenv('BARBERLAND_NATIVE_HPOS') === '1')) {
+    throw new RuntimeException('Unexpected WooCommerce order storage mode.');
+}
 foreach (['cart' => 'kosarica', 'checkout' => 'blagajna'] as $page => $slug) {
     $id = wp_insert_post([
         'post_title' => ucfirst($slug), 'post_name' => $slug, 'post_status' => 'publish',
@@ -52,4 +60,4 @@ rest_api_register_rewrites();
 WC()->query->add_endpoints();
 flush_rewrite_rules(false);
 global $wpdb;
-echo json_encode(['wp' => $GLOBALS['wp_version'], 'woo' => WC_VERSION, 'php' => PHP_VERSION, 'database' => $wpdb->get_var('SELECT VERSION()')]), PHP_EOL;
+echo json_encode(['wp' => $GLOBALS['wp_version'], 'woo' => WC_VERSION, 'hpos' => $hpos, 'php' => PHP_VERSION, 'database' => $wpdb->get_var('SELECT VERSION()')]), PHP_EOL;

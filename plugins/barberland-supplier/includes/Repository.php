@@ -28,6 +28,39 @@ final class Repository
         }
     }
 
+    /** Group local Woo writes with their journal on a disposable InnoDB peer. */
+    public function atomic(callable $change): mixed
+    {
+        if (!defined('BARBERLAND_POC_WP_QUEUE') || !BARBERLAND_POC_WP_QUEUE) {
+            return $change();
+        }
+        global $wpdb;
+        if ($wpdb->query('SET autocommit = 0') === false) {
+            throw new \RuntimeException('Local transaction could not disable autocommit.');
+        }
+        try {
+            if ($wpdb->query('START TRANSACTION') === false
+                || $wpdb->query('SAVEPOINT barberland_poc_write') === false) {
+                throw new \RuntimeException('Local transaction could not start.');
+            }
+            // Reserve or advance the journal before any Woo mutation. This also
+            // serializes concurrent supplier requests against the same aggregate.
+            if ((int) $wpdb->get_var("SELECT id FROM {$this->table} WHERE id=1 FOR UPDATE") !== 1) {
+                throw new \RuntimeException('Local transaction could not lock its journal.');
+            }
+            $result = $change();
+            // An InnoDB deadlock can drop a transaction before Woo retries its
+            // SQL. A new implicit transaction has no original savepoint.
+            if ($wpdb->query('RELEASE SAVEPOINT barberland_poc_write') === false || $wpdb->query('COMMIT') === false) {
+                throw new \RuntimeException('Local transaction could not commit.');
+            }
+            return $result;
+        } finally {
+            $wpdb->query('ROLLBACK');
+            $wpdb->query('SET autocommit = 1');
+        }
+    }
+
     public function read(): array
     {
         global $wpdb;

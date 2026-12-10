@@ -1,5 +1,7 @@
 # Lokalni MariaDB test, oporavak i GLS simulacija
 
+Ovo je opis verzije 0.4.0. Za aktualnu verziju pogledaj [lokalno izdanje](poc-release.md).
+
 POC 0.4.0 koristi dvije zasebne lokalne WordPress i WooCommerce instalacije. Testni artikli i narudžbe nalaze se u privremenim bazama. Sve HTTP veze unutar testa koriste loopback.
 
 ## Test zadnjeg komada
