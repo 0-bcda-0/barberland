@@ -15,6 +15,11 @@ final class HubApi
         Protocol::route('barberland-hub/v1','/jobs','POST',fn($b)=>$this->queue($b));
         Protocol::route('barberland-hub/v1','/jobs/(?P<reference>[a-zA-Z0-9_-]+)','GET',fn($b,$r)=>$this->job($r['reference']));
         Protocol::route('barberland-hub/v1','/event','POST',fn($b)=>$this->event($b));
+        Protocol::route('barberland-hub/v1', '/shipments', 'POST', fn($body) => $this->shipments(Protocol::reference($body['reference'] ?? null)));
+        Protocol::route('barberland-hub/v1', '/shipment-labels', 'POST', fn($body) => [
+            'pdf_base64' => base64_encode($this->shipmentPdf(Protocol::reference($body['reference'] ?? null), (int) ($body['position'] ?? 0))),
+        ]);
+        Protocol::route('barberland-hub/v1', '/shipment-event', 'POST', fn($body) => $this->shipmentEvent($body));
     }
     public function projection():array
     {
@@ -57,6 +62,45 @@ final class HubApi
         $this->repo->transact(static function(array &$s)use($b,$hash,$catalogue,$ids){if($b['revision']<$s['source_revision'])throw new \DomainException('Concurrent stale sync.');unset($s['sync_claim'],$s['sync_snapshot']);$s['source_revision']=$b['revision'];$s['source_hash']=$hash;$s['catalogue']=$catalogue;$s['products']=$ids;});
         return ['revision'=>$b['revision'],'products'=>$ids];
     }
+    public function shipments(string $ref): array
+    {
+        $job = $this->job($ref);
+        $order = wc_get_order($job['woo_order_id'] ?? 0);
+        if (!$order || $order->has_status(['cancelled', 'failed']) || $order->get_meta('_barberland_poc_reservation') !== $ref) {
+            throw new \DomainException('Woo narudžba nije dostupna za pripremu paketa.');
+        }
+        $total = Money::parse((string) $order->get_total());
+        return $this->repo->transact(static function (array &$state) use ($ref, $total) {
+            return ShipmentSimulation::prepare($state['jobs'][$ref], $total);
+        });
+    }
+
+    public function shipmentPdf(string $ref, int $position): string
+    {
+        $job = $this->job($ref);
+        if ($job['status'] !== 'committed') {
+            throw new \DomainException('Poništena naljepnica više se ne može preuzeti.');
+        }
+        return ShipmentSimulation::labelPdf($job['shipments'] ?? [], $position);
+    }
+
+    public function shipmentEvent(array $body): array
+    {
+        $ref = Protocol::reference($body['reference'] ?? null);
+        $eventId = Protocol::reference($body['event_id'] ?? null);
+        $suffix = $body['package'] ?? '';
+        $status = $body['status'] ?? '';
+        if (!is_string($suffix) || !is_string($status)) {
+            throw new \InvalidArgumentException('Neispravan događaj paketa.');
+        }
+        return $this->repo->transact(static function (array &$state) use ($ref, $suffix, $eventId, $status) {
+            if (!isset($state['jobs'][$ref])) {
+                throw new \DomainException('Unknown hub job.');
+            }
+            return ShipmentSimulation::track($state['jobs'][$ref], $suffix, $eventId, $status);
+        });
+    }
+
     public static function quote(array $catalogue, array $cart): array
     {
         $lines = [];
@@ -90,28 +134,43 @@ final class HubApi
         $ref=Protocol::reference($b['reference']??null);$event=$b['event']??'';
         if($event==='dispatching'||$event==='cancelling'||$event==='failed')return $this->repo->transact(static function(array &$s)use($ref,$event){$j=&$s['jobs'][$ref];if(!$j)throw new \DomainException('Unknown job.');
             $allowed=['dispatching'=>['queued','dispatching'],'cancelling'=>['queued','dispatching','committed','cancelling'],'failed'=>['queued','dispatching','failed']];
-            if(!in_array($j['status'],$allowed[$event],true))throw new \DomainException('Invalid job transition.');$j['status']=$event;return $j;});
+            if(!in_array($j['status'],$allowed[$event],true))throw new \DomainException('Invalid job transition.');
+            if ($event === 'cancelling' && ShipmentSimulation::hasHandover($j)) {
+                throw new \DomainException('Predani paket traži postupak povrata.');
+            }
+            $j['status']=$event;return $j;});
         if($event==='complete'){
             $orders=$b['supplier_orders']??null;if(!is_array($orders))throw new \InvalidArgumentException('Supplier results required.');
             $already=false;$j=$this->repo->transact(static function(array &$s)use($ref,$orders,&$already){$j=&$s['jobs'][$ref];if(!$j)throw new \DomainException('Unknown job.');
                 if(array_diff_key($j['parts'],$orders)||array_diff_key($orders,$j['parts']))throw new \DomainException('Incomplete supplier results.');
                 foreach($orders as $id=>$result)if(!is_int($result)||$result<1)throw new \InvalidArgumentException('Invalid supplier order ID.');
                 if($j['status']==='committed'&&$j['supplier_orders']===$orders){$already=true;return $j;}
+                if ($j['status'] === 'creating' && $j['supplier_orders'] === $orders) {
+                    return $j + ['recover_existing' => true];
+                }
                 if($j['status']!=='dispatching')throw new \DomainException('Hub requires recovery before finalization.');
                 $j['status']='creating';$j['supplier_orders']=$orders;return $j;
             });
             if($already)return $j;
+            if (isset($j['recover_existing'])) {
+                if (empty($j['checkout_order_id'])) {
+                    throw new \DomainException('Hub requires recovery before finalization.');
+                }
+                $order = $this->checkoutOrder($j);
+                if (!$order->has_status('on-hold') || $order->get_meta('_bl_remote_supplier_orders') !== $orders
+                    || $order->get_meta('_barberland_poc_plan') !== $j['plan']) {
+                    throw new \DomainException('Hub requires recovery before finalization.');
+                }
+                return $this->finishCheckout($ref, $order);
+            }
             if (!empty($j['checkout_order_id'])) {
                 $order = $this->checkoutOrder($j);
                 $order->update_meta_data('_barberland_poc_plan', $j['plan']);
                 $order->update_meta_data('_bl_remote_supplier_orders', $orders);
                 $order->set_status('on-hold');
                 $order->save();
-                return $this->repo->transact(static function (array &$state) use ($ref, $order) {
-                    $state['jobs'][$ref]['woo_order_id'] = $order->get_id();
-                    $state['jobs'][$ref]['status'] = 'committed';
-                    return $state['jobs'][$ref];
-                });
+                do_action('barberland_poc_checkout_saved', $order->get_id());
+                return $this->finishCheckout($ref, $order);
             }
 
             $state=$this->repo->read()['state'];$o=new \WC_Order();$o->set_status('bl-poc');$o->set_created_via('barberland-remote-poc');$o->set_currency('EUR');$o->set_payment_method('cod');$o->set_billing_first_name('POC');$o->set_billing_last_name('Remote kupac');$o->set_billing_email('remote@example.invalid');
@@ -126,10 +185,33 @@ final class HubApi
             if (!empty($j['checkout_order_id'])) {
                 $this->checkoutOrder($j)->update_status('cancelled', 'Otkazan lokalni POC nalog.');
             } elseif($j['woo_order_id']){$o=wc_get_order($j['woo_order_id']);if(!$o||$o->get_meta('_barberland_poc_reservation')!==$ref)throw new \DomainException('Missing customer order.');if(!$o->has_status('cancelled'))$o->update_status('cancelled','Udaljeni lokalni POC otkaz.');}
-            return $this->repo->transact(static function(array &$s)use($ref){$s['jobs'][$ref]['status']='cancelled';return $s['jobs'][$ref];});
+            return $this->repo->transact(static function (array &$state) use ($ref) {
+                $job = &$state['jobs'][$ref];
+                $job['status'] = 'cancelled';
+                foreach (array_keys($job['shipments'] ?? []) as $suffix) {
+                    $job['shipments'][$suffix]['status'] = 'void';
+                }
+                return $job;
+            });
         }
         throw new \InvalidArgumentException('Unknown event.');
     }
+    private function finishCheckout(string $ref, \WC_Order $order): array
+    {
+        return $this->repo->transact(static function (array &$state) use ($ref, $order) {
+            $job = &$state['jobs'][$ref];
+            if ($job['status'] === 'committed' && $job['woo_order_id'] === $order->get_id()) {
+                return $job;
+            }
+            if ($job['status'] !== 'creating') {
+                throw new \DomainException('Status narudžbe promijenio se tijekom potvrde.');
+            }
+            $job['woo_order_id'] = $order->get_id();
+            $job['status'] = 'committed';
+            return $job;
+        });
+    }
+
     private function checkoutOrder(array $job): \WC_Order
     {
         $order = wc_get_order($job['checkout_order_id']);

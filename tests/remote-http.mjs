@@ -13,6 +13,13 @@ async function server(role,port){
  const child=spawn(process.execPath,['tools/start-local.mjs',config[role].site],{env:{...process.env,BARBERLAND_POC_PORT:String(port),BARBERLAND_POC_NO_LOGIN:'1'},stdio:['ignore','pipe','pipe']});children.push(child);
  let text='';logs[role]=()=>text;await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error(role+' startup timeout: '+text.slice(-500))),55000);child.on('exit',code=>{clearTimeout(timeout);reject(Error(role+' server exited '+code+': '+text.slice(-500)));});for(const stream of [child.stdout,child.stderr])stream.on('data',data=>{text+=data.toString();if(text.includes('Ready!')){clearTimeout(timeout);resolve();}});});
 }
+async function partialReservation(p,ref,baseline){
+ await p.supplier.call('POST','fixture-adjust',{reference:ref('out-of-stock'),sku:'POC-B-CLIPPER',delta:-baseline['POC-B-CLIPPER']});
+ await rejects(()=>submit(p,ref('partial-failure'),{'POC-A-CLIPPER':1,'POC-B-CLIPPER':1}),409,'Unavailable second supplier rejects entire purchase');
+ const compensated=await p.supplier.call('GET','catalog');ok(compensated.items['POC-A-CLIPPER'].quantity===baseline['POC-A-CLIPPER'],'First supplier reservation compensated');
+ const failedJob=await p.hub.call('GET','jobs/'+ref('partial-failure'));ok(failedJob.status==='cancelled'&&failedJob.woo_order_id===null,'No customer order after failed full reservation');
+ await p.supplier.call('POST','fixture-adjust',{reference:ref('stock-return'),sku:'POC-B-CLIPPER',delta:baseline['POC-B-CLIPPER']});await sync(p);
+}
 try {
  await server('hub',9447);await server('supplier',9448);const p=peers(config);
  const health=await p.supplier.call('GET','health');ok(health.role==='supplier'&&health.hub_loaded===false,'Supplier operates without Hub plugin');
@@ -28,6 +35,11 @@ try {
  await rejects(()=>p.hub.call('POST','jobs',{reference:ref('bad-offer'),cart:{'POC-A-CLIPPER':1},expected_plan_hash:'0'.repeat(64)}),409,'Changed offer cannot be silently confirmed');ok(Object.keys(imported.products).length===5,'Five products imported');
  const projection=await p.hub.call('GET','projection');ok(Object.values(projection.products).every(i=>i.description.includes('dobavljački')&&i.image_id>0),'Descriptions and images imported');
  ok(Object.values(projection.products).every(i=>i.image_url.startsWith('http://127.0.0.1:9447/')),'Hub owns local media');
+ if(process.argv.includes('--partial-only')){
+  await partialReservation(p,ref,baseline);
+  const report={passed:count,scope:'signed SQLite import and partial reservation compensation',production_requests:0};
+  writeFileSync(output+'/partial-http.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));
+ } else {
  const stale={...initial,revision:initial.revision-1};await rejects(()=>p.hub.call('POST','sync',stale),409,'Stale stock snapshot');
  const same=await p.hub.call('POST','sync',initial);ok(JSON.stringify(same.products)===JSON.stringify(imported.products),'Sync retry preserves Woo product IDs');
  // Edit through the Woo CRUD layer, then prove later sync preserves the editor's fields.
@@ -59,14 +71,11 @@ try {
  const final=await p.supplier.call('GET','catalog');ok(final.items['POC-A-CLIPPER'].quantity===baseline['POC-A-CLIPPER']-1,'Cancellation preserves independent supplier sale');
  const mirror=await p.hub.call('GET','projection');ok(mirror.products['POC-A-CLIPPER'].quantity===final.items['POC-A-CLIPPER'].quantity,'Hub stock mirrors source');
  await p.supplier.call('POST','fixture-adjust',{reference:ref('sale-undo'),sku:'POC-A-CLIPPER',delta:1});await sync(p);
- await p.supplier.call('POST','fixture-adjust',{reference:ref('out-of-stock'),sku:'POC-B-CLIPPER',delta:-baseline['POC-B-CLIPPER']});
- await rejects(()=>submit(p,ref('partial-failure'),{'POC-A-CLIPPER':1,'POC-B-CLIPPER':1}),409,'Unavailable second supplier rejects entire purchase');
- const compensated=await p.supplier.call('GET','catalog');ok(compensated.items['POC-A-CLIPPER'].quantity===baseline['POC-A-CLIPPER'],'First supplier reservation compensated');
- const failedJob=await p.hub.call('GET','jobs/'+ref('partial-failure'));ok(failedJob.status==='cancelled'&&failedJob.woo_order_id===null,'No customer order after failed full reservation');
- await p.supplier.call('POST','fixture-adjust',{reference:ref('stock-return'),sku:'POC-B-CLIPPER',delta:baseline['POC-B-CLIPPER']});await sync(p);
+ await partialReservation(p,ref,baseline);
  await rejects(()=>p.supplier.call('POST','reserve',{reference:ref('bad-price'),cart:{'POC-A-CLIPPER':1},expected_costs:{'POC-A-CLIPPER':1}}),409,'Changed purchase cost rejected');
  const restored=await p.supplier.call('GET','catalog');ok(Object.entries(restored.items).every(([sku,item])=>item.quantity===baseline[sku]),'Only test-owned deltas restored');
  await rejects(()=>submit(p,ref('direct'),{'POC-A-WAX':1}),409,'Same order reference different cart');
  const report={date:'2026-12-10',scope:'two independent local WordPress databases over signed loopback HTTP',passed:count,scenarios:results,production_supplier_requests:0,worker_recovery:'reserved before commit',database:'SQLite',limitations:['External Node worker, not production WP scheduler','Native Woo stock on synthetic source products, without ERP','This suite drives the signed API; guest checkout has a separate suite','Creation crash after durable claim requires manual recovery']};writeFileSync(output+'/remote-http.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));
+ }
 }catch(e){console.error(JSON.stringify({error:e.message,status:e.status,code:e.code,cause:String(e.cause),cause_code:e.cause?.code,server_logs:Object.fromEntries(Object.entries(logs).map(([k,v])=>[k,v().slice(-1800)]))}));process.exitCode=1;}
 finally{for(const child of children)child.kill('SIGTERM');await new Promise(r=>setTimeout(r,500));}

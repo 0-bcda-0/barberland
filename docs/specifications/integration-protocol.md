@@ -96,3 +96,10 @@ Vidi [izvedbu](../engineering/poc-transport.md). Supplier: GET `/health`, `/cata
 HMAC kanonski niz ima šest redaka: metoda, REST route bez `/wp-json`, SHA256 sirovog tijela, timestamp, nonce, key ID. Upiti nisu dopušteni. Key ID je samo `local-peer`, sat ±60 sekundi, nonce 32 heksadecimalna znaka, HMAC-SHA256. Tajne po servisu generira lokalni pripremni alat; nonce se trajno deduplicira u WordPress options i čisti poslije prozora. Replay nonce i poslovna idempotentnost su odvojeni.
 
 Fiksne lokalne adrese/portovi jedini su dopušteni radniku; redirect se ne slijedi s potpisanim tijelom. HTTP bez TLS-a dopušten je samo za loopback POC; to nije način povezivanja stvarnog partnera. Produkcijska rotacija, tenant ovlasti, paginacija i limitiranje još nisu dovršeni. `fixture-adjust` je isključivo testna simulacija promjene odvojene zalihe, ne API za uređivanje produkcijskog skladišta.
+
+
+### Lokalna GLS simulacija 0.4.0
+
+Potpisani testni Hub API koristi `POST /shipments` za pripremu paketa postojeće potvrđene narudžbe, `POST /shipment-labels` za dohvat probnog PDF-a i `POST /shipment-event` za simulirani događaj pojedinog paketa. Priprema prima `reference`. PDF prima istu referencu i `position` od 1 do 4, a odgovor sadrži `pdf_base64`. Događaj sadrži `reference`, `package`, `event_id` i novi `status`.
+
+Reference paketa nastaju jednom iz potvrđenog Woo naloga i paketa isporuke. Točan ponovljeni događaj ne mijenja noviji status. Simulirani status dostave ne knjiži primitak pouzeća. Cijeli otkaz koordinatora nakon simulirane predaje vraća konflikt. [Izvedba i test](../engineering/poc-mariadb-gls.md)

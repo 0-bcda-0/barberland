@@ -48,27 +48,45 @@ export async function sync(p) {
 export async function submit(p,reference,cart) {
   await p.hub.retry('POST','jobs',{reference,cart});return resume(p,reference);
 }
-export async function resume(p,reference) {
-  let job=await p.hub.retry('GET',`jobs/${reference}`);
-  if(job.status==='committed')return job;
-  if(!['queued','dispatching'].includes(job.status))throw Error(`Job ${job.status}: requires explicit cancellation or recovery.`);
-  const fresh=job.status==='queued';
-  job=await p.hub.retry('POST','event',{reference,event:'dispatching'});
-  // The Hub journal is durable before requests leave this process. All partner
-  // references and payloads are frozen there; restart via resume with the same ref.
+export async function resume(p, reference) {
+  let job = await p.hub.retry('GET', `jobs/${reference}`);
+  if (job.status === 'committed') return job;
+  if (job.status === 'creating') {
+    return p.hub.retry('POST', 'event', {
+      reference, event: 'complete', supplier_orders: job.supplier_orders,
+    });
+  }
+  if (!['queued', 'dispatching'].includes(job.status)) {
+    throw Error(`Job ${job.status}: requires explicit cancellation or recovery.`);
+  }
+
+  job = await p.hub.retry('POST', 'event', { reference, event: 'dispatching' });
+  // References are frozen in the journal and are reused after a lost response.
+  const orders = {};
   try {
-    for(const part of Object.values(job.parts)) await p.supplier.retry('POST','reserve',{reference:part.reference,cart:part.cart,expected_costs:part.expected_costs});
-  } catch(e) {
-    // Before any commit, compensate all known/possibly accepted reservations.
-    // A network failure during compensation leaves a durable cancelling job.
-    if(fresh) await cancel(p,reference);
-    throw e;
+    for (const part of Object.values(job.parts)) {
+      await p.supplier.retry('POST', 'reserve', {
+        reference: part.reference, cart: part.cart, expected_costs: part.expected_costs,
+      });
+    }
+    for (const [id, part] of Object.entries(job.parts)) {
+      const result = await p.supplier.retry('POST', 'commit', {
+        reference: part.reference, instruction: part.instruction,
+      });
+      orders[id] = result.woo_order_id;
+    }
+  } catch (error) {
+    // Definitive business conflicts unwind all unshipped parts. For a network
+    // failure or an ambiguous write leave dispatching in place and retry.
+    if (error.status === 409 && [
+      'Insufficient supplier inventory.', 'Purchase price changed.',
+      'Reference conflict or inactive reservation.',
+    ].includes(error.message)) {
+      await cancel(p, reference);
+    }
+    throw error;
   }
-  const orders={};
-  for(const [id,part] of Object.entries(job.parts)) {
-    const r=await p.supplier.retry('POST','commit',{reference:part.reference,instruction:part.instruction});orders[id]=r.woo_order_id;
-  }
-  return p.hub.retry('POST','event',{reference,event:'complete',supplier_orders:orders});
+  return p.hub.retry('POST', 'event', { reference, event: 'complete', supplier_orders: orders });
 }
 export async function cancel(p,reference) {
   let job=await p.hub.retry('GET',`jobs/${reference}`);if(job.status==='cancelled')return job;
@@ -85,7 +103,7 @@ export async function watch(p,signal) {
       await sync(p);const state=await p.hub.retry('GET','jobs');
       for(const job of Object.values(state.jobs)){
         if(signal.aborted)break;
-        try {if(['queued','dispatching'].includes(job.status))await resume(p,job.reference);else if(job.status==='cancelling')await cancel(p,job.reference);}
+        try {if(['queued','dispatching','creating'].includes(job.status))await resume(p,job.reference);else if(job.status==='cancelling')await cancel(p,job.reference);}
         catch(e){console.error(JSON.stringify({reference:job.reference,error:e.message}));}
       }
     }catch(e){console.error(JSON.stringify({worker_error:e.message}));}

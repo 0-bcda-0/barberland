@@ -1,5 +1,8 @@
 """Exercise both local Woo guest checkouts, orders, releases and source stock."""
 import argparse
+import base64
+from concurrent.futures import ThreadPoolExecutor
+import os
 import hashlib
 import hmac
 from html.parser import HTMLParser
@@ -19,7 +22,10 @@ import urllib.request
 parser = argparse.ArgumentParser()
 parser.add_argument('config', type=Path)
 parser.add_argument('output', type=Path)
+parser.add_argument('--race-barrier', type=Path, help='Native MariaDB only, with the supplied test MU plugin')
 args = parser.parse_args()
+if args.race_barrier and not os.getenv('BARBERLAND_NATIVE_PHP'):
+    raise SystemExit('The parallel checkout race requires native PHP and MariaDB.')
 config = json.loads(args.config.read_text())
 origins = {'hub': 'http://127.0.0.1:9447', 'supplier': 'http://127.0.0.1:9448'}
 if any(config[role]['url'] != url for role, url in origins.items()):
@@ -144,10 +150,92 @@ def wait_job(ref, status):
         job = api('hub', 'jobs/' + ref)
         if job['status'] == status:
             return job
-        if status == 'committed' and job['status'] in ['cancelled', 'failed', 'creating']:
+        if status == 'committed' and job['status'] in ['cancelled', 'failed']:
             raise AssertionError('Unexpected checkout job status ' + job['status'])
         return None
     return until(matching)
+
+
+def label_checks(job):
+    reference = job['reference']
+    packages = api('hub', 'shipments', {'reference': reference})
+    check(len(packages) == 1 and sum(p['cod_minor'] for p in packages.values()) == 4100,
+          'Consolidated shipment COD matches the Woo checkout')
+    check(api('hub', 'shipments', {'reference': reference}) == packages, 'Preparing the same labels preserves parcel references')
+    print_command = {'reference': reference, 'position': 4}
+    pdf = base64.b64decode(api('hub', 'shipment-labels', print_command)['pdf_base64'], validate=True)
+    check(pdf.startswith(b'%PDF-1.4') and b'SIMULACIJA - NE SLATI' in pdf, 'Printable PDF is explicitly marked as simulation')
+    check(pdf == base64.b64decode(api('hub', 'shipment-labels', print_command)['pdf_base64']), 'Reprinting produces the same PDF and parcel number')
+    (args.output / 'sample-local-label.pdf').write_bytes(pdf)
+
+
+def tracking_checks(reference):
+    api('hub', 'jobs', {'reference': reference, 'cart': {'POC-A-WAX': 1, 'POC-B-BRUSH': 1, 'POC-C-DRYER': 1}})
+    job = wait_job(reference, 'committed')
+    parcels = api('hub', 'shipments', {'reference': reference})
+    check(job['plan']['mode'] == 'hybrid' and len(parcels) == 2, 'The hybrid route prepares two independently tracked parcels')
+    check(sum(p['cod_minor'] for p in parcels.values()) == job['plan']['total_minor'] == 13400,
+          'Hybrid parcel COD adds to 134 EUR on the Hub order')
+    result = api('hub', 'shipment-labels', {'reference': reference, 'position': 4})
+    pdf = base64.b64decode(result['pdf_base64'], validate=True)
+    check(b'/Count 2' in pdf, 'Starting two labels at A4 position four spans two sheets')
+    (args.output / 'sample-hybrid-local-labels.pdf').write_bytes(pdf)
+    package = next(iter(parcels))
+    event = {'reference': reference, 'package': package, 'event_id': reference + '-handover', 'status': 'in_transit'}
+    first = api('hub', 'shipment-event', event)
+    check(first == api('hub', 'shipment-event', event), 'The same tracking event is idempotent')
+    delivered = api('hub', 'shipment-event', {**event, 'event_id': reference + '-delivered', 'status': 'delivered'})
+    check(delivered['status'] == 'delivered' and delivered['cod_minor'] == parcels[package]['cod_minor'], 'Tracking changes parcel status and preserves COD')
+    check(api('hub', 'shipment-event', event)['status'] == 'delivered', 'Late retry cannot regress delivered tracking')
+    try:
+        api('hub', 'event', {'reference': reference, 'event': 'cancelling'})
+    except urllib.error.HTTPError as error:
+        check(error.code == 409, 'Whole-order cancellation is blocked after simulated handover')
+    else:
+        raise AssertionError('The coordinator could cancel a handed-over shipment.')
+
+
+def native_race(ref, product_id):
+    api('supplier', 'fixture-adjust', {'reference': ref + '-race-last', 'sku': 'POC-A-CLIPPER', 'delta': 1})
+
+    def last_unit():
+        product = api('hub', 'projection')['products']['POC-A-CLIPPER']
+        return product if product['quantity'] == 1 else None
+
+    projection = until(last_unit)
+    native, _, native_fields = prepared('supplier', [product_id])
+    customer, _, hub_fields = prepared('hub', [projection['id']])
+    args.race_barrier.write_text('')
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            native_pending = pool.submit(buy, 'supplier', native, native_fields)
+            hub_pending = pool.submit(buy, 'hub', customer, hub_fields)
+            native_result = native_pending.result(timeout=45)
+            hub_result = hub_pending.result(timeout=45)
+        check(hub_result['result'] == 'success', 'Hub checkout entered sourcing while supplier checkout was active')
+        hub_ref = 'checkout-' + hub_fields['bl_attempt']
+
+        def finished():
+            job = api('hub', 'jobs/' + hub_ref)
+            return job if job['status'] in ['committed', 'cancelled'] else None
+
+        job = until(finished)
+        visits = {channel: pid for channel, pid in (line.split() for line in args.race_barrier.read_text().splitlines())}
+        check(set(visits) == {'checkout', 'barberland-remote-poc'} and len(set(visits.values())) == 2,
+              'Both channels reached the same Woo stock hold in separate PHP processes')
+        won_native = native_result['result'] == 'success'
+        check(won_native != (job['status'] == 'committed'), 'Exactly one checkout won the last MariaDB unit')
+        check(supplier_stock() == 0, 'No additional unit is sellable after the race')
+        if won_native:
+            response = customer.open(hub_result['redirect'], timeout=40)
+            check('Kupnja nije potvrđena' in response.read().decode(), 'The lost Hub race shows a refusal without a Woo receipt')
+        else:
+            api('hub', 'event', {'reference': hub_ref, 'event': 'cancelling'})
+            wait_job(hub_ref, 'cancelled')
+            check(supplier_stock() == 1, 'Cancelling the winning Hub checkout releases exactly one unit')
+        return 'supplier' if won_native else 'hub'
+    finally:
+        args.race_barrier.unlink(missing_ok=True)
 
 
 def run():
@@ -198,12 +286,20 @@ def run():
     check('bl_offer' in fields and 'bl_attempt' in fields, 'Checkout carries a snapshot of the shown offer')
     rejected = buy('hub', client, dict(fields, bl_offer='0' * 64))
     check(rejected['result'] == 'failure', 'A different offer cannot be silently confirmed')
+    fault_dir = os.getenv('BARBERLAND_POC_FAULT_DIR')
+    if fault_dir:
+        for role in ['hub', 'supplier']:
+            (Path(fault_dir) / (role + '.armed')).touch()
     result = buy('hub', client, fields)
     if result.get('result') != 'success':
         raise AssertionError('Hub checkout failed: ' + json.dumps(result, ensure_ascii=False))
     check('bl_checkout=' in result['redirect'] and 'order-received' not in result['redirect'], 'Checkout directs to availability check before order confirmation')
     job = wait_job('checkout-' + fields['bl_attempt'], 'committed')
     check(job['woo_order_id'] == result['order_id'] and job['plan']['total_minor'] == 4100 and len(job['supplier_orders']) == 2, 'Both suppliers commit and the original Woo customer order is used')
+    if fault_dir:
+        check(all((Path(fault_dir) / (role + '.armed.fired')).exists() for role in ['hub', 'supplier']),
+              'Both journals recovered after real Woo writes returned a failure')
+    label_checks(job)
     receipt = client.open(result['redirect'], timeout=40)
     receipt_html = receipt.read().decode()
     check('order-received' in receipt.url and 'Isporuka i pouzeće po paketu' in receipt_html, 'Woo receipt appears after source confirmation and includes delivery plan')
@@ -220,13 +316,18 @@ def run():
     wait_job(job['reference'], 'cancelled')
     check(all(api('supplier', 'catalog')['items'][item]['quantity'] == source[item]['quantity'] for item in (wax, brush)), 'Cancelling the Hub purchase restores only its own Woo source stock')
     check(supplier_stock() == 0, 'The independent native purchase remains deducted')
-    report = {'passed': checks, 'wordpress_checkout': 'classic guest checkout on two local peers', 'native_stock': True, 'production_requests': 0}
+    voided = api('hub', 'jobs/' + job['reference'])['shipments']
+    check(all(parcel['status'] == 'void' for parcel in voided.values()), 'Pre-handover cancellation voids its prepared label')
+    race_winner = native_race(ref, source[sku]['product_id']) if args.race_barrier else None
+    tracking_checks(ref + '-tracking')
+    report = {'race_winner': race_winner, 'passed': checks, 'wordpress_checkout': 'classic guest checkout on two local peers', 'native_stock': True, 'production_requests': 0}
     (args.output / 'classic-checkout.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report), flush=True)
 
 
 process = subprocess.Popen(
     ['node', 'tools/start-peers.mjs', str(args.config.resolve())], cwd=repo,
+    env={**os.environ, **({'BARBERLAND_STOCK_BARRIER': str(args.race_barrier.resolve())} if args.race_barrier else {})},
     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
 )
 def read_log():

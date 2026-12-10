@@ -13,7 +13,7 @@ async function start(role,port){
  const child=spawn(process.execPath,[path.join(root,'tools/start-local.mjs'),config[role].site],{env:{...process.env,BARBERLAND_POC_PORT:String(port)},stdio:['inherit','pipe','pipe']});children.push(child);
  await new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>reject(Error(role+' startup timeout')),60000);let tail='';
-  for(const stream of [child.stdout,child.stderr])stream.on('data',data=>{process.stdout.write(data);tail=(tail+data).slice(-2000);if(tail.includes('Ready!')){clearTimeout(timer);resolve();}});
+  for(const stream of [child.stdout,child.stderr])stream.on('data',data=>{process.stdout.write(data);tail=(tail+data).slice(-2000);if(tail.includes('Ready!')||/Development Server .* started/.test(tail)){clearTimeout(timer);resolve();}});
   child.on('exit',code=>{clearTimeout(timer);if(!stopping){process.exitCode=code||1;stop();reject(Error(role+' stopped'));}});
  });
 }

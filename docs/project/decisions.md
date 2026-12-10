@@ -167,3 +167,13 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 | D73 | Isti Woo artikl i Woo hold služe dobavljačevom checkoutu i rezervaciji s Huba | Prodaja iz jednog kanala smanjuje količinu dostupnu drugom |
 | D74 | Klasična blagajna i lokalno pouzeće su početni podržani put | Kupac potvrđuje pregled paketa i rokova, a Woo potvrdu dobiva nakon potvrde dobavljača |
 | D75 | Svježi lokalni par iz prethodnog privatnog ZIP-a | Stare simulirane rezerve iz POC-a 0.2.0 ne prenose se u Woo zalihu |
+
+
+## MariaDB i probne GLS pošiljke — 2026-12-10
+
+| ID | Odluka / dokaz | Posljedica |
+| --- | --- | --- |
+| D76 | Korisnik traži nastavak lokalnih provjera | Dvije nove izolirane baze koriste MariaDB i izvorni PHP |
+| D77 | Dva PHP procesa istodobno ulaze u istu Woo rezervaciju | Provjerava se da samo jedan kanal dobije zadnji komad, uz sačuvanu stvarnu Woo količinu |
+| D78 | Prekid nakon potpunog Woo upisa simulira izgubljen odgovor | Radnik povezuje već spremljen nalog i nastavlja s istom poslovnom referencom |
+| D79 | Probni GLS paketi i A4 PDF iz zaključanog plana | Lokalni broj, provjera ukupnog pouzeća, ponovni ispis i zasebno praćenje po paketu |

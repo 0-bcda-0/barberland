@@ -2,11 +2,17 @@
 
 > **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](AGENTS.md).
 
-Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proizvodima više dobavljača. Ovaj repozitorij čuva poslovne dogovore, specifikaciju i **lokalni POC 0.3.0**. Dva POC dodatka rade na dvjema izoliranim lokalnim kopijama Barberlanda; nisu instalirani na aktivni webshop niti spojeni na stvarne dobavljače.
+Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proizvodima više dobavljača. Ovaj repozitorij čuva poslovne dogovore, specifikaciju i **lokalni POC 0.4.0**. Dva POC dodatka rade na dvjema izoliranim lokalnim kopijama Barberlanda; nisu instalirani na aktivni webshop niti spojeni na stvarne dobavljače.
 
 Ažurirano: **10. prosinca 2026.**, Europe/Zagreb.
 
-## Novost 0.3.0 — Woo zaliha i klasična blagajna
+## Novost 0.4.0 — MariaDB i probne GLS pošiljke
+
+Lokalni test pokreće dvije Woo trgovine na različitim MariaDB bazama. Test zadnjeg komada istodobno dovodi kupca dobavljača i Barberlandovu rezervaciju do iste Woo zalihe. Radnik oporavlja potvrđene Woo upise kad se odgovor izgubi. Hub ima ekran **GLS simulacija** za probne pakete, A4 PDF i pojedinačno praćenje.
+
+[Pokretanje, opseg i ograničenja](docs/engineering/poc-mariadb-gls.md)
+
+## Povijest: POC 0.3.0 — Woo zaliha i klasična blagajna
 
 Dobavljačeva lokalna Woo blagajna i Barberlandove rezervacije dijele izvornu Woo količinu i Woo evidenciju rezervacija. Na klasičnoj gostujućoj blagajni Barberland prikazuje pakete, rokove i pojedinačna pouzeća. Kupčev Woo nalog dobiva potvrdu nakon dobavljačevih potvrda. Cijeli test se izvodi na dvjema lokalnim kopijama.
 

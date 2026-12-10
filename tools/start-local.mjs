@@ -15,6 +15,15 @@ if (!/define\(\s*['"]BARBERLAND_LOCAL_POC['"]\s*,\s*true\s*\)/.test(config)
 }
 const require = createRequire(import.meta.url);
 const cli = path.join(path.dirname(require.resolve('@wp-playground/cli/package.json')), 'wp-playground.js');
+const native = process.env.BARBERLAND_NATIVE_PHP;
+if (native && !/define\(\s*['"]DB_HOST['"]\s*,\s*['"]127\.0\.0\.1:[0-9]{1,5}['"]\s*\)/.test(config)) {
+    throw new Error('Native POC requires the prepared loopback database.');
+}
+const nativeArgs = [
+    '-d', 'allow_url_fopen=0', '-d', 'display_errors=0',
+    '-d', 'disable_functions=mail,fsockopen,pfsockopen,stream_socket_client,curl_exec,curl_multi_exec,exec,shell_exec,system,passthru,popen,proc_open',
+    '-S', '127.0.0.1:' + port, '-t', site, path.join(root, 'tools/native-router.php'),
+];
 const args = [
     '--require', path.join(root, 'tools/loopback-only.cjs'), cli, 'server',
     '--site-url=http://127.0.0.1:' + port, '--port=' + port, '--workers=1', '--php=8.5',
@@ -25,7 +34,16 @@ const args = [
     '--php-ini', 'disable_functions', 'mail,fsockopen,pfsockopen,stream_socket_client,curl_exec,curl_multi_exec,exec,shell_exec,system,passthru,popen,proc_open',
 ];
 console.log('Barberland POC — samo lokalna kopija; port ' + port);
-const child = spawn(process.execPath, args, { stdio: 'inherit' });
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));
+const child = spawn(native || process.execPath, native ? nativeArgs : args, {
+    stdio: 'inherit',
+    env: { ...process.env, ...(native ? { PHP_CLI_SERVER_WORKERS: '4' } : {}) },
+    ...(native && process.platform !== 'win32' ? { detached: true } : {}),
+});
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
+    if (child.exitCode !== null) return;
+    if (native && process.platform !== 'win32' && child.pid) {
+        try { process.kill(-child.pid, signal); } catch (error) { if (error.code !== 'ESRCH') throw error; }
+    } else child.kill(signal);
+});
 child.on('error', (error) => { console.error(error.message); process.exitCode = 1; });
 child.on('exit', (code) => { process.exitCode = code ?? 1; });

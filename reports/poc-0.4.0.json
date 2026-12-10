@@ -1,0 +1,59 @@
+{
+  "version": "0.4.0",
+  "date": "2026-12-10",
+  "environment": {
+    "wordpress": "7.1.5",
+    "woocommerce": "11.3.1",
+    "php": "8.4.27",
+    "database": "MariaDB 11.8.9",
+    "reservation_engine": "InnoDB",
+    "topology": "two isolated local Woo stores, four configured PHP server workers per store"
+  },
+  "checks": {
+    "business_domain": 41,
+    "native_checkout_recovery_and_simulated_shipments": 38,
+    "targeted_sqlite_partial_reservation": 12
+  },
+  "last_unit_race": {
+    "concurrent_native_php_processes": 2,
+    "reservation_pool": "one supplier Woo product",
+    "accepted_checkouts_per_run": 1,
+    "observed_winners_across_runs": [
+      "hub",
+      "supplier"
+    ],
+    "winner_in_final_run": "supplier",
+    "persisted_quantity_after_final_race": 0,
+    "negative_persisted_stock": false
+  },
+  "simulated_shipments": {
+    "consolidated_cod_minor": [
+      4100
+    ],
+    "hybrid_cod_minor": [
+      10000,
+      3400
+    ],
+    "hybrid_a4_start_position": 4,
+    "hybrid_pdf_a4_pages": 2,
+    "tracking_event_retries": "idempotent",
+    "whole_cancellation_after_handover": "rejected"
+  },
+  "recovery": {
+    "faults_injected_after_persisted_woo_order": [
+      "supplier",
+      "hub"
+    ],
+    "correct_woo_ids_reused": true,
+    "stock_reduced_once": true
+  },
+  "production_requests": 0,
+  "gls_requests": 0,
+  "limitations": [
+    "Local functional concurrency check, not a production load benchmark",
+    "Fake shipments and tracking; no carrier integration",
+    "Ambiguous or incomplete Woo writes can still need manual recovery",
+    "Classic checkout and simple managed products only"
+  ],
+  "assertions_total": 91
+}

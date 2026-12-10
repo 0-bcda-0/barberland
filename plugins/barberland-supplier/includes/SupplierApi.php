@@ -144,6 +144,12 @@ final class SupplierApi
         });
         if (isset($record['existing'])) {
             $record = $this->find($ref);
+            if ($record['status'] === 'creating' && $this->completedOrderExists($record)) {
+                return $this->setStatus($ref, 'committed');
+            }
+            if (in_array($record['status'], ['cancelled', 'expired'], true)) {
+                throw new \DomainException('Reference conflict or inactive reservation.');
+            }
             if (!in_array($record['status'], ['reserved', 'committed'], true)) {
                 throw new \DomainException('Reservation unavailable; recover existing reference.');
             }
@@ -199,7 +205,13 @@ final class SupplierApi
             if ($current['status'] === 'committed' && $current['instruction'] === $instruction) {
                 return $current;
             }
-            if ($current['status'] !== 'reserved' || $current['expires_at'] <= time()) {
+            if ($current['status'] === 'creating' && $current['instruction'] === $instruction) {
+                return $current + ['recover_existing' => true];
+            }
+            if ($current['status'] === 'cancelled' || ($current['status'] === 'reserved' && $current['expires_at'] <= time())) {
+                throw new \DomainException('Reference conflict or inactive reservation.');
+            }
+            if ($current['status'] !== 'reserved') {
                 throw new \DomainException('Reservation unavailable; recover existing reference.');
             }
             $current['status'] = 'creating';
@@ -208,6 +220,12 @@ final class SupplierApi
         });
         if ($record['status'] === 'committed') {
             return $record;
+        }
+        if (isset($record['recover_existing'])) {
+            if (!$this->completedOrderExists($record)) {
+                throw new \DomainException('Reservation unavailable; recover existing reference.');
+            }
+            return $this->setStatus($ref, 'committed');
         }
         $order = $this->order($record);
         // Renew the native hold before converting it, including a fresh stock check.
@@ -227,6 +245,7 @@ final class SupplierApi
             }
         }
         $order->update_status('bl-poc');
+        do_action('barberland_poc_supplier_order_saved', $order->get_id());
         return $this->setStatus($ref, 'committed');
     }
 
@@ -256,6 +275,23 @@ final class SupplierApi
         return $record;
     }
 
+    private function completedOrderExists(array $record): bool
+    {
+        $order = $this->order($record);
+        if (!$order->has_status('bl-poc') || $order->get_meta('_barberland_poc_instruction') !== $record['instruction']) {
+            return false;
+        }
+        if (!$order->get_data_store()->get_stock_reduced($order->get_id())) {
+            return false;
+        }
+        foreach ($order->get_items() as $item) {
+            if ((int) $item->get_meta('_reduced_stock') !== (int) $item->get_quantity()) {
+                return false;
+            }
+        }
+        return count($order->get_items()) === count($record['cart']);
+    }
+
     private function order(array $record): \WC_Order
     {
         $order = wc_get_order($record['woo_order_id']);
@@ -268,8 +304,12 @@ final class SupplierApi
     private function setStatus(string $ref, string $status): array
     {
         return $this->repo->transact(static function (array &$state) use ($ref, $status) {
-            $state['reservations'][$ref]['status'] = $status;
-            return $state['reservations'][$ref];
+            $reservation = &$state['reservations'][$ref];
+            if ($status === 'committed' && !in_array($reservation['status'], ['creating', 'committed'], true)) {
+                throw new \DomainException('Reservation state changed during confirmation.');
+            }
+            $reservation['status'] = $status;
+            return $reservation;
         });
     }
 

@@ -4,7 +4,7 @@
 
 ## Trenutačno stanje
 
-Lokalni POC 0.3.0 obuhvaća dvije kopije, potpisani API, izvorne Woo rezervacije i zalihu te klasičnu gostujuću blagajnu. Dobavljačeva lokalna prodaja i Barberland dijele fond Woo artikla. Detalji su u [izvedbi 0.3.0](../engineering/poc-checkout.md). U postojećem woo-sales-dashboardu pregledan je kod; korisnik je odabrao **zasad samo specifikaciju, bez izmjene tog repozitorija**.
+Lokalni POC 0.4.0 obuhvaća klasičnu gostujuću blagajnu na dvjema Woo kopijama, paralelni test izvornog Woo fonda na MariaDB-u, oporavak nakon potvrđenih Woo upisa i simulaciju GLS paketa, naljepnica i praćenja. [Rezultat i pokretanje](../engineering/poc-mariadb-gls.md). U postojećem woo-sales-dashboardu pregledan je kod; korisnik je odabrao **zasad samo specifikaciju, bez izmjene tog repozitorija**.
 
 ## Potvrđeno, više ne pitati kao otvorenu odluku
 
@@ -40,7 +40,7 @@ Lokalni POC 0.3.0 obuhvaća dvije kopije, potpisani API, izvorne Woo rezervacije
 
 ## POC prije komercijalnog kontakta
 
-Aktualno se izvršava samo lokalni POC. Prvi prolaz kataloga, rezervacija, četiriju logističkih scenarija, Woo podnaloga i cijelog otkaza izveden je na sintetičkim podacima. [Plan P0–P7](../engineering/poc-plan.md) ostaje šira specifikacija; koraci prema produkcijskim dobavljačima su suspendirani. Lokalni potpisani transport i odvojene baze sada postoje. Lokalna zajednička Woo zaliha i klasična blagajna su uvedene. Slijede provjera paralelnosti na MariaDB-u, stvarne ERP veze, produkcijski WP radnik i oporavak te GLS simulacija. Tek potom zasebno ugovoreni stvarni pilot.
+Aktualno se izvršava samo lokalni POC. Prvi prolaz kataloga, rezervacija, četiriju logističkih scenarija, Woo podnaloga i cijelog otkaza izveden je na sintetičkim podacima. [Plan P0–P7](../engineering/poc-plan.md) ostaje šira specifikacija; koraci prema produkcijskim dobavljačima su suspendirani. Lokalni potpisani transport i odvojene baze sada postoje. Lokalna zajednička Woo zaliha i klasična blagajna su uvedene. Test konkurencije za zadnji komad izveden je na lokalnim MariaDB kopijama. GLS simulacija i oporavak nakon spremljenih Woo naloga su implementirani. Za stvarni pilot ostaju produkcijski WP radnik, potvrđena GLS veza i provjere stvarnog izvora zalihe, uključujući ERP ako ga dobavljač koristi.
 
 ## Redoslijed izrade
 

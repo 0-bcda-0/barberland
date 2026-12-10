@@ -1,5 +1,7 @@
 # Lokalna Woo zaliha i klasična blagajna
 
+Za nastavak na MariaDB-u, oporavak i probne naljepnice vidi [POC 0.4.0](poc-mariadb-gls.md). Rezultati i ograničenja u ovom dokumentu odnose se na POC 0.3.0.
+
 POC 0.3.0 radi na dvjema izdvojenim lokalnim kopijama Barberlanda. [Pravilo opsega](../../AGENTS.md) i dalje vrijedi za sve naredbe i provjere.
 
 Dobavljač ima pet izmišljenih Woo artikala s uključenim upravljanjem zalihom i bez naručivanja izvan zalihe. Prodaja kroz njegovu klasičnu blagajnu i rezervacija s Barberlanda koriste iste Woo proizvode i Woo evidenciju rezervacija. Katalog šalje raspoloživu količinu nakon oduzimanja aktivnih rezervacija. Trajni dnevnik na dobavljaču čuva reference i stanje obrade. Količina artikla dolazi iz WooCommercea.

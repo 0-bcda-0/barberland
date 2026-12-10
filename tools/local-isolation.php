@@ -6,7 +6,7 @@ add_filter('pre_wp_mail', '__return_false', PHP_INT_MAX);
 add_filter('pre_option_active_plugins', function () { if (defined('BARBERLAND_IMPORTING')) return [];
  if (defined('BARBERLAND_POC_ROLE') && BARBERLAND_POC_ROLE === 'supplier') return ['woocommerce/woocommerce.php','barberland-supplier/barberland-supplier.php'];
  $plugins=['woocommerce/woocommerce.php','barberland-supplier/barberland-supplier.php','barberland-hub/barberland-hub.php'];
- if (!is_admin()) foreach (['elementor/elementor.php','lte-ext/lte-ext.php','contact-form-7/wp-contact-form-7.php'] as $file) if (is_file(WP_PLUGIN_DIR.'/'.$file)) $plugins[]=$file;
+ if (!is_admin() && !getenv('BARBERLAND_NATIVE_PHP')) foreach (['elementor/elementor.php','lte-ext/lte-ext.php','contact-form-7/wp-contact-form-7.php'] as $file) if (is_file(WP_PLUGIN_DIR.'/'.$file)) $plugins[]=$file;
  return $plugins; }, PHP_INT_MAX);
 add_filter('pre_site_option_active_sitewide_plugins', '__return_empty_array', PHP_INT_MAX);
 add_filter('pre_option_blog_public', function () { return '0'; });

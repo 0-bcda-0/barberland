@@ -4,6 +4,8 @@
 
 Provjereno 2026-12-08. Nije izvršen stvarni GLS zahtjev. Pregledani su službeni WordPress dodatak **GLS Shipping for WooCommerce 1.5.8** i MyGLS dokumentacija. Ovo je odluka o smjeru POC-a, ne potvrda Hogarovih ugovornih ovlasti.
 
+Lokalni Hub 0.4.0 ima [GLS simulaciju](../engineering/poc-mariadb-gls.md) s pripremom paketa iz Woo narudžbe, provjerom ukupnog pouzeća, A4 PDF-om i praćenjem po paketu.
+
 ## Što smo pronašli
 
 Službeni dodatak ima skupne operacije, položaj ispisa, reference, više računa i provjeru statusa. U pregledanom kodu nalaze se filter `gls_shipping_for_woocommerce_api_get_pickup_address`, hook `gls_label_generated`, metoda `generate_single_order_label()` i AJAX provjera statusa. To su opažanja verzije 1.5.8, ne stabilan ugovor našeg projekta s budućim verzijama. Nije pronađen opći periodični tracker: pronađeni zakazani poslovi odnose se na migraciju naljepnica. [S09]
