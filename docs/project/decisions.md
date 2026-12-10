@@ -232,3 +232,7 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 
 - Jan potvrđuje da postojeći Synesis već obrađuje Nishmanovu i Echoslineovu robu. Plan više ne traži ručni probni Račun G radi provjere postojećih šifri. Automatski prijepis Barberland narudžbe ostaje opcionalna zasebna provjera.
 - Sljedeći tehnički korak je priprema izdanja za kontroliranu probu na Barberlandu sa sintetičkim katalogom i simuliranim dobavljačem. Lokalni POC ima zaštitu koja ograničava aktivaciju na lokalne kopije. [Roadmap](roadmap.md#poc-prije-komercijalnog-kontakta)
+
+## Prvi stvarni pilot veze s Echoslineom — 2026-12-10
+
+- Jan traži da se u plan stavi prvi prijenos nekoliko Echosline proizvoda i provjera komunikacije dobavljačkog dodatka. Redoslijed je katalog u skice, potom zasebno odobren test probnog podnaloga i otkaza. Priprema paketa i lokalne provjere ostaju u trenutnom opsegu. [Kriteriji prolaza](../engineering/poc-plan.md#sljedeći-integracijski-pilot--echosline-i-barberland).

@@ -34,6 +34,18 @@ Carrier mode ima dry_run, live_label i kasnije live_shipment. U live_label dopu�
 
 Inventura samo Barberland instalacije; razvoj Hub/Supplier izvornog koda u repozitoriju/lokalnom testu; sintetički katalog i mock supplier endpointi. Barberland testna kupnja ne smije stvoriti nalog ili promjenu stocka na drugim webshopovima. Provjeriti da su svi stvarni dobavljački konektori/pozadinski poslovi koji bi mogli zahvatiti druge stranice neaktivni. Ne stvarati dodatnu hosting instalaciju bez posebne upute.
 
+## Sljedeći integracijski pilot — Echosline i Barberland
+
+Prvi stvarni test veze provjerava prijenos **dvaju ili triju Echosline artikala** kroz dobavljački dodatak u Barberland. Provjera klasične Woo blagajne može teći paralelno. Javna objava trgovine i stvarna isporuka nisu uvjet za ovaj pilot.
+
+| Redoslijed | Provjera | Ishod |
+| --- | --- | --- |
+| 1. Priprema dodataka | Pripremi dobavljački endpoint za katalog s popisom dopuštenih SKU-ova ili izvornih Woo ID-jeva, zasebnim ključem i potpisanim HTTPS zahtjevom s Barberlanda. Na Barberland strani pripremi uvoz samo u skice. Provjeri ponašanje na izoliranim Woo kopijama. | Ispravan zahtjev vraća samo odabrane artikle. Pogrešan potpis ili nedopušteni artikl odbija se. |
+| 2. Prvi spoj s Echoslineom | Jan navodi 2–3 SKU-a i potvrđuje cilj za probu dodatka. Po odobrenju postavi ili konfiguriraj samo katalog. Barberland povlači naziv, SKU, prikladnu varijantu, slike, opis i cijenu u skice. Brojčanu zalihu prikaži samo kad postoji u izvornom Woo zapisu. | Isti artikli postoje kao skice, s očuvanim izvornim identitetom. Ponovljeni uvoz osvježi iste zapise. Provjereni su vidljivi rezultati na obje strane. |
+| 3. Povratni test komunikacije | Nakon prolaza kataloga, pošalji jedan označeni probni radni nalog iz Barberlanda na odobrenu Echosline probnu okolinu. Ponovi isti zahtjev i otkaži nalog. Na lokalnoj kopiji ili izdvojenom probnom fondu provjeri rezervaciju i povrat količine. | Echosline potvrđuje jedan povezani nalog i jedan otkaz za istu referencu. Količina u probnom fondu vraća se na početnu vrijednost. |
+
+Izvorne Echosline spremišne količine i narudžbe kupaca ostaju u postojećem načinu rada. Katalog prikazuje nepoznatu količinu kad Woo njome ne upravlja. Ključevi i identifikatori odabranih pilot artikala drže se u konfiguraciji, izvan javne dokumentacije. Prva faza odobrenja odnosi se na katalog. Pisanje podnaloga ili rezervacija na stvarnoj Echosline instalaciji traži odobrenje tog zasebnog koraka. [Opseg i pristup](../../AGENTS.md)
+
 ## Odgođeni produkcijski scenariji P0–P7
 
 Ostatak plana čuva ranije razrađene scenarije. Spominjanje Echosline/Nishman instalacije, čitanja stocka ili privremenih promjena ispod nije aktualna dozvola; primjenjuje se MASTER RULE i lokalna simulacija dok korisnik ne odredi novu konkretnu radnju.

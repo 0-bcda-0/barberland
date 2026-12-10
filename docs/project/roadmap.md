@@ -51,6 +51,8 @@ Kontrolirana administratorska proba na Barberlandu dovršena je u izdanju 0.1.1.
 
 Izdanje 0.1.2 potom je na Barberlandu spremilo kupčev Woo nalog i dva lokalna probna podnaloga uz postojeću MyISAM pohranu. Woo status otkaza potvrđen je na sva tri zapisa, a probna zaliha vraćena. [Izravan Woo upis](../engineering/site-pilot.md#izravan-woo-upis-u-izdanju-012)
 
+Prvi stvarni dobavljački spoj planiran je s Echoslineom. Najprije se isprobava prijenos dvaju ili triju artikala u Barberlandove skice, potom probni podnalog i otkaz u odobrenoj Echosline okolini. [Redoslijed i kriteriji prolaza](../engineering/poc-plan.md#sljedeći-integracijski-pilot--echosline-i-barberland)
+
 ## Redoslijed izrade
 
 1. Zaključiti testne capabilityje i adapter granice, okruženja te sintetičke podatke.
