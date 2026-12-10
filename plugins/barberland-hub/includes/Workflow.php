@@ -7,12 +7,17 @@ final class Workflow
 {
     private Repository $repository;
 
-    public function __construct()
+    public function __construct(private bool $sitePilot = false)
     {
         if (!local_only()) {
             throw new \RuntimeException('POC zahtijeva izoliranu lokalnu kopiju.');
         }
-        $this->repository = new Repository();
+        $this->repository = new Repository($sitePilot ? 'barberland_site_pilot' : 'barberland_poc_state');
+    }
+
+    private function marker(): string
+    {
+        return $this->sitePilot ? '_barberland_site_pilot' : '_barberland_poc';
     }
 
     public function seed(): array
@@ -20,10 +25,12 @@ final class Workflow
         $this->repository->install();
         $ids = [];
         foreach (Fixtures::catalogue() as $sku => $item) {
-            $id = wc_get_product_id_by_sku($sku);
+            $wooSku = $this->sitePilot ? 'BL-SITE-' . $sku : $sku;
+            $id = wc_get_product_id_by_sku($wooSku);
             if ($id) {
                 $existing = wc_get_product($id);
-                if (!$existing || $existing->get_meta('_barberland_poc_fixture') !== '1') {
+                if (!$existing || $existing->get_meta('_barberland_poc_fixture') !== '1'
+                    || ($this->sitePilot && $existing->get_meta($this->marker()) !== '1')) {
                     throw new \RuntimeException('SKU postoji izvan POC-a; nije izmijenjen.');
                 }
                 $ids[$sku] = $id;
@@ -31,16 +38,21 @@ final class Workflow
             }
             $product = new \WC_Product_Simple();
             $product->set_name($item['name']);
-            $product->set_sku($sku);
+            $product->set_sku($wooSku);
             $product->set_status('private');
             $product->set_catalog_visibility('hidden');
             $product->set_regular_price(Money::decimal($item['price_minor']));
-            $product->set_description('Izmišljeni testni artikl. Samo lokalni Barberland POC; nije ponuda stvarnog dobavljača.');
+            $product->set_description('Izmišljeni artikl za Barberlandovu probu.');
             $product->set_short_description('Sintetički katalog · ' . $item['supplier_id']);
             $product->set_manage_stock(false);
             $product->update_meta_data('_barberland_poc_fixture', '1');
+            if ($this->sitePilot) {
+                $product->update_meta_data($this->marker(), '1');
+            }
             $product->update_meta_data('_barberland_poc_supplier', $item['supplier_id']);
-            $product->set_image_id($this->image($sku));
+            if (!$this->sitePilot) {
+                $product->set_image_id($this->image($sku));
+            }
             $ids[$sku] = $product->save();
         }
         return $ids;
@@ -71,7 +83,45 @@ final class Workflow
     public function create(array $cart, string $reference, ?array $config = null): array
     {
         $ids = $this->seed();
-        $config ??= get_option('barberland_poc_config', Fixtures::config());
+        $config ??= $this->sitePilot ? Fixtures::config() : get_option('barberland_poc_config', Fixtures::config());
+        if ($this->sitePilot) {
+            try {
+                return $this->repository->atomic(fn(): array => $this->createOrders($ids, $cart, $reference, $config), true);
+            } catch (NonTransactionalStorage) {
+                return $this->simulate($cart, $reference, $config);
+            }
+        }
+        return $this->createOrders($ids, $cart, $reference, $config);
+    }
+
+    private function simulate(array $cart, string $reference, array $config): array
+    {
+        return $this->repository->transact(static function (array &$state) use ($cart, $reference, $config): array {
+            $record = SupplierEngine::reserve($state, $reference, $cart, $config, time());
+            if ($record['status'] === 'committed') {
+                return $record;
+            }
+            $record['status'] = 'committed';
+            $record['simulated'] = true;
+            return $state['reservations'][$reference] = $record;
+        });
+    }
+
+    public function cancelSimulated(string $reference): array
+    {
+        if (!$this->sitePilot) {
+            throw new \DomainException('Otkaz je dostupan u Barberlandovoj probi.');
+        }
+        return $this->repository->transact(static function (array &$state) use ($reference): array {
+            if (($state['reservations'][$reference]['simulated'] ?? false) !== true) {
+                throw new \DomainException('Referenca mora pripadati simuliranoj narudžbi.');
+            }
+            return SupplierEngine::cancel($state, $reference);
+        });
+    }
+
+    private function createOrders(array $ids, array $cart, string $reference, array $config): array
+    {
         $r = $this->repository->transact(static function (array &$state) use ($reference, $cart, $config): array {
             return SupplierEngine::reserve($state, $reference, $cart, $config, time());
         });
@@ -102,7 +152,7 @@ final class Workflow
         $order->update_meta_data('_barberland_poc_shares', $shares);
         $order->update_meta_data('_barberland_poc_financial_state', 'estimate');
         $order->calculate_totals(false);
-        $orderId = $order->save();
+        $orderId = $this->saveOrder($order);
         $supplierLines = [];
         $instructions = [];
         foreach ($plan['packages'] as $package) {
@@ -127,18 +177,37 @@ final class Workflow
                 $this->addLine($child, $ids[$line['sku']], $line, $line['cost_minor']);
             }
             $child->calculate_totals(false);
-            $supplierIds[$supplier] = $child->save();
+            $supplierIds[$supplier] = $this->saveOrder($child);
         }
         return $this->repository->transact(static function (array &$state) use ($reference, $orderId, $supplierIds): array {
             return SupplierEngine::commit($state, $reference, $orderId, $supplierIds);
         });
     }
 
+    private function saveOrder(\WC_Order $order): int
+    {
+        $id = $order->save();
+        if ($this->sitePilot) {
+            // Recent Woo versions log persistence exceptions and may still return an ID.
+            $error = method_exists($order, 'get_last_save_error') ? $order->get_last_save_error() : null;
+            if ($error instanceof \Throwable) {
+                throw $error;
+            }
+            $stored = $id ? new \WC_Order($id) : null;
+            if (!$stored || $stored->get_status() !== $order->get_status()
+                || $stored->get_meta($this->marker()) !== '1'
+                || $stored->get_item_count() !== $order->get_item_count()) {
+                throw new \RuntimeException('WooCommerce nije spremio cijeli probni nalog.');
+            }
+        }
+        return $id;
+    }
+
     private function order(string $role, string $reference): \WC_Order
     {
         $order = new \WC_Order();
-        $order->set_created_via('barberland-poc');
-        $order->set_status('bl-poc');
+        $order->set_created_via($this->sitePilot ? 'barberland-site-pilot' : 'barberland-poc');
+        $order->set_status($this->sitePilot ? 'bl-site-test' : 'bl-poc');
         $order->set_currency('EUR');
         $order->set_payment_method('cod');
         $order->set_payment_method_title('Pouzeće — SIMULACIJA');
@@ -148,12 +217,14 @@ final class Workflow
         $order->set_billing_email('poc@example.invalid');
         $order->set_billing_country('HR');
         $order->set_shipping_country('HR');
-        $order->update_meta_data('_barberland_poc', '1');
+        $order->update_meta_data($this->marker(), '1');
         $order->update_meta_data('_barberland_poc_role', $role);
         $order->update_meta_data('_barberland_poc_reservation', $reference);
         $order->update_meta_data('_barberland_origin', 'barberland');
         $order->update_meta_data('_barberland_business_unit', 'BARBERLAND_POC');
-        $order->add_order_note('Lokalni POC. Nije prava narudžba, račun, GLS pošiljka ili isplata.');
+        if (!$this->sitePilot) {
+            $order->add_order_note('Lokalni POC. Nije prava narudžba, račun, GLS pošiljka ili isplata.');
+        }
         return $order;
     }
 
@@ -171,8 +242,16 @@ final class Workflow
 
     public function cancel(int $orderId): array
     {
+        if ($this->sitePilot) {
+            return $this->repository->atomic(fn(): array => $this->cancelOrders($orderId), true);
+        }
+        return $this->cancelOrders($orderId);
+    }
+
+    private function cancelOrders(int $orderId): array
+    {
         $order = wc_get_order($orderId);
-        if (!$order || $order->get_meta('_barberland_poc') !== '1' || $order->get_meta('_barberland_poc_role') !== 'customer') {
+        if (!$order || $order->get_meta($this->marker()) !== '1' || $order->get_meta('_barberland_poc_role') !== 'customer') {
             throw new \DomainException('Otkaz je dopušten samo za vlastiti POC kupčev nalog.');
         }
         $reference = $order->get_meta('_barberland_poc_reservation');
@@ -182,14 +261,16 @@ final class Workflow
             }
             return SupplierEngine::cancel($state, $reference);
         });
+        $cancelledStatus = $this->sitePilot ? 'bl-site-void' : 'cancelled';
         foreach (array_merge([$orderId], array_values($r['supplier_order_ids'])) as $id) {
             $target = wc_get_order($id);
-            if (!$target || $target->get_meta('_barberland_poc') !== '1' || $target->get_meta('_barberland_poc_reservation') !== $reference) {
+            if (!$target || $target->get_meta($this->marker()) !== '1' || $target->get_meta('_barberland_poc_reservation') !== $reference) {
                 throw new \DomainException('Neispravan povezani POC nalog.');
             }
-            if (!$target->has_status('cancelled')) {
+            if (!$target->has_status($cancelledStatus)) {
                 $target->update_meta_data('_barberland_poc_financial_state', 'cancelled');
-                $target->update_status('cancelled', 'POC otkaz; vraćena samo količina ove rezervacije.');
+                $target->set_status($cancelledStatus, 'POC otkaz; vraćena samo količina ove rezervacije.');
+                $this->saveOrder($target);
             }
         }
         return $r;

@@ -1,6 +1,7 @@
-"""Package only our two local POC plugins; never read a WordPress installation."""
+"""Package the local POC and the Barberland site pilot from repository sources."""
 from pathlib import Path
 import json
+import re
 from zipfile import ZipFile, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parents[1]
@@ -15,3 +16,24 @@ for name in ['barberland-supplier', 'barberland-hub']:
             if path.is_file() and not path.is_symlink():
                 archive.write(path, name + '/' + path.relative_to(source).as_posix())
     print(f'{target.name}: {target.stat().st_size} bytes')
+
+pilot = 'barberland-site-pilot'
+source = root / 'plugins' / pilot
+version_header = (source / f'{pilot}.php').read_text()
+pilot_version = re.search(r'^ \* Version: (\d+\.\d+\.\d+)$', version_header, re.MULTILINE).group(1)
+target = output / f'{pilot}-{pilot_version}.zip'
+shared = {
+    'Domain.php': 'barberland-supplier',
+    'Repository.php': 'barberland-supplier',
+    'Workflow.php': 'barberland-hub',
+}
+with ZipFile(target, 'w', compression=ZIP_DEFLATED) as archive:
+    for path in sorted(source.rglob('*.php')):
+        if path.is_file() and not path.is_symlink():
+            archive.write(path, pilot + '/' + path.relative_to(source).as_posix())
+    for filename, plugin in shared.items():
+        text = (root / 'plugins' / plugin / 'includes' / filename).read_text()
+        text = text.replace('namespace Barberland\\Poc;', 'namespace Barberland\\SitePilot;', 1)
+        text = text.replace('local_only()', 'pilot_site_allowed()')
+        archive.writestr(f'{pilot}/includes/{filename}', text)
+print(f'{target.name}: {target.stat().st_size} bytes')

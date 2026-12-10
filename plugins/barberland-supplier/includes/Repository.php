@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Barberland\Poc;
 
+final class NonTransactionalStorage extends \RuntimeException {}
+
 /** One local aggregate with optimistic locking; portable wpdb queries, not a production stock store. */
 final class Repository
 {
@@ -11,7 +13,7 @@ final class Repository
     public function __construct(string $suffix = 'barberland_poc_state')
     {
         global $wpdb;
-        if (!in_array($suffix, ['barberland_poc_state','barberland_poc_supplier_v2','barberland_poc_supplier_v3','barberland_poc_hub_v2'], true)) throw new \InvalidArgumentException('Invalid local table.');
+        if (!in_array($suffix, ['barberland_poc_state','barberland_poc_supplier_v2','barberland_poc_supplier_v3','barberland_poc_hub_v2','barberland_site_pilot'], true)) throw new \InvalidArgumentException('Invalid POC table.');
         $this->table = $wpdb->prefix . $suffix;
     }
 
@@ -29,12 +31,31 @@ final class Repository
     }
 
     /** Group local Woo writes with their journal on a disposable InnoDB peer. */
-    public function atomic(callable $change): mixed
+    public function atomic(callable $change, bool $requireTransaction = false): mixed
     {
-        if (!defined('BARBERLAND_POC_WP_QUEUE') || !BARBERLAND_POC_WP_QUEUE) {
+        if (!$requireTransaction && (!defined('BARBERLAND_POC_WP_QUEUE') || !BARBERLAND_POC_WP_QUEUE)) {
             return $change();
         }
         global $wpdb;
+        if ($requireTransaction) {
+            $tables = [$this->table, $wpdb->posts, $wpdb->postmeta, $wpdb->comments, $wpdb->commentmeta];
+            foreach (['woocommerce_order_items', 'woocommerce_order_itemmeta', 'wc_orders', 'wc_order_addresses', 'wc_order_operational_data', 'wc_orders_meta'] as $suffix) {
+                $tables[] = $wpdb->prefix . $suffix;
+            }
+            $placeholders = implode(',', array_fill(0, count($tables), '%s'));
+            $engines = $wpdb->get_results($wpdb->prepare(
+                "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ({$placeholders})",
+                ...$tables
+            ), OBJECT_K);
+            if ($wpdb->last_error || !isset($engines[$this->table])) {
+                throw new \RuntimeException('Spremište probnih naloga nije dostupno.');
+            }
+            foreach ($engines as $entry) {
+                if (strcasecmp((string) $entry->ENGINE, 'InnoDB') !== 0) {
+                    throw new NonTransactionalStorage('Proba zahtijeva InnoDB za Woo tablice narudžbi.');
+                }
+            }
+        }
         if ($wpdb->query('SET autocommit = 0') === false) {
             throw new \RuntimeException('Local transaction could not disable autocommit.');
         }
