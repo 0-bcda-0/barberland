@@ -9,9 +9,16 @@ use Automattic\WooCommerce\Checkout\Helpers\ReserveStockException;
 final class SupplierApi
 {
     private Repository $repo;
+    private array $catalogue;
+    private string $source;
 
     public function __construct()
     {
+        $this->source = defined('BARBERLAND_POC_SUPPLIER_ID') ? BARBERLAND_POC_SUPPLIER_ID : 'local-supplier';
+        $this->catalogue = Fixtures::catalogue();
+        if ($this->source !== 'local-supplier') {
+            $this->catalogue = array_filter($this->catalogue, fn (array $item): bool => $item['supplier_id'] === $this->source);
+        }
         $this->repo = new Repository('barberland_poc_supplier_v3');
         $this->repo->install(['reservations' => [], 'adjustments' => []]);
     }
@@ -35,7 +42,7 @@ final class SupplierApi
     private function product(string $sku): \WC_Product
     {
         $id = wc_get_product_id_by_sku('SOURCE-' . $sku);
-        $source = Fixtures::catalogue()[$sku];
+        $source = $this->catalogue[$sku] ?? throw new \InvalidArgumentException('SKU does not belong to this supplier.');
         if ($id) {
             $product = wc_get_product($id);
             if (!$product || $product->get_meta('_bl_supplier_fixture') !== $sku || !$product->managing_stock() || $product->backorders_allowed()) {
@@ -79,7 +86,7 @@ final class SupplierApi
     public function catalog(): array
     {
         $items = [];
-        foreach (Fixtures::catalogue() as $sku => $item) {
+        foreach ($this->catalogue as $sku => $item) {
             $product = $this->product($sku);
             $item['quantity'] = $product->is_in_stock()
                 ? max(0, (int) $product->get_stock_quantity() - (int) wc_get_held_stock_quantity($product))
@@ -92,7 +99,7 @@ final class SupplierApi
         }
         // Every snapshot advances, including changes made by native Woo checkout.
         $this->repo->transact(static fn(array &$state) => null);
-        return ['source_id' => 'local-supplier', 'revision' => $this->repo->read()['revision'], 'items' => $items];
+        return ['source_id' => $this->source, 'revision' => $this->repo->read()['revision'], 'items' => $items];
     }
 
     public function find(string $ref): array
@@ -123,7 +130,7 @@ final class SupplierApi
         $lines = [];
         $supplier = null;
         foreach ($cart as $sku => $quantity) {
-            $line = Fixtures::catalogue()[$sku];
+            $line = $this->catalogue[$sku] ?? throw new \InvalidArgumentException('SKU does not belong to this supplier.');
             if ($supplier !== null && $supplier !== $line['supplier_id']) {
                 throw new \InvalidArgumentException('One supplier per reservation.');
             }
@@ -212,6 +219,14 @@ final class SupplierApi
             throw new \InvalidArgumentException('Invalid shipping instruction.');
         }
         $instruction = ['mode' => $input['mode'], 'cod_minor' => $input['cod_minor'], 'collection_owner' => 'HOGAR_POC'];
+        $delivery = null;
+        if (array_key_exists('delivery', $input)) {
+            if ($input['mode'] !== 'DIRECT_TO_CUSTOMER') {
+                throw new \InvalidArgumentException('Podaci kupca dopušteni su samo za izravnu dostavu.');
+            }
+            $delivery = Protocol::deliveryAddress($input['delivery']);
+            $instruction['delivery_hash'] = hash('sha256', wp_json_encode($delivery, JSON_THROW_ON_ERROR));
+        }
         $record = $this->repo->transact(static function (array &$state) use ($ref, $instruction) {
             $current = $state['reservations'][$ref] ?? throw new \DomainException('Unknown reservation.');
             if ($current['status'] === 'committed' && $current['instruction'] === $instruction) {
@@ -250,6 +265,9 @@ final class SupplierApi
             throw new \DomainException('Insufficient supplier inventory.', 0, $error);
         }
         $order->update_meta_data('_barberland_poc_instruction', $instruction);
+        if ($delivery !== null) {
+            $order->set_address($delivery, 'shipping');
+        }
         $order->save();
         wc_maybe_reduce_stock_levels($order->get_id());
         foreach ($this->order($record)->get_items() as $item) {
@@ -336,7 +354,7 @@ final class SupplierApi
         $ref = Protocol::reference($body['reference'] ?? null);
         $sku = $body['sku'] ?? '';
         $delta = $body['delta'] ?? null;
-        if (!is_string($sku) || !isset(Fixtures::catalogue()[$sku]) || !is_int($delta) || abs($delta) > 100) {
+        if (!is_string($sku) || !isset($this->catalogue[$sku]) || !is_int($delta) || abs($delta) > 100) {
             throw new \InvalidArgumentException('Invalid local stock adjustment.');
         }
         $product = $this->product($sku);

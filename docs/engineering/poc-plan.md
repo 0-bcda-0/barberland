@@ -36,6 +36,8 @@ Inventura samo Barberland instalacije; razvoj Hub/Supplier izvornog koda u repoz
 
 ## Sljedeći integracijski pilot — Echosline i Barberland
 
+Jan je 10.12. odredio da agent koristi lokalne simulacije i Barberland prije javne prodaje. Kad odgovarajući dodaci prođu provjere spremnosti, Jan osobno radi na stvarnim Echosline/Nishman instalacijama. [Trenutačni dokazi i preduvjeti prodaje](verification-0.7.0.md)
+
 Prvi stvarni test veze provjerava prijenos **dvaju ili triju Echosline artikala** kroz dobavljački dodatak u Barberland. Provjera klasične Woo blagajne može teći paralelno. Javna objava trgovine i stvarna isporuka nisu uvjet za ovaj pilot.
 
 | Redoslijed | Provjera | Ishod |

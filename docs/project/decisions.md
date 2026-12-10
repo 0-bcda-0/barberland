@@ -236,3 +236,9 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 ## Prvi stvarni pilot veze s Echoslineom — 2026-12-10
 
 - Jan traži da se u plan stavi prvi prijenos nekoliko Echosline proizvoda i provjera komunikacije dobavljačkog dodatka. Redoslijed je katalog u skice, potom zasebno odobren test probnog podnaloga i otkaza. Priprema paketa i lokalne provjere ostaju u trenutnom opsegu. [Kriteriji prolaza](../engineering/poc-plan.md#sljedeći-integracijski-pilot--echosline-i-barberland).
+
+## Odvojene simulacije i priprema dodataka — 2026-12-10
+
+- Agent radi na lokalnim kopijama i na Barberlandu prije javne prodaje. Jan osobno uvodi spremne dodatke na produkcijski Echosline i Nishman. Spremnost čitajućeg kataloga i spremnost za stvarne narudžbe imaju zasebne kriterije.
+- Na lokalnim kopijama podnalog ima identitet dobavljača i lokalni Woo ID. Izravni dobavljač dobiva samo dostavni kontakt. Partneru koji priprema preuzimanje dovoljni su stavke, referenca i uputa, uz nula eura pouzeća.
+- Nakon uvoza skica korisnik može osvježavati samo podatke o izvornoj zalihi. Taj postupak čuva Barberlandovu cijenu, opise i slike. [Izvedba i provjere](../engineering/verification-0.7.0.md)

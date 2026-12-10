@@ -6,6 +6,7 @@ namespace Barberland\CatalogBridge;
 final class Connection
 {
     public const ROUTE = '/barberland-catalog/v1/products';
+    public const STOCK_ROUTE = '/barberland-catalog/v1/stock';
     private const OPTION = 'barberland_catalog_bridge_config';
     private const MAX_ITEMS = 3;
 
@@ -43,10 +44,29 @@ final class Connection
 
     public function config(): array
     {
-        return get_option(self::OPTION, []) + ['enabled' => false, 'key' => '', 'origin' => '', 'items' => []];
+        return get_option(self::OPTION, []) + ['enabled' => false, 'key' => '', 'origin' => '', 'items' => [], 'auto_stock' => false];
     }
 
     public function save(array $input): void
+    {
+        $this->withLock(fn () => $this->saveSettings($input));
+    }
+
+    public function withLock(callable $work): mixed
+    {
+        global $wpdb;
+        $lock = 'bl_catalog_' . substr(hash('sha256', DB_NAME . ':' . $wpdb->prefix), 0, 40);
+        if ((int) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 5)', $lock)) !== 1) {
+            throw new \RuntimeException('Druga obrada kataloga je u tijeku.');
+        }
+        try {
+            return $work();
+        } finally {
+            $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
+        }
+    }
+
+    private function saveSettings(array $input): void
     {
         $old = $this->config();
         $enabled = ($input['enabled'] ?? '') === '1';
@@ -67,7 +87,8 @@ final class Connection
             throw new \InvalidArgumentException('Odaberi adresu dobavljačeve trgovine.');
         }
         $items = $this->items((string) ($input['items'] ?? ''));
-        update_option(self::OPTION, compact('enabled', 'key', 'origin', 'items'), false);
+        $auto_stock = $import && ($input['auto_stock'] ?? '') === '1';
+        update_option(self::OPTION, compact('enabled', 'key', 'origin', 'items', 'auto_stock'), false);
     }
 
     private function items(string $value): array
@@ -88,9 +109,9 @@ final class Connection
         return $items;
     }
 
-    public static function signature(string $origin, string $key, int $timestamp): string
+    public static function signature(string $origin, string $key, int $timestamp, string $route = self::ROUTE): string
     {
-        return hash_hmac('sha256', implode("\n", ['GET', self::ROUTE, $origin, $timestamp]), $key);
+        return hash_hmac('sha256', implode("\n", ['GET', $route, $origin, $timestamp]), $key);
     }
 
     public function allow(\WP_REST_Request $request): bool|\WP_Error
@@ -106,29 +127,30 @@ final class Connection
             || $config['origin'] !== untrailingslashit(home_url('/'))
             || !preg_match('/^[0-9]{10}$/D', $timestamp)
             || abs(time() - (int) $timestamp) > 60
-            || !hash_equals(self::signature($config['origin'], $config['key'], (int) $timestamp), $signature)) {
+            || !hash_equals(self::signature($config['origin'], $config['key'], (int) $timestamp, $request->get_route()), $signature)) {
             return new \WP_Error('bl_catalog_unauthorized', 'Pristup katalogu nije dopušten.', ['status' => 401]);
         }
         return true;
     }
 
-    public function fetch(?array $config = null): array
+    public function fetch(?array $config = null, bool $stockOnly = false): array
     {
         $config ??= $this->config();
         if (!$config['enabled'] || $this->role() !== 'import') {
             throw new \RuntimeException('Uključi vezu prema dobavljačevom katalogu.');
         }
         $origin = $this->origin($config['origin']);
+        $route = $stockOnly ? self::STOCK_ROUTE : self::ROUTE;
         $time = time();
         $options = [
-            'timeout' => 20, 'redirection' => 0, 'limit_response_size' => 9000000,
+            'timeout' => 20, 'redirection' => 0, 'limit_response_size' => $stockOnly ? 4096 : 9000000,
             'headers' => [
                 'Accept' => 'application/json',
                 'X-BL-Catalog-Time' => (string) $time,
-                'X-BL-Catalog-Signature' => self::signature($origin, $config['key'], $time),
+                'X-BL-Catalog-Signature' => self::signature($origin, $config['key'], $time, $route),
             ],
         ];
-        $url = $origin . '/wp-json' . self::ROUTE;
+        $url = $origin . '/wp-json' . $route;
         $result = $this->local() && str_starts_with($origin, 'http://127.0.0.1:')
             ? wp_remote_get($url, $options)
             : wp_safe_remote_get($url, $options);

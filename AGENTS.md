@@ -12,6 +12,7 @@
 - U Barberland POC-u ne uključivati automatske pozive, kreiranje naloga, sinkronizacije ili promjene zaliha prema drugim produkcijskim webshopovima. Razvoj i provjere nastaviti lokalno/na Barberlandu s odvojenim sintetičkim podacima, bez dodavanja nove stranice na hosting.
 - Raniji planovi produkcijskog POC-a na Echoslineu/Nishmanu, uključujući male stock promjene, nisu aktualna dozvola agentu. Za rad na bilo kojoj drugoj stranici potrebna je nova izričita korisnikova uputa za tu konkretnu radnju.
 - Ovo je pravilo opsega rada za svaku buduću AI sesiju. Čuvanje poslovnog plana i javno istraživanje dokumentacije ne proširuju operativne ovlasti.
+- Jan je 10.12. potvrdio da će osobno raditi na produkcijama Echosline i Nishman kad dodaci budu spremni. Agent razvija i testira na lokalnim simulacijama i na Barberlandu prije javne prodaje.
 
 ## Početak svake nove sesije
 
@@ -19,7 +20,7 @@
 2. Pročitaj docs/project/roadmap.md: razlikuj potvrđeno, predloženo i vanjsku potvrdu.
 3. Prije promjene financija pročitaj docs/business/settlements.md i docs/business/legal-model.md.
 4. Prije promjene integracija pročitaj obje specifikacije dodataka, protokol i scenarije prihvata.
-5. Lokalna Woo blagajna opisana je u docs/engineering/poc-release.md, a aktualni MyGLS sandbox pilot 0.6.0 u docs/engineering/mygls-sandbox-pilot.md. Privatni ZIP od 9.12. ostaje izvor za novi lokalni par.
+5. Lokalna Woo blagajna opisana je u docs/engineering/poc-release.md, odvojene Woo kopije i veza kataloga u docs/engineering/verification-0.7.0.md, a MyGLS sandbox u docs/engineering/mygls-sandbox-pilot.md. Privatni ZIP od 9.12. ostaje izvor za lokalne kopije.
 
 ## Projektna pravila
 

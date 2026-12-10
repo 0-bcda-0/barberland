@@ -16,7 +16,7 @@ $config = file_get_contents($configPath);
 if (!str_contains($config, "define('BARBERLAND_LOCAL_POC', true)")
     || !str_contains($config, "define('WP_ENVIRONMENT_TYPE', 'local')")
     || !preg_match("~define\('DB_HOST', '127\.0\.0\.1:[0-9]{1,5}'\)~", $config)
-    || !preg_match("~define\('WP_HOME', 'http://(127\.0\.0\.1:(9447|9448))'\)~", $config, $matches)) {
+    || !preg_match("~define\('WP_HOME', 'http://(127\.0\.0\.1:(944[789]|9450))'\)~", $config, $matches)) {
     throw new RuntimeException('Use a prepared local Woo peer.');
 }
 $_SERVER['HTTP_HOST'] = $matches[1];
@@ -72,5 +72,9 @@ echo json_encode([
     'status' => $order->get_status(),
     'total_minor' => Money::parse((string) $order->get_total()),
     'supplier_orders' => $order->get_meta('_bl_remote_supplier_orders'),
+    'instruction' => $order->get_meta('_barberland_poc_instruction'),
+    'shipping' => $order->get_address('shipping'),
+    'billing_company' => $order->get_billing_company(),
+    'billing_email' => $order->get_billing_email(),
     'lines' => $lines,
 ], JSON_THROW_ON_ERROR), PHP_EOL;

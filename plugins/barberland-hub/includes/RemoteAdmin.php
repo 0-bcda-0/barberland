@@ -62,11 +62,12 @@ final class RemoteAdmin
         foreach(array_reverse($s['jobs'])as$ref=>$j){echo '<tr><td>'.esc_html($ref).' / <strong>'.esc_html($j['status']).'</strong></td><td>'.esc_html($j['plan']['mode'].' / '.Money::decimal($j['plan']['total_minor']).' €').'</td><td>';
             if($j['woo_order_id']){$o=wc_get_order($j['woo_order_id']);if($o)echo '<a href="'.esc_url($o->get_edit_order_url()).'">Barberland #'.esc_html((string)$o->get_id()).'</a><br>';}
             foreach ($j['supplier_orders'] as $id => $oid) {
-                // Both peers in the local launcher use the same order store.
+                // All peers in the local launcher use the same order store.
                 $path = \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()
                     ? 'admin.php?page=wc-orders&action=edit&id=' . (int) $oid
                     : 'post.php?action=edit&post=' . (int) $oid;
-                echo '<a href="'.esc_url('http://127.0.0.1:9448/wp-admin/'.$path).'">'.esc_html($id.' #'.$oid).'</a><br>';
+                $origin = class_exists(LocalSupplierClient::class) ? LocalSupplierClient::origin($id) : 'http://127.0.0.1:9448';
+                echo '<a href="'.esc_url($origin.'/wp-admin/'.$path).'">'.esc_html($id.' #'.$oid).'</a><br>';
             }
             if (isset($j['queue'])) {
                 foreach ($j['queue']['parts'] as $id => $part) {

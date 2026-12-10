@@ -7,6 +7,8 @@ final class Admin
 {
     private const PAGE = 'barberland-catalog-bridge';
     private const ACTION = 'barberland_catalog_bridge';
+    private const STOCK_ACTION = 'barberland_catalog_refresh_stock';
+    private const STOCK_RESULT = 'barberland_catalog_stock_result';
 
     public function __construct(private Connection $connection, private Catalogue $catalogue) {}
 
@@ -20,6 +22,49 @@ final class Admin
             add_filter('woocommerce_is_purchasable', static function (bool $allowed, \WC_Product $product): bool {
                 return $allowed && !$product->get_meta('_bl_catalog_source_key');
             }, 99, 2);
+            add_action(self::STOCK_ACTION, [$this, 'runScheduledStockRefresh']);
+            add_action('action_scheduler_init', [$this, 'scheduleStock']);
+            add_action('admin_init', [$this, 'scheduleStock']);
+        }
+    }
+
+    public function scheduleStock(): void
+    {
+        $config = $this->connection->config();
+        if ($config['enabled'] && $config['auto_stock'] && function_exists('as_has_scheduled_action')
+            && !as_has_scheduled_action(self::STOCK_ACTION, [], self::PAGE)) {
+            as_schedule_recurring_action(time() + 15 * MINUTE_IN_SECONDS, 15 * MINUTE_IN_SECONDS, self::STOCK_ACTION, [], self::PAGE, true);
+        }
+    }
+
+    public static function clearStockSchedule(): void
+    {
+        if (function_exists('as_unschedule_all_actions')) {
+            as_unschedule_all_actions(self::STOCK_ACTION, [], self::PAGE);
+        }
+    }
+
+    public function runScheduledStockRefresh(): void
+    {
+        try {
+            $this->recordStock(true);
+        } catch (\RuntimeException|\JsonException $error) {
+            // The Action Scheduler log and the catalogue page both show the failed attempt.
+            throw new \RuntimeException('Očitavanje zalihe nije uspjelo.', 0, $error);
+        }
+    }
+
+    private function recordStock(bool $scheduled = false): void
+    {
+        $result = ['time' => time()];
+        try {
+            $items = $this->catalogue->refreshStock($scheduled);
+            if ($items) {
+                update_option(self::STOCK_RESULT, $result + ['items' => $items], false);
+            }
+        } catch (\RuntimeException|\JsonException $error) {
+            update_option(self::STOCK_RESULT, $result + ['error' => $error->getMessage()], false);
+            throw $error;
         }
     }
 
@@ -38,13 +83,24 @@ final class Admin
         }
         check_admin_referer(self::ACTION);
         $operation = $_POST['operation'] ?? '';
-        if (!in_array($operation, ['settings', 'import'], true)) {
+        if (!in_array($operation, ['settings', 'import', 'stock'], true)) {
             wp_die('Nepoznata radnja.', '', ['response' => 400]);
         }
         try {
             if ($operation === 'settings') {
                 $this->connection->save(wp_unslash($_POST));
                 delete_transient('bl_catalog_result_' . get_current_user_id());
+                if ($this->connection->role() === 'import') {
+                    $config = $this->connection->config();
+                    if ($config['enabled'] && $config['auto_stock']) {
+                        $this->scheduleStock();
+                    } else {
+                        self::clearStockSchedule();
+                    }
+                    delete_option(self::STOCK_RESULT);
+                }
+            } elseif ($operation === 'stock') {
+                $this->recordStock();
             } else {
                 $result = $this->catalogue->import();
                 set_transient('bl_catalog_result_' . get_current_user_id(), $result, HOUR_IN_SECONDS);
@@ -91,12 +147,20 @@ final class Admin
             echo '<p>Ključ je spremljen. Prazno polje zadržava postojeći ključ.</p>';
         }
         echo '<p><label><input type="checkbox" name="enabled" value="1" ' . checked($config['enabled'], true, false) . '> Uključi vezu kataloga</label></p>';
+        if ($import) {
+            echo '<p><label><input type="checkbox" name="auto_stock" value="1" ' . checked($config['auto_stock'], true, false) . '> Očitavaj izvornu zalihu svakih 15 minuta</label></p>';
+        }
         submit_button('Spremi postavke');
         echo '</form>';
         if ($import && $config['enabled']) {
             $this->form('import');
             submit_button('Uvezi u skice', 'secondary');
             echo '</form>';
+            $this->form('stock');
+            submit_button('Osvježi samo izvornu zalihu', 'secondary');
+            echo '</form>';
+            echo '<p>Očitanje se prikazuje u administraciji. Za prodaju je potrebna veza koja može rezervirati zalihu.</p>';
+            $this->stockResult();
             $result = get_transient('bl_catalog_result_' . get_current_user_id());
             if (is_array($result)) {
                 echo '<h2>Rezultat posljednjeg uvoza</h2><ul>';
@@ -110,5 +174,32 @@ final class Admin
             }
         }
         echo '</div>';
+    }
+
+    private function stockResult(): void
+    {
+        $result = get_option(self::STOCK_RESULT);
+        if (!is_array($result)) {
+            return;
+        }
+        echo '<h2>Zadnje očitanje zalihe</h2><p>' . esc_html(wp_date('d.m.Y. H:i:s', $result['time'])) . '</p>';
+        if (isset($result['error'])) {
+            echo '<p>' . esc_html($result['error']) . '</p>';
+            return;
+        }
+        echo '<ul>';
+        foreach ($result['items'] as $id) {
+            $product = wc_get_product($id);
+            $stock = $product ? $product->get_meta('_bl_catalog_source') : null;
+            if (!$product || !is_array($stock)) {
+                continue;
+            }
+            $status = ['instock' => 'na zalihi', 'outofstock' => 'rasprodano', 'onbackorder' => 'dostupno uz narudžbu'];
+            printf('<li><a href="%s">%s</a> · %s · %s</li>',
+                esc_url(get_edit_post_link($id, 'raw')), esc_html($product->get_name()),
+                esc_html($stock['quantity'] ?? 'bez brojčane količine'),
+                esc_html($status[$stock['stock_status'] ?? ''] ?? ''));
+        }
+        echo '</ul>';
     }
 }

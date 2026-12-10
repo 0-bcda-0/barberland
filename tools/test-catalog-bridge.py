@@ -78,7 +78,7 @@ add_filter('pre_option_active_plugins', static function () {
     return ['woocommerce/woocommerce.php', 'barberland-catalog-bridge/barberland-catalog-bridge.php'];
 });
 add_filter('pre_http_request', static function ($value, $options, $url) {
-    return preg_match('~^http://127\\.0\\.0\\.1:9448/wp-json/barberland-catalog/v1/products(?:\\?product=1)?$~D', $url)
+    return preg_match('~^http://127\\.0\\.0\\.1:9448/wp-json/barberland-catalog/v1/(?:stock|products(?:\\?product=1)?)$~D', $url)
         ? $value : new WP_Error('bl_catalog_test_offline');
 }, PHP_INT_MAX, 3);
 add_filter('pre_wp_mail', '__return_false', PHP_INT_MAX);
@@ -120,8 +120,9 @@ add_filter('pre_wp_mail', '__return_false', PHP_INT_MAX);
             time.sleep(0.1)
     else:
         raise RuntimeError('Disposable supplier did not start.')
-    result = subprocess.run([php, repo / 'tests/catalog-bridge.php', sites['hub'], 'import'],
-                            env={**environment, 'BL_CATALOG_TEST_ITEMS': fixture['lines']})
-    if result.returncode:
-        print('\n'.join((temp / 'supplier.log').read_text().splitlines()[-20:]))
-        result.check_returncode()
+    for role, operation in [('hub', 'import'), ('supplier', 'update'), ('hub', 'refresh')]:
+        result = subprocess.run([php, repo / 'tests/catalog-bridge.php', sites[role], operation],
+                                env={**environment, 'BL_CATALOG_TEST_ITEMS': fixture['lines']})
+        if result.returncode:
+            print('\n'.join((temp / 'supplier.log').read_text().splitlines()[-20:]))
+            result.check_returncode()

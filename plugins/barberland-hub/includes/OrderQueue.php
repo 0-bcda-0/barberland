@@ -58,7 +58,7 @@ final class OrderQueue
     private static function sync(HubApi $hub, LocalSupplierClient $supplier): void
     {
         try {
-            $snapshot = $supplier->request('GET', 'catalog');
+            $snapshot = $supplier->catalogue();
             if ($pending = $hub->listing()['sync_snapshot'] ?? null) {
                 $hub->sync($pending);
             }
@@ -122,13 +122,13 @@ final class OrderQueue
             foreach ($job['parts'] as $id => $part) {
                 $reservation = $supplier->request('POST', 'reserve', [
                     'reference' => $part['reference'], 'cart' => $part['cart'], 'expected_costs' => $part['expected_costs'],
-                ]);
+                ], $id);
                 self::checkpoint($hub, $ref, $id, $reservation);
             }
             foreach ($job['parts'] as $id => $part) {
                 $result = $supplier->request('POST', 'commit', [
                     'reference' => $part['reference'], 'instruction' => $part['instruction'],
-                ]);
+                ], $id);
                 $orders[$id] = $result['woo_order_id'];
                 self::checkpoint($hub, $ref, $id, $result);
             }
@@ -151,7 +151,7 @@ final class OrderQueue
     {
         foreach ($job['parts'] as $id => $part) {
             try {
-                $cancelled = $supplier->request('POST', 'cancel', ['reference' => $part['reference']]);
+                $cancelled = $supplier->request('POST', 'cancel', ['reference' => $part['reference']], $id);
                 self::checkpoint($hub, $job['reference'], $id, $cancelled);
             } catch (LocalSupplierConflict $error) {
                 if ($error->getMessage() !== 'Unknown reservation.') {

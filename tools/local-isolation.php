@@ -9,7 +9,8 @@ add_filter('pre_http_request', static function ($preempt, array $request, string
    'POST' => 'reserve|commit|cancel',
    default => '',
   };
-  if ($route && preg_match('~^http://127\.0\.0\.1:9448/wp-json/barberland-supplier/v1/(?:'.$route.')$~D', $url)) {
+  $ports = defined('BARBERLAND_POC_SUPPLIER_KEYS') ? '(?:944[89]|9450)' : '9448';
+  if ($route && preg_match('~^http://127\.0\.0\.1:'.$ports.'/wp-json/barberland-supplier/v1/(?:'.$route.')$~D', $url)) {
    return $preempt;
   }
  }

@@ -2,11 +2,17 @@
 
 > **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](AGENTS.md).
 
-Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proizvodima više dobavljača. Ovaj repozitorij čuva poslovne dogovore, specifikaciju i **lokalni POC 0.6.0**. Dva POC dodatka rade na dvjema izoliranim lokalnim kopijama Barberlanda; nisu instalirani na aktivni webshop niti spojeni na stvarne dobavljače.
+Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proizvodima više dobavljača. Repozitorij čuva poslovne dogovore, specifikaciju i **lokalni POC 0.7.0**. Hub i Supplier testiraju se na izoliranim WooCommerce kopijama. Poseban dodatak za vezu kataloga priprema Woo skice i očitava zalihu.
 
 Ažurirano: **10. prosinca 2026.**, Europe/Zagreb.
 
-## Aktualno 0.6.0 — priprema MyGLS testnog pilota
+## 0.7.0 — tri neovisna dobavljačeva WooCommercea
+
+Lokalni Barberland šalje podnalog svakom dobavljaču na njegovu instalaciju kroz potpisani zahtjev. Izravni nalog uključuje dostavnu adresu i kontakt, a nalog za preuzimanje prikazuje nula eura pouzeća. Veza kataloga 0.2.0 dodaje ručno i periodično očitavanje izvorne Woo zalihe koje čuva Barberlandove cijene i sadržaj.
+
+[Pokretanje, provjere i preduvjeti prodaje](docs/engineering/verification-0.7.0.md)
+
+## 0.6.0 — priprema MyGLS testnog pilota
 
 Jan je potvrdio da GLS može preuzimati s različitih adresa pod Hogarovim ugovorom i doznačavati pouzeće Hogaru. MyGLS pilot priprema jedan probni paket, A4 ispisuje postojeći paket, očitava tracking i provjerava povlačenje. Automatizirani testovi koriste simulirane API odgovore. Prva provjera sa stvarnim MyGLS računom predviđena je kroz portal i uključuje jednu probnu adresnicu. Sandbox CLI ostaje dostupan za testni račun.
 

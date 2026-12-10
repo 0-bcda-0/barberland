@@ -9,7 +9,7 @@ $config = file_get_contents($site . '/wp-config.php');
 if (!str_contains($config, "define('BARBERLAND_LOCAL_POC', true)")
     || !str_contains($config, "define('WP_ENVIRONMENT_TYPE', 'local')")
     || !preg_match("~define\('DB_HOST', '127\.0\.0\.1:[0-9]{1,5}'\)~", $config)
-    || !preg_match("~define\('WP_HOME', '(http://127\.0\.0\.1:(9447|9448))'\)~", $config, $matches)) {
+    || !preg_match("~define\('WP_HOME', '(http://127\.0\.0\.1:(944[789]|9450))'\)~", $config, $matches)) {
     throw new RuntimeException('Use a prepared local peer.');
 }
 $url = $matches[1];

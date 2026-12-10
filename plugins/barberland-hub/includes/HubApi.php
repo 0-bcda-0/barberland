@@ -31,6 +31,7 @@ final class HubApi
     {
         if(($b['source_id']??'')!=='local-supplier'||!is_int($b['revision']??null)||!is_array($b['items']??null)||count($b['items'])!==5)throw new \InvalidArgumentException('Invalid source snapshot.');
         $current=$this->repo->read()['state'];
+        $this->checkSourceRevisions($b, $current);
         if($b['revision']<$current['source_revision'])throw new \DomainException('Stale inventory revision.');
         $hash=hash('sha256',wp_json_encode($b));
         if($b['revision']===$current['source_revision']){if(($current['source_hash']??'')!==$hash)throw new \DomainException('Revision payload conflict.');return ['revision'=>$b['revision'],'products'=>$current['products']];}
@@ -40,7 +41,8 @@ final class HubApi
             foreach(['supplier_id','location_id','collectable'] as $field)if(($i[$field]??null)!==Fixtures::catalogue()[$sku][$field])throw new \InvalidArgumentException('Unsupported fixture routing.');
             $png=base64_decode($i['image_base64']??'',true);if($png===false||strlen($png)>1000000||substr($png,0,8)!==hex2bin('89504e470d0a1a0a'))throw new \InvalidArgumentException('Invalid fixture image.');
         }
-        $this->repo->transact(static function(array &$s)use($b,$hash){
+        $this->repo->transact(function(array &$s)use($b,$hash){
+            $this->checkSourceRevisions($b, $s);
             if($b['revision']<$s['source_revision'])throw new \DomainException('Stale concurrent snapshot.');
             if(isset($s['sync_claim']) && $s['sync_claim']!==$hash)throw new \DomainException('Another sync is in progress; resume its snapshot.');
             $s['sync_claim']=$hash;$s['sync_snapshot']=$b;
@@ -59,8 +61,30 @@ final class HubApi
             $p->set_status('publish');$p->set_manage_stock(true);$p->set_stock_quantity($i['quantity']);$p->set_stock_status($i['quantity']>0?'instock':'outofstock');$p->update_meta_data('_bl_remote_source',$sku);$p->update_meta_data('_barberland_poc_fixture','1');$p->update_meta_data('_bl_purchase_minor',$i['cost_minor']);$ids[$sku]=$p->save();
             unset($i['image_base64']);$i['price_minor']=Money::parse((string)$p->get_price());$catalogue[$sku]=$i;
         }
-        $this->repo->transact(static function(array &$s)use($b,$hash,$catalogue,$ids){if($b['revision']<$s['source_revision'])throw new \DomainException('Concurrent stale sync.');unset($s['sync_claim'],$s['sync_snapshot']);$s['source_revision']=$b['revision'];$s['source_hash']=$hash;$s['catalogue']=$catalogue;$s['products']=$ids;});
+        $this->repo->transact(static function(array &$s)use($b,$hash,$catalogue,$ids){if($b['revision']<$s['source_revision'])throw new \DomainException('Concurrent stale sync.');unset($s['sync_claim'],$s['sync_snapshot']);$s['source_revision']=$b['revision'];$s['source_revisions']=$b['source_revisions']??[];$s['source_hash']=$hash;$s['catalogue']=$catalogue;$s['products']=$ids;});
         return ['revision'=>$b['revision'],'products'=>$ids];
+    }
+
+    private function checkSourceRevisions(array $snapshot, array $state): void
+    {
+        if (!defined('BARBERLAND_POC_SUPPLIER_KEYS')) {
+            return;
+        }
+        $revisions = $snapshot['source_revisions'] ?? null;
+        if (!is_array($revisions) || count($revisions) !== count(BARBERLAND_POC_SUPPLIER_KEYS)) {
+            throw new \InvalidArgumentException('Missing supplier snapshot revisions.');
+        }
+        foreach (BARBERLAND_POC_SUPPLIER_KEYS as $id => $key) {
+            if (!is_int($revisions[$id] ?? null) || $revisions[$id] < 0) {
+                throw new \InvalidArgumentException('Invalid supplier snapshot revision.');
+            }
+            if ($revisions[$id] < ($state['source_revisions'][$id] ?? 0)) {
+                throw new \DomainException('Stale supplier snapshot revision.');
+            }
+        }
+        if (array_sum($revisions) !== $snapshot['revision']) {
+            throw new \InvalidArgumentException('Supplier snapshot revisions do not match.');
+        }
     }
     public function shipments(string $ref): array
     {
@@ -120,7 +144,25 @@ final class HubApi
         $job = $this->repo->transact(static function(array &$s)use($ref,$cart,$hash,$expected,$checkout){
             if(isset($s['jobs'][$ref])){if($s['jobs'][$ref]['hash']!==$hash || ($expected!==null && $expected!==hash('sha256',wp_json_encode($s['jobs'][$ref]['plan']))))throw new \DomainException('Cart reference conflict.');if($checkout && ($s['jobs'][$ref]['checkout_order_id'] ?? null)!==$checkout->get_id())throw new \DomainException('Ova potvrda kupnje već je poslana.');return $s['jobs'][$ref];}
             $plan=self::quote($s['catalogue'],$cart);$parts=[];if($expected!==null&&!hash_equals($expected,hash('sha256',wp_json_encode($plan))))throw new \DomainException('Offer changed; preview again.');
-            foreach($plan['packages'] as $package)foreach($package['lines'] as $line){$id=$line['supplier_id'];$parts[$id]['reference']=$ref.'--'.$id;$parts[$id]['cart'][$line['sku']]=$line['quantity'];$parts[$id]['expected_costs'][$line['sku']]=$line['cost_minor'];$parts[$id]['instruction']=['mode'=>$package['mode']==='direct'?'DIRECT_TO_CUSTOMER':'HOLD_FOR_BARBERLAND_PICKUP','cod_minor'=>$package['mode']==='direct'?$package['cod_minor']:0];}
+            foreach ($plan['packages'] as $package) {
+                $direct = $package['mode'] === 'direct';
+                $instruction = [
+                    'mode' => $direct ? 'DIRECT_TO_CUSTOMER' : 'HOLD_FOR_BARBERLAND_PICKUP',
+                    'cod_minor' => $direct ? $package['cod_minor'] : 0,
+                ];
+                if ($direct && $checkout) {
+                    $address = $checkout->get_address($checkout->get_shipping_address_1() !== '' ? 'shipping' : 'billing');
+                    $address['phone'] = $checkout->get_shipping_phone() ?: $checkout->get_billing_phone();
+                    $instruction['delivery'] = Protocol::deliveryAddress($address);
+                }
+                foreach ($package['lines'] as $line) {
+                    $id = $line['supplier_id'];
+                    $parts[$id]['reference'] = $ref . '--' . $id;
+                    $parts[$id]['cart'][$line['sku']] = $line['quantity'];
+                    $parts[$id]['expected_costs'][$line['sku']] = $line['cost_minor'];
+                    $parts[$id]['instruction'] = $instruction;
+                }
+            }
             if ($checkout && Money::parse((string) $checkout->get_total()) !== $plan['total_minor']) {
                 throw new \DomainException('Ukupni iznos se promijenio. Ponovno pregledajte dostavu.');
             }

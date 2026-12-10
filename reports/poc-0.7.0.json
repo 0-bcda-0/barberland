@@ -1,0 +1,123 @@
+{
+  "date": "2026-12-10",
+  "hub_supplier_version": "0.7.0",
+  "catalogue_bridge_version": "0.2.0",
+  "native_stack": {
+    "wordpress": "7.1.5",
+    "woocommerce": "11.3.1",
+    "php": "8.4.27",
+    "mariadb": "11.8.9"
+  },
+  "checkouts": {
+    "separate_suppliers_hpos": {
+      "race_winner": "hub",
+      "erp_replay": "stale_absolute_value_makes_sold_unit_sellable",
+      "invoice_boundary": {
+        "verified": "Woo order records only",
+        "buyer_total_minor": 8500,
+        "supplier_work_totals_minor": {
+          "mock-a": 3570,
+          "mock-b": 2380
+        },
+        "parcel_cod_minor": [
+          3400,
+          5100
+        ]
+      },
+      "invoice_rest": {
+        "status": "on-hold",
+        "shipping": "7.00",
+        "total": "41.00",
+        "sku_prefix": "REMOTE-",
+        "excluded_by_processing_filter": true
+      },
+      "passed": 69,
+      "wordpress_checkout": "classic guest checkout using loopback",
+      "wordpress_peers": 4,
+      "native_stock": true,
+      "hpos": true,
+      "production_requests": 0
+    },
+    "separate_suppliers_legacy": {
+      "race_winner": "hub",
+      "erp_replay": "stale_absolute_value_makes_sold_unit_sellable",
+      "invoice_boundary": {
+        "verified": "Woo order records only",
+        "buyer_total_minor": 8500,
+        "supplier_work_totals_minor": {
+          "mock-a": 3570,
+          "mock-b": 2380
+        },
+        "parcel_cod_minor": [
+          3400,
+          5100
+        ]
+      },
+      "invoice_rest": {
+        "status": "on-hold",
+        "shipping": "7.00",
+        "total": "41.00",
+        "sku_prefix": "REMOTE-",
+        "excluded_by_processing_filter": true
+      },
+      "passed": 69,
+      "wordpress_checkout": "classic guest checkout using loopback",
+      "wordpress_peers": 4,
+      "native_stock": true,
+      "hpos": false,
+      "production_requests": 0
+    },
+    "single_supplier_legacy": {
+      "race_winner": "hub",
+      "erp_replay": null,
+      "invoice_boundary": {
+        "verified": "Woo order records only",
+        "buyer_total_minor": 8500,
+        "supplier_work_totals_minor": {
+          "mock-a": 3570,
+          "mock-b": 2380
+        },
+        "parcel_cod_minor": [
+          3400,
+          5100
+        ]
+      },
+      "invoice_rest": {
+        "status": "on-hold",
+        "shipping": "7.00",
+        "total": "41.00",
+        "sku_prefix": "REMOTE-",
+        "excluded_by_processing_filter": true
+      },
+      "passed": 58,
+      "wordpress_checkout": "classic guest checkout using loopback",
+      "wordpress_peers": 2,
+      "native_stock": true,
+      "hpos": false,
+      "production_requests": 0
+    }
+  },
+  "catalogue_bridge": {
+    "legacy": {
+      "catalogue": 22,
+      "stock": 11
+    },
+    "hpos": {
+      "catalogue": 22,
+      "stock": 11
+    }
+  },
+  "business_domain": 41,
+  "mygls_mock_contract": 33,
+  "assertions_total": 336,
+  "hosted_smoke_test": {
+    "site": "https://barberland.hr",
+    "active_catalogue_bridge": "0.2.0",
+    "admin_menu_opened": true,
+    "connection_enabled": false,
+    "automatic_stock_enabled": false
+  },
+  "external_supplier_requests": 0,
+  "synesis_requests": 0,
+  "mygls_authenticated_requests": 0
+}

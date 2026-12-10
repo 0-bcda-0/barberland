@@ -18,12 +18,17 @@ final class Catalogue
             register_rest_route('barberland-catalog/v1', '/products', [
                 'methods' => 'GET',
                 'permission_callback' => [$this->connection, 'allow'],
-                'callback' => [$this, 'export'],
+                'callback' => fn () => $this->export(),
+            ]);
+            register_rest_route('barberland-catalog/v1', '/stock', [
+                'methods' => 'GET',
+                'permission_callback' => [$this->connection, 'allow'],
+                'callback' => fn () => $this->export(true),
             ]);
         }
     }
 
-    public function export(): \WP_REST_Response|\WP_Error
+    public function export(bool $stockOnly = false): \WP_REST_Response|\WP_Error
     {
         $config = $this->connection->config();
         $items = [];
@@ -39,6 +44,16 @@ final class Catalogue
                 || ($type === 'variation' && (!$parent || $parent->get_status() !== 'publish' || $parent->get_catalog_visibility() === 'hidden'))) {
                 return new \WP_Error('bl_catalog_product', 'Odaberi jednostavan proizvod ili konkretnu objavljenu varijaciju za ID ' . $id . '.', ['status' => 409]);
             }
+            $stock = $product->managing_stock() ? $product->get_stock_quantity() : null;
+            $entry = [
+                'id' => $id,
+                'identifier' => $identifier,
+                'quantity' => $stock === null ? null : (string) $stock,
+            ];
+            if ($stockOnly) {
+                $items[] = $entry + ['stock_status' => $product->get_stock_status()];
+                continue;
+            }
             if ($product->get_price() === '') {
                 return new \WP_Error('bl_catalog_product', 'Nedostaje cijena proizvoda ID ' . $id . '.', ['status' => 409]);
             }
@@ -47,11 +62,8 @@ final class Catalogue
             } catch (\RuntimeException $error) {
                 return new \WP_Error('bl_catalog_product', $error->getMessage() . ' ID ' . $id . '.', ['status' => 409]);
             }
-            $stock = $product->managing_stock() ? $product->get_stock_quantity() : null;
-            $items[] = [
-                'id' => $id,
+            $items[] = $entry + [
                 'parent_id' => $parent ? $parent->get_id() : 0,
-                'identifier' => $identifier,
                 'sku' => $product->get_sku(),
                 'ean' => $this->ean($product),
                 'name' => $product->get_name(),
@@ -59,7 +71,6 @@ final class Catalogue
                 'short_description' => $product->get_short_description(),
                 'price' => $product->get_price(),
                 'currency' => get_woocommerce_currency(),
-                'quantity' => $stock === null ? null : (string) $stock,
                 'image' => $image,
             ];
         }
@@ -107,21 +118,16 @@ final class Catalogue
 
     public function import(): array
     {
-        global $wpdb;
         if ($this->connection->role() !== 'import') {
             throw new \RuntimeException('Uvoz je dostupan na Barberlandu.');
         }
-        $config = $this->connection->config();
-        $items = $this->validate($this->connection->fetch($config), $config['items']);
-        $lock = 'bl_catalog_' . substr(hash('sha256', DB_NAME . ':' . $wpdb->prefix), 0, 40);
-        if ((int) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 5)', $lock)) !== 1) {
-            throw new \RuntimeException('Drugi uvoz kataloga je u tijeku.');
-        }
-        try {
+        return $this->connection->withLock(function (): array {
+            $config = $this->connection->config();
+            $items = $this->validate($this->connection->fetch($config), $config['items']);
             $prepared = [];
             $localSkus = [];
             foreach ($items as $item) {
-                $sourceKey = hash('sha256', $config['origin'] . ':' . $item['id']);
+                $sourceKey = $this->sourceKey($config['origin'], $item['id']);
                 $localSku = $item['sku'] ?: $item['identifier'];
                 $id = $this->existing('product', self::PRODUCT_KEY, $sourceKey);
                 $product = $id ? wc_get_product($id) : new \WC_Product_Simple();
@@ -139,9 +145,61 @@ final class Catalogue
                 $result[$item['id']] = $this->saveProduct($product, $item, $sourceKey, $localSku, $config['origin']);
             }
             return $result;
-        } finally {
-            $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
-        }
+        });
+    }
+
+    public function refreshStock(bool $scheduled = false): array
+    {
+        return $this->connection->withLock(function () use ($scheduled): array {
+            $config = $this->connection->config();
+            if ($scheduled && (!$config['enabled'] || !$config['auto_stock'])) {
+                return [];
+            }
+            $expected = $config['items'];
+            $entries = $this->connection->fetch($config, true);
+            if (!$expected || count($entries) !== count($expected)) {
+                throw new \RuntimeException('Broj stanja zalihe ne odgovara dogovorenom katalogu.');
+            }
+            $updates = [];
+            foreach ($entries as $entry) {
+                $sourceId = $entry['id'] ?? null;
+                if (!is_int($sourceId) || !isset($expected[$sourceId]) || isset($updates[$sourceId])
+                    || $expected[$sourceId] !== ($entry['identifier'] ?? null) || !array_key_exists('quantity', $entry)
+                    || !$this->validQuantity($entry['quantity'])
+                    || !in_array($entry['stock_status'] ?? '', ['instock', 'outofstock', 'onbackorder'], true)) {
+                    throw new \RuntimeException('Stanje zalihe ne odgovara dogovorenom artiklu.');
+                }
+                $id = $this->existing('product', self::PRODUCT_KEY, $this->sourceKey($config['origin'], $sourceId));
+                $product = $id ? wc_get_product($id) : null;
+                $source = $product ? $product->get_meta('_bl_catalog_source') : null;
+                if (!is_array($source) || ($source['origin'] ?? null) !== $config['origin'] || ($source['id'] ?? null) !== $sourceId
+                    || $product->get_status() === 'trash'
+                    || !in_array($expected[$sourceId], [$source['sku'] ?? null, $source['ean'] ?? null], true)) {
+                    throw new \RuntimeException('Prvo uvezi ili vrati skicu za izvorni ID ' . $sourceId . '.');
+                }
+                $source['quantity'] = $entry['quantity'];
+                $source['stock_status'] = $entry['stock_status'];
+                $source['stock_checked_at'] = time();
+                $updates[$sourceId] = [$product, $source];
+            }
+            $result = [];
+            foreach ($updates as $sourceId => [$product, $source]) {
+                $product->update_meta_data('_bl_catalog_source', $source);
+                $product->save_meta_data();
+                $result[$sourceId] = $product->get_id();
+            }
+            return $result;
+        });
+    }
+
+    private function sourceKey(string $origin, int $id): string
+    {
+        return hash('sha256', $origin . ':' . $id);
+    }
+
+    private function validQuantity(mixed $value): bool
+    {
+        return $value === null || (is_string($value) && (bool) preg_match('/^-?[0-9]{1,14}(?:\.[0-9]{1,8})?$/D', $value));
     }
 
     private function validate(array $products, array $expected): array
@@ -165,7 +223,7 @@ final class Catalogue
             }
             if (sanitize_text_field($item['name']) === '' || strlen($item['sku']) > 80 || strlen($item['ean']) > 80
                 || !in_array($item['identifier'], [$item['sku'], $item['ean']], true)
-                || ($item['quantity'] !== null && (!is_string($item['quantity']) || !is_numeric($item['quantity'])))) {
+                || !$this->validQuantity($item['quantity'])) {
                 throw new \RuntimeException('Katalog sadrži nevaljan naziv, SKU ili stanje zalihe.');
             }
             $item['image'] = $this->decodeImage($item['image'] ?? null);

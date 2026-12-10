@@ -20,6 +20,7 @@ parser.add_argument('--serve', action='store_true', help='Open the disposable si
 parser.add_argument('--hpos', action='store_true', help='Use WooCommerce HPOS on both peers')
 parser.add_argument('--erp-replay', action='store_true', help='Check a stale ERP write using synthetic Woo stock')
 parser.add_argument('--invoice-boundary', action='store_true', help='Compare the buyer and supplier orders in the five-unit pilot')
+parser.add_argument('--split-suppliers', action='store_true', help='Use a separate Woo database and HTTP endpoint per supplier')
 args = parser.parse_args()
 repo = Path(__file__).resolve().parent.parent
 destination = args.destination.resolve()
@@ -50,7 +51,8 @@ base = ['--basedir=' + str(args.mariadb_base.resolve())] if args.mariadb_base el
 destination.mkdir(mode=0o700, parents=True)
 peer_root = destination / 'peers'
 db_root = destination / 'db'
-subprocess.run([sys.executable, repo / 'tools/prepare-peers.py', args.source.resolve(), peer_root, '--native'], check=True)
+subprocess.run([sys.executable, repo / 'tools/prepare-peers.py', args.source.resolve(), peer_root, '--native',
+                *(['--split-suppliers'] if args.split_suppliers else [])], check=True)
 subprocess.run([
     install, '--no-defaults', *base, '--datadir=' + str(db_root),
     '--auth-root-authentication-method=normal', '--skip-test-db', '--skip-name-resolve',
@@ -106,7 +108,12 @@ try:
             raise RuntimeError('Unexpected local WordPress bootstrap.')
         queue_settings = "define('BARBERLAND_POC_WP_QUEUE', true);\n"
         if role == 'hub':
-            queue_settings += f"define('BARBERLAND_POC_SUPPLIER_SECRET', '{peers['supplier']['secret']}');\n"
+            if args.split_suppliers:
+                pairs = [f"'{supplier}' => '{peers[peer]['secret']}'" for supplier, peer in
+                         [('mock-a', 'supplier'), ('mock-b', 'supplier_b'), ('mock-c', 'supplier_c')]]
+                queue_settings += f"define('BARBERLAND_POC_SUPPLIER_KEYS', [{', '.join(pairs)}]);\n"
+            else:
+                queue_settings += f"define('BARBERLAND_POC_SUPPLIER_SECRET', '{peers['supplier']['secret']}');\n"
         wp_config.write_text(source.replace(marker, queue_settings + marker))
         wp_config.chmod(0o600)
         local_admin[role] = {'username': 'barberland_poc', 'password': secrets.token_urlsafe(24), 'url': record['url'] + '/wp-admin/'}
@@ -119,7 +126,8 @@ try:
         shutil.copyfile(repo / 'tests/native-stock-barrier.php', peer_root / 'supplier/wp-content/mu-plugins/100-stock-race.php')
     engines = subprocess.check_output(client + [
         '-N', '-e', "SELECT table_schema,engine FROM information_schema.tables "
-        "WHERE table_schema IN ('barberland_hub','barberland_supplier') AND table_type='BASE TABLE' AND engine <> 'InnoDB' ORDER BY table_schema",
+        "WHERE table_schema IN ('barberland_hub','barberland_supplier','barberland_supplier_b','barberland_supplier_c') "
+        "AND table_type='BASE TABLE' AND engine <> 'InnoDB' ORDER BY table_schema",
     ], text=True).splitlines()
     if engines:
         raise RuntimeError(f'Unexpected Woo reservation storage engines: {engines}')
@@ -144,16 +152,23 @@ try:
         *(['--invoice-boundary'] if args.invoice_boundary else []),
     ], check=True, cwd=repo, env=env)
     # Catalogue availability clamps at zero, so verify the persisted quantity too.
-    table = subprocess.check_output(client + ['-N', '-D', 'barberland_supplier', '-e', "SHOW TABLES LIKE '%postmeta'"], text=True).strip()
-    if not re.fullmatch(r'[A-Za-z0-9_]+', table):
-        raise RuntimeError('Expected one Woo product metadata table.')
-    rows = subprocess.check_output(client + [
-        '-N', '-D', 'barberland_supplier', '-e',
-        f"SELECT sku.meta_value, stock.meta_value FROM `{table}` AS sku "
-        f"JOIN `{table}` AS stock ON stock.post_id=sku.post_id AND stock.meta_key='_stock' "
-        "WHERE sku.meta_key='_sku' AND sku.meta_value LIKE 'SOURCE-POC-%' ORDER BY sku.meta_value",
-    ], text=True).splitlines()
-    quantities = {sku: int(quantity) for sku, quantity in (row.split('\t') for row in rows)}
+    quantities = {}
+    for role in peers.keys() - {'hub'}:
+        db_name = f'barberland_{role}'
+        table = subprocess.check_output(client + ['-N', '-D', db_name, '-e', "SHOW TABLES LIKE '%postmeta'"], text=True).strip()
+        if not re.fullmatch(r'[A-Za-z0-9_]+', table):
+            raise RuntimeError('Expected one Woo product metadata table.')
+        rows = subprocess.check_output(client + [
+            '-N', '-D', db_name, '-e',
+            f"SELECT sku.meta_value, stock.meta_value FROM `{table}` AS sku "
+            f"JOIN `{table}` AS stock ON stock.post_id=sku.post_id AND stock.meta_key='_stock' "
+            "WHERE sku.meta_key='_sku' AND sku.meta_value LIKE 'SOURCE-POC-%' ORDER BY sku.meta_value",
+        ], text=True).splitlines()
+        for row in rows:
+            sku, quantity = row.split('\t')
+            if sku in quantities:
+                raise RuntimeError(f'Synthetic SKU exists at more than one supplier: {sku}')
+            quantities[sku] = int(quantity)
     if len(quantities) != 5 or any(quantity < 0 for quantity in quantities.values()):
         raise RuntimeError(f'Unexpected Woo source stock: {quantities}')
     print(json.dumps({'persisted_nonnegative_woo_stock': quantities}), flush=True)

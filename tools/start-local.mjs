@@ -7,7 +7,10 @@ import { createRequire } from 'node:module';
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const site = realpathSync(process.argv[2] || path.join(root, 'site'));
 const port = process.env.BARBERLAND_POC_PORT || '9447';
-if (!['9447','9448'].includes(port)) throw new Error('Only fixed local POC ports are permitted.');
+const native = process.env.BARBERLAND_NATIVE_PHP;
+if (!(native ? ['9447', '9448', '9449', '9450'] : ['9447', '9448']).includes(port)) {
+    throw new Error('Only fixed local POC ports are permitted.');
+}
 const config = readFileSync(path.join(site, 'wp-config.php'), 'utf8');
 if (!/define\(\s*['"]BARBERLAND_LOCAL_POC['"]\s*,\s*true\s*\)/.test(config)
     || !/define\(\s*['"]WP_ENVIRONMENT_TYPE['"]\s*,\s*['"]local['"]\s*\)/.test(config)) {
@@ -15,7 +18,6 @@ if (!/define\(\s*['"]BARBERLAND_LOCAL_POC['"]\s*,\s*true\s*\)/.test(config)
 }
 const require = createRequire(import.meta.url);
 const cli = path.join(path.dirname(require.resolve('@wp-playground/cli/package.json')), 'wp-playground.js');
-const native = process.env.BARBERLAND_NATIVE_PHP;
 if (native && !/define\(\s*['"]DB_HOST['"]\s*,\s*['"]127\.0\.0\.1:[0-9]{1,5}['"]\s*\)/.test(config)) {
     throw new Error('Native POC requires the prepared loopback database.');
 }

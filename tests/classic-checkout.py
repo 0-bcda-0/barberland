@@ -30,6 +30,9 @@ if (args.race_barrier or args.invoice_boundary) and not os.getenv('BARBERLAND_NA
     raise SystemExit('The parallel checkout and invoice checks require native PHP and MariaDB.')
 config = json.loads(args.config.read_text())
 origins = {'hub': 'http://127.0.0.1:9447', 'supplier': 'http://127.0.0.1:9448'}
+split = 'supplier_b' in config
+if split:
+    origins.update(supplier_b='http://127.0.0.1:9449', supplier_c='http://127.0.0.1:9450')
 if any(config[role]['url'] != url for role, url in origins.items()):
     raise SystemExit('Only prepared loopback peers are supported.')
 repo = Path(__file__).resolve().parent.parent
@@ -58,7 +61,7 @@ class Inputs(HTMLParser):
 
 class LocalRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if urllib.parse.urlsplit(newurl).netloc not in ('127.0.0.1:9447', '127.0.0.1:9448'):
+        if urllib.parse.urlsplit(newurl).netloc not in {urllib.parse.urlsplit(url).netloc for url in origins.values()}:
             raise RuntimeError('External redirect blocked')
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
@@ -78,14 +81,15 @@ def check(value, label):
     print(json.dumps({'check': label}, ensure_ascii=False), flush=True)
 
 
-def api(role, endpoint, payload=None):
-    route = f'/barberland-{role}/v1/{endpoint}'
+def api(role, endpoint, payload=None, *, signer=None):
+    namespace = 'hub' if role == 'hub' else 'supplier'
+    route = f'/barberland-{namespace}/v1/{endpoint}'
     body = json.dumps(payload).encode() if payload is not None else b''
     method = 'POST' if payload is not None else 'GET'
     stamp = str(int(time.time()))
     nonce = secrets.token_hex(16)
     canonical = '\n'.join([method, route, hashlib.sha256(body).hexdigest(), stamp, nonce, 'local-peer'])
-    signature = hmac.new(config[role]['secret'].encode(), canonical.encode(), hashlib.sha256).hexdigest()
+    signature = hmac.new(config[signer or role]['secret'].encode(), canonical.encode(), hashlib.sha256).hexdigest()
     headers = {'Cookie': 'playground_auto_login_already_happened=1', 'Content-Type': 'application/json',
                'X-BL-Key-Id': 'local-peer', 'X-BL-Timestamp': stamp, 'X-BL-Nonce': nonce, 'X-BL-Signature': signature}
     request = urllib.request.Request(origins[role] + '/wp-json' + route, body if payload is not None else None, headers, method=method)
@@ -145,6 +149,49 @@ def reserve(reference):
 
 def supplier_stock():
     return api('supplier', 'catalog')['items']['POC-A-CLIPPER']['quantity']
+
+
+def source_peer(supplier_id):
+    return {'mock-b': 'supplier_b', 'mock-c': 'supplier_c'}.get(supplier_id, 'supplier') if split else 'supplier'
+
+
+def source_item(sku):
+    return api(source_peer('mock-' + sku.split('-')[1].lower()), 'catalog')['items'][sku]
+
+
+def check_supplier_isolation():
+    expected = {
+        'mock-a': {'POC-A-WAX', 'POC-A-CLIPPER'},
+        'mock-b': {'POC-B-BRUSH', 'POC-B-CLIPPER'},
+        'mock-c': {'POC-C-DRYER'},
+    }
+    for supplier, skus in expected.items():
+        snapshot = api(source_peer(supplier), 'catalog')
+        check(snapshot['source_id'] == supplier and set(snapshot['items']) == skus, f'{supplier} exposes only its own Woo products')
+    try:
+        api('supplier_b', 'catalog', signer='supplier')
+    except urllib.error.HTTPError as error:
+        check(error.code == 401, 'Supplier A key cannot access supplier B')
+    else:
+        raise AssertionError('Supplier B accepted a different key.')
+    try:
+        api('supplier_b', 'reserve', {'reference': 'wrong-local-supplier', 'cart': {'POC-A-WAX': 1},
+                                    'expected_costs': {'POC-A-WAX': 1190}})
+    except urllib.error.HTTPError as error:
+        check(error.code == 400, 'Supplier B rejects a reservation for a product owned by A')
+    else:
+        raise AssertionError('Supplier B accepted a product from A.')
+    state = api('hub', 'jobs')
+    stale = dict(state['source_revisions'])
+    stale['mock-b'] -= 1
+    stale['mock-a'] += 2
+    try:
+        api('hub', 'sync', {'source_id': 'local-supplier', 'revision': sum(stale.values()),
+                           'source_revisions': stale, 'items': state['catalogue']})
+    except urllib.error.HTTPError as error:
+        check(error.code == 409, 'A fresher supplier cannot mask the stale revision of another supplier')
+    else:
+        raise AssertionError('Hub accepted a mixed stale snapshot.')
 
 
 def wait_job(ref, status):
@@ -211,12 +258,17 @@ def invoice_boundary(projection):
           'One confirmed customer order points to two supplier Woo orders')
     supplier_totals = {}
     for supplier, sku, quantity, total in [('mock-a', wax, 3, 3570), ('mock-b', brush, 2, 2380)]:
-        order = inspect_order('supplier', job['supplier_orders'][supplier])
+        order = inspect_order(source_peer(supplier), job['supplier_orders'][supplier])
         check(order['role'] == 'supplier' and order['status'] == 'bl-poc'
               and order['reference'] == job['parts'][supplier]['reference'],
               'Supplier record retains its separate operational type and reference')
         check(order['total_minor'] == total and order['lines'] == {sku: {'quantity': quantity, 'total_minor': total}},
               'Supplier sees only its items at the synthetic purchase price')
+        check(order['instruction']['mode'] == 'DIRECT_TO_CUSTOMER'
+              and order['shipping']['address_1'] == 'Probna ulica 1'
+              and order['shipping']['phone'] == '0910000000'
+              and order['billing_company'] == 'Hogar — lokalni POC' and order['billing_email'] == '',
+              'Direct supplier receives only the shipping contact, separate from Hogar billing')
         supplier_totals[supplier] = order['total_minor']
     parcels = api('hub', 'shipments', {'reference': job['reference']})
     check(len(parcels) == 2 and sorted(parcel['cod_minor'] for parcel in parcels.values()) == [3400, 5100]
@@ -262,13 +314,14 @@ def replay_stale_erp_stock(reference):
     # The fixture hook takes a delta. Compute the delta from the current Woo
     # quantity so it models setting a known old absolute value on this SKU.
     sku = 'POC-B-CLIPPER'
+    peer = source_peer('mock-b')
 
     def quantity():
-        return api('supplier', 'catalog')['items'][sku]['quantity']
+        return api(peer, 'catalog')['items'][sku]['quantity']
 
     def adjust(suffix, delta):
         if delta:
-            api('supplier', 'fixture-adjust', {'reference': reference + suffix, 'sku': sku, 'delta': delta})
+            api(peer, 'fixture-adjust', {'reference': reference + suffix, 'sku': sku, 'delta': delta})
 
     initial = quantity()
     adjust('-seed', 1 - initial)
@@ -344,11 +397,13 @@ def run():
     else:
         raise AssertionError('Local sites did not start')
 
-    source = api('supplier', 'catalog')['items']
     projection = until(lambda: api('hub', 'projection')['products'])
+    source = {sku: source_item(sku) for sku in projection}
     sku = 'POC-A-CLIPPER'
     admin_paths = [line for line in log if 'Probna kupnja' in line]
-    check(len(admin_paths) == 2, 'The pair launcher publishes both local storefront URLs')
+    check(len(admin_paths) == len(origins), 'The launcher publishes only the prepared local storefront URLs')
+    if split:
+        check_supplier_isolation()
     ref = 'stock-test-' + secrets.token_hex(6)
 
     # Prepare a real guest cart before the source receives an external hold.
@@ -396,8 +451,14 @@ def run():
               'Both journals recovered after real Woo writes returned a failure')
         check(job['queue']['attempts'] >= 3 and not job['queue']['paused'],
               'Woo Action Scheduler retried the same job after both failures')
-        check({part['woo_order_id'] for part in job['queue']['parts'].values()} == set(job['supplier_orders'].values()),
+        check({supplier: part['woo_order_id'] for supplier, part in job['queue']['parts'].items()} == job['supplier_orders'],
               'The worker recorded the same Woo ID for every part it committed')
+    if args.invoice_boundary:
+        for supplier, supplier_order_id in job['supplier_orders'].items():
+            order = inspect_order(source_peer(supplier), supplier_order_id)
+            check(order['instruction']['mode'] == 'HOLD_FOR_BARBERLAND_PICKUP'
+                  and order['instruction']['cod_minor'] == 0 and not any(order['shipping'].values()),
+                  'A supplier preparing store pickup has neither customer contact nor COD')
     invoice_rest = invoice_rest_view(job['woo_order_id'], wax, brush) if args.invoice_boundary else None
     label_checks(job)
     receipt = client.open(result['redirect'], timeout=40)
@@ -411,7 +472,7 @@ def run():
     else:
         raise AssertionError('Wrong order key accepted')
     for item in (wax, brush):
-        check(api('supplier', 'catalog')['items'][item]['quantity'] == source[item]['quantity'] - 1, f'{item} source stock reduced once')
+        check(source_item(item)['quantity'] == source[item]['quantity'] - 1, f'{item} source stock reduced once')
     nonce = Inputs.parse(receipt_html)['bl_cancel']
     cancel_url = result['redirect']
     try:
@@ -424,7 +485,7 @@ def run():
     cancelled = wait_job(job['reference'], 'cancelled')
     check(cancelled['cancelled_by_customer'] and 'Narudžba je otkazana' in client.open(cancel_url, timeout=40).read().decode(),
           'The guest cancels from the original Woo receipt and sees the result')
-    check(all(api('supplier', 'catalog')['items'][item]['quantity'] == source[item]['quantity'] for item in (wax, brush)), 'Cancelling the Hub purchase restores only its own Woo source stock')
+    check(all(source_item(item)['quantity'] == source[item]['quantity'] for item in (wax, brush)), 'Cancelling the Hub purchase restores only its own Woo source stock')
     check(supplier_stock() == 0, 'The independent native purchase remains deducted')
     voided = api('hub', 'jobs/' + job['reference'])['shipments']
     check(all(parcel['status'] == 'void' for parcel in voided.values()), 'Pre-handover cancellation voids its prepared label')
@@ -432,7 +493,7 @@ def run():
     tracking_checks(ref + '-tracking')
     pilot = invoice_boundary(projection) if args.invoice_boundary else None
     erp_replay = replay_stale_erp_stock(ref + '-erp-replay') if args.erp_replay else None
-    report = {'race_winner': race_winner, 'erp_replay': erp_replay, 'invoice_boundary': pilot, 'invoice_rest': invoice_rest, 'passed': checks, 'wordpress_checkout': 'classic guest checkout on two local peers', 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
+    report = {'race_winner': race_winner, 'erp_replay': erp_replay, 'invoice_boundary': pilot, 'invoice_rest': invoice_rest, 'passed': checks, 'wordpress_checkout': 'classic guest checkout using loopback', 'wordpress_peers': len(origins), 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
     (args.output / 'classic-checkout.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report), flush=True)
 

@@ -52,4 +52,32 @@ final class Protocol
         foreach($value as $sku=>$qty) if(!is_string($sku)||!isset(Fixtures::catalogue()[$sku])||!is_int($qty)||$qty<1||$qty>5) throw new \InvalidArgumentException('Invalid fixture or quantity.');
         ksort($value);return $value;
     }
+
+    public static function deliveryAddress(mixed $value): array
+    {
+        if (!is_array($value)) {
+            throw new \InvalidArgumentException('Dostavna adresa nije valjana.');
+        }
+        $limits = [
+            'first_name' => 100, 'last_name' => 100, 'company' => 200,
+            'address_1' => 200, 'address_2' => 200, 'city' => 120,
+            'postcode' => 12, 'state' => 30, 'country' => 2, 'phone' => 40,
+        ];
+        $required = ['first_name', 'last_name', 'address_1', 'city', 'postcode', 'country', 'phone'];
+        $address = [];
+        foreach ($limits as $field => $limit) {
+            $input = $value[$field] ?? '';
+            if (!is_string($input) || strlen($input) > $limit) {
+                throw new \InvalidArgumentException('Dostavna adresa sadrži nevaljano polje.');
+            }
+            $address[$field] = sanitize_text_field($input);
+            if ($address[$field] === '' && in_array($field, $required, true)) {
+                throw new \InvalidArgumentException('Dovrši obavezna polja dostavne adrese.');
+            }
+        }
+        if ($address['country'] !== 'HR') {
+            throw new \InvalidArgumentException('Ova dostava dostupna je za adrese u Hrvatskoj.');
+        }
+        return $address;
+    }
 }
