@@ -17,3 +17,9 @@
 - Pozadinski poslovi stvarnog dobavljača, MyGLS, Synesis i javna naplata imaju zasebne provjere. Radnje probe odbijaju WordPress HTTP, WordPress e-poštu i Woo webhookove za vrijeme izvođenja obrasca.
 
 Na lokalnim MariaDB kopijama proba se izvršava s klasičnom pohranom i HPOS-om. Integracijska provjera je u `tests/site-pilot.php`. Namjerno provocirani kvar pri upisu podnaloga provjerava povrat kupčeva naloga i probne rezervacije, a netransakcijska tablica aktivira spremanje u odvojenu evidenciju.
+
+## Rezultat na Barberlandu — 10. prosinca 2026.
+
+- Aktivirana je verzija 0.1.1. U WooCommerceu je provjereno svih pet privatnih artikala s prefiksom `BL-SITE-`.
+- Hosting je prijavio najmanje jednu tablicu izvan InnoDB-a. Proba je dovršena u evidenciji dodatka. Potvrđena su dva simulirana dobavljačka podnaloga i jedan objedinjeni paket od 41,00 EUR. Obje probne količine pale su sa 100 na 99 i po otkazu se vratile na 100. Zapis je ostao u stanju **Otkazana**.
+- Lokalna MariaDB provjera paketa 0.1.1 prošla je po 41 provjeru s klasičnom pohranom i HPOS-om. Na hostingu je time potvrđen simulacijski način. Izravan upis Woo narudžbi na hostingu i stvarne dobavljačke veze ostaju zasebne provjere.

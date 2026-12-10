@@ -47,6 +47,8 @@ Aktualno se izvršava samo lokalni POC. Prvi prolaz kataloga, rezervacija, četi
 
 Lokalni prolaz potvrđuje jednu kupčevu narudžbu, podnaloge, rezervacije, otkaz i simulaciju GLS-a. Sljedeći tehnički korak je priprema izdanja za kontroliranu probu na Barberlandu sa sintetičkim katalogom i simuliranim dobavljačem. Trenutačni dodaci se aktiviraju samo na lokalnim kopijama. Poslovna provjera računa i razduženja nastavlja se s prvom odobrenom stvarnom prodajom. [Granice POC izdanja](../engineering/poc-release.md) · [Pilot kupčeva računa i dobavljačkih naloga](../engineering/synesis-order-pilot.md)
 
+Kontrolirana administratorska proba na Barberlandu dovršena je u izdanju 0.1.1. Hosting koristi barem jednu netransakcijsku tablicu pa je jedan probni ciklus narudžbe, simulacije dobavljača i otkaza izveden u odvojenoj evidenciji. Potvrđeno je pet privatnih artikala. [Postupak i nalaz](../engineering/site-pilot.md#rezultat-na-barberlandu--10-prosinca-2026)
+
 ## Redoslijed izrade
 
 1. Zaključiti testne capabilityje i adapter granice, okruženja te sintetičke podatke.
