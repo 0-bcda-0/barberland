@@ -49,6 +49,8 @@ Lokalni prolaz potvrđuje jednu kupčevu narudžbu, podnaloge, rezervacije, otka
 
 Kontrolirana administratorska proba na Barberlandu dovršena je u izdanju 0.1.1. Hosting koristi barem jednu netransakcijsku tablicu pa je jedan probni ciklus narudžbe, simulacije dobavljača i otkaza izveden u odvojenoj evidenciji. Potvrđeno je pet privatnih artikala. [Postupak i nalaz](../engineering/site-pilot.md#rezultat-na-barberlandu--10-prosinca-2026)
 
+Izdanje 0.1.2 potom je na Barberlandu spremilo kupčev Woo nalog i dva lokalna probna podnaloga uz postojeću MyISAM pohranu. Woo status otkaza potvrđen je na sva tri zapisa, a probna zaliha vraćena. [Izravan Woo upis](../engineering/site-pilot.md#izravan-woo-upis-u-izdanju-012)
+
 ## Redoslijed izrade
 
 1. Zaključiti testne capabilityje i adapter granice, okruženja te sintetičke podatke.

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Barberland — probne narudžbe
  * Description: Administratorska simulacija narudžbi, paketa i dobavljačke zalihe na Barberlandu.
- * Version: 0.1.1
+ * Version: 0.1.2
  * Requires PHP: 8.1
  * Requires Plugins: woocommerce
  */

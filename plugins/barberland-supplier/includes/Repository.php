@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace Barberland\Poc;
 
-final class NonTransactionalStorage extends \RuntimeException {}
-
 /** One local aggregate with optimistic locking; portable wpdb queries, not a production stock store. */
 final class Repository
 {
@@ -30,32 +28,28 @@ final class Repository
         }
     }
 
-    /** Group local Woo writes with their journal on a disposable InnoDB peer. */
-    public function atomic(callable $change, bool $requireTransaction = false): mixed
+    /** Serialize hosted pilot operations independently of how Woo stores posts and orders. */
+    public function exclusive(callable $change): mixed
     {
-        if (!$requireTransaction && (!defined('BARBERLAND_POC_WP_QUEUE') || !BARBERLAND_POC_WP_QUEUE)) {
+        global $wpdb;
+        $lock = 'bl_pilot_' . substr(hash('sha256', DB_NAME . ':' . $this->table), 0, 40);
+        if ((int) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 5)', $lock)) !== 1) {
+            throw new \RuntimeException('Druga probna radnja je u tijeku. Pokušaj ponovo.');
+        }
+        try {
+            return $change();
+        } finally {
+            $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
+        }
+    }
+
+    /** Group local Woo writes with their journal on a disposable InnoDB peer. */
+    public function atomic(callable $change): mixed
+    {
+        if (!defined('BARBERLAND_POC_WP_QUEUE') || !BARBERLAND_POC_WP_QUEUE) {
             return $change();
         }
         global $wpdb;
-        if ($requireTransaction) {
-            $tables = [$this->table, $wpdb->posts, $wpdb->postmeta, $wpdb->comments, $wpdb->commentmeta];
-            foreach (['woocommerce_order_items', 'woocommerce_order_itemmeta', 'wc_orders', 'wc_order_addresses', 'wc_order_operational_data', 'wc_orders_meta'] as $suffix) {
-                $tables[] = $wpdb->prefix . $suffix;
-            }
-            $placeholders = implode(',', array_fill(0, count($tables), '%s'));
-            $engines = $wpdb->get_results($wpdb->prepare(
-                "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ({$placeholders})",
-                ...$tables
-            ), OBJECT_K);
-            if ($wpdb->last_error || !isset($engines[$this->table])) {
-                throw new \RuntimeException('Spremište probnih naloga nije dostupno.');
-            }
-            foreach ($engines as $entry) {
-                if (strcasecmp((string) $entry->ENGINE, 'InnoDB') !== 0) {
-                    throw new NonTransactionalStorage('Proba zahtijeva InnoDB za Woo tablice narudžbi.');
-                }
-            }
-        }
         if ($wpdb->query('SET autocommit = 0') === false) {
             throw new \RuntimeException('Local transaction could not disable autocommit.');
         }

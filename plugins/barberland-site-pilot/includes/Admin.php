@@ -121,7 +121,8 @@ final class Admin
             $id = (int) $record['woo_order_id'];
             $plan = $record['plan'];
             $simulated = ($record['simulated'] ?? false) === true;
-            echo '<section style="margin-bottom:20px"><h3>' . esc_html($reference) . '</h3><p>' . esc_html($record['status'] === 'cancelled' ? 'Otkazana' : 'Potvrđena') . ' · ' . esc_html(Money::decimal($plan['total_minor'])) . ' € ukupno</p><p>Kupčeva narudžba ';
+            $status = ['committed' => 'Potvrđena', 'cancelled' => 'Otkazana', 'creating' => 'Prekinuta obrada', 'reserved' => 'Rezervirana'];
+            echo '<section style="margin-bottom:20px"><h3>' . esc_html($reference) . '</h3><p>' . esc_html($status[$record['status']] ?? $record['status']) . ' · ' . esc_html(Money::decimal($plan['total_minor'])) . ' € ukupno</p><p>Kupčeva narudžba ';
             if ($simulated) {
                 echo '· probni zapis dodatka';
                 $suppliers = [];

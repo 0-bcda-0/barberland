@@ -85,26 +85,32 @@ final class Workflow
         $ids = $this->seed();
         $config ??= $this->sitePilot ? Fixtures::config() : get_option('barberland_poc_config', Fixtures::config());
         if ($this->sitePilot) {
-            try {
-                return $this->repository->atomic(fn(): array => $this->createOrders($ids, $cart, $reference, $config), true);
-            } catch (NonTransactionalStorage) {
-                return $this->simulate($cart, $reference, $config);
-            }
+            return $this->repository->exclusive(fn(): array => $this->createSiteOrders($ids, $cart, $reference, $config));
         }
         return $this->createOrders($ids, $cart, $reference, $config);
     }
 
-    private function simulate(array $cart, string $reference, array $config): array
+    private function createSiteOrders(array $ids, array $cart, string $reference, array $config): array
     {
-        return $this->repository->transact(static function (array &$state) use ($cart, $reference, $config): array {
-            $record = SupplierEngine::reserve($state, $reference, $cart, $config, time());
-            if ($record['status'] === 'committed') {
-                return $record;
+        $attempted = [];
+        try {
+            return $this->createOrders($ids, $cart, $reference, $config, $attempted);
+        } catch (\Throwable $error) {
+            if ($attempted) {
+                foreach (array_reverse($attempted) as $order) {
+                    if ($order->get_id()) {
+                        $this->voidOrder($order->get_id(), $reference);
+                    }
+                }
+                $this->repository->transact(static function (array &$state) use ($reference): void {
+                    if (($state['reservations'][$reference]['status'] ?? '') === 'creating') {
+                        $state['reservations'][$reference]['status'] = 'reserved';
+                        SupplierEngine::cancel($state, $reference);
+                    }
+                });
             }
-            $record['status'] = 'committed';
-            $record['simulated'] = true;
-            return $state['reservations'][$reference] = $record;
-        });
+            throw $error;
+        }
     }
 
     public function cancelSimulated(string $reference): array
@@ -120,7 +126,7 @@ final class Workflow
         });
     }
 
-    private function createOrders(array $ids, array $cart, string $reference, array $config): array
+    private function createOrders(array $ids, array $cart, string $reference, array $config, ?array &$attempted = null): array
     {
         $r = $this->repository->transact(static function (array &$state) use ($reference, $cart, $config): array {
             return SupplierEngine::reserve($state, $reference, $cart, $config, time());
@@ -135,6 +141,9 @@ final class Workflow
         // A crash in this interval intentionally needs recovery, not an unsafe automatic duplicate.
         $plan = $r['plan'];
         $order = $this->order('customer', $reference);
+        if ($attempted !== null) {
+            $attempted[] = $order;
+        }
         foreach ($plan['packages'] as $package) {
             foreach ($package['lines'] as $line) {
                 $this->addLine($order, $ids[$line['sku']], $line, $line['price_minor']);
@@ -169,6 +178,9 @@ final class Workflow
         $supplierIds = [];
         foreach ($supplierLines as $supplier => $lines) {
             $child = $this->order('supplier', $reference);
+            if ($attempted !== null) {
+                $attempted[] = $child;
+            }
             $child->set_parent_id($orderId);
             $child->set_billing_company('Barberland POC — interni nalog');
             $child->update_meta_data('_barberland_poc_supplier', $supplier);
@@ -243,7 +255,7 @@ final class Workflow
     public function cancel(int $orderId): array
     {
         if ($this->sitePilot) {
-            return $this->repository->atomic(fn(): array => $this->cancelOrders($orderId), true);
+            return $this->repository->exclusive(fn(): array => $this->cancelOrders($orderId));
         }
         return $this->cancelOrders($orderId);
     }
@@ -255,24 +267,36 @@ final class Workflow
             throw new \DomainException('Otkaz je dopušten samo za vlastiti POC kupčev nalog.');
         }
         $reference = $order->get_meta('_barberland_poc_reservation');
-        $r = $this->repository->transact(static function (array &$state) use ($reference, $orderId): array {
+        $release = static function (array &$state) use ($reference, $orderId): array {
             if (($state['reservations'][$reference]['woo_order_id'] ?? null) !== $orderId) {
                 throw new \DomainException('POC referenca ne odgovara nalogu.');
             }
             return SupplierEngine::cancel($state, $reference);
-        });
-        $cancelledStatus = $this->sitePilot ? 'bl-site-void' : 'cancelled';
-        foreach (array_merge([$orderId], array_values($r['supplier_order_ids'])) as $id) {
-            $target = wc_get_order($id);
-            if (!$target || $target->get_meta($this->marker()) !== '1' || $target->get_meta('_barberland_poc_reservation') !== $reference) {
-                throw new \DomainException('Neispravan povezani POC nalog.');
-            }
-            if (!$target->has_status($cancelledStatus)) {
-                $target->update_meta_data('_barberland_poc_financial_state', 'cancelled');
-                $target->set_status($cancelledStatus, 'POC otkaz; vraćena samo količina ove rezervacije.');
-                $this->saveOrder($target);
-            }
+        };
+        if ($this->sitePilot) {
+            // Confirm cancellation is allowed on a copy before changing any Woo order.
+            $snapshot = $this->repository->read()['state'];
+            $r = $release($snapshot);
+        } else {
+            $r = $this->repository->transact($release);
         }
-        return $r;
+        foreach (array_merge([$orderId], array_values($r['supplier_order_ids'])) as $id) {
+            $this->voidOrder($id, $reference);
+        }
+        return $this->sitePilot ? $this->repository->transact($release) : $r;
+    }
+
+    private function voidOrder(int $id, string $reference): void
+    {
+        $target = wc_get_order($id);
+        if (!$target || $target->get_meta($this->marker()) !== '1' || $target->get_meta('_barberland_poc_reservation') !== $reference) {
+            throw new \DomainException('Neispravan povezani POC nalog.');
+        }
+        $cancelledStatus = $this->sitePilot ? 'bl-site-void' : 'cancelled';
+        if (!$target->has_status($cancelledStatus)) {
+            $target->update_meta_data('_barberland_poc_financial_state', 'cancelled');
+            $target->set_status($cancelledStatus, 'Otkazan probni Woo nalog.');
+            $this->saveOrder($target);
+        }
     }
 }

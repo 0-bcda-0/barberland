@@ -51,6 +51,13 @@ check(Barberland\SitePilot\pilot_site_allowed(), 'Barberland HTTPS allowed');
 remove_filter('home_url', $barberland);
 remove_filter('site_url', $barberland);
 
+global $wpdb;
+$tables = ['posts', 'postmeta', 'comments', 'commentmeta', 'woocommerce_order_items', 'woocommerce_order_itemmeta',
+    'wc_orders', 'wc_order_addresses', 'wc_order_operational_data', 'wc_orders_meta'];
+foreach ($tables as $suffix) {
+    check($wpdb->query("ALTER TABLE {$wpdb->prefix}{$suffix} ENGINE=MyISAM") !== false, 'Model Barberland storage');
+}
+
 $admin->perform('seed', []);
 $admin->perform('seed', []);
 $baseline = pilot_repository()->read()['state']['catalogue'];
@@ -109,27 +116,31 @@ try {
 } finally {
     remove_action('woocommerce_before_order_object_save', $failure);
 }
-check(count(wc_get_orders(['limit' => -1, 'status' => 'bl-site-test', 'return' => 'ids'])) === $priorOrders, 'Failed Woo write rolled back');
+check(count(wc_get_orders(['limit' => -1, 'status' => 'bl-site-test', 'return' => 'ids'])) === $priorOrders, 'Incomplete buyer order voided through Woo');
 $restored = pilot_repository()->read()['state'];
-check($restored['catalogue'] === $baseline && !isset($restored['reservations'][$failedReference]), 'Failed reservation rolled back');
+check($restored['catalogue'] === $baseline && $restored['reservations'][$failedReference]['status'] === 'cancelled', 'Failed reservation repaired once');
+try {
+    $admin->perform('create', array_replace($cart, ['reference' => $failedReference]));
+    throw new LogicException('A compensated order was recreated');
+} catch (DomainException) {
+    check(true, 'Replayed failed reference cannot create another order');
+}
 
 ob_start();
 $admin->page();
 $html = ob_get_clean();
 check(str_contains($html, 'Barberland proba') && str_contains($html, $reference) && str_contains($html, '41.00'), 'Admin page and saved order displayed');
 
-global $wpdb;
-check($wpdb->query("ALTER TABLE {$wpdb->prefix}barberland_site_pilot ENGINE=MyISAM") !== false, 'Model a nontransactional database table');
 $simReference = 'site-' . wp_generate_uuid4();
-$simCart = array_replace($cart, ['reference' => $simReference]);
-$admin->perform('create', $simCart);
-$admin->perform('create', $simCart);
-$simState = pilot_repository()->read()['state'];
-$simRecord = $simState['reservations'][$simReference];
-check($simRecord['simulated'] === true && $simRecord['woo_order_id'] === null && $simRecord['plan']['total_minor'] === 4100, 'Nontransactional storage uses simulated order record');
-check(count(wc_get_orders(['limit' => -1, 'status' => 'bl-site-test', 'return' => 'ids'])) === $priorOrders, 'Simulation does not insert Woo orders');
-check($simState['catalogue']['POC-A-WAX']['quantity'] === 99 && $simState['catalogue']['POC-B-BRUSH']['quantity'] === 99, 'Simulation reserves once');
+pilot_repository()->transact(static function (array &$state) use ($simReference): void {
+    $record = Barberland\SitePilot\SupplierEngine::reserve($state, $simReference, ['POC-A-WAX' => 1], Barberland\SitePilot\Fixtures::config(), time());
+    $state['reservations'][$simReference] = array_replace($record, ['status' => 'committed', 'simulated' => true]);
+});
 $admin->perform('cancel_simulated', ['reference' => $simReference]);
 $admin->perform('cancel_simulated', ['reference' => $simReference]);
-check(pilot_repository()->read()['state']['catalogue'] === $baseline, 'Simulated cancellation restores stock exactly once');
+check(pilot_repository()->read()['state']['catalogue'] === $baseline, 'Old simulated order can still be cancelled');
+foreach ($tables as $suffix) {
+    $engine = $wpdb->get_var($wpdb->prepare('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s', $wpdb->prefix . $suffix));
+    check(strcasecmp($engine, 'MyISAM') === 0, 'Pilot retained original Woo storage engines');
+}
 echo json_encode(['passed' => $checks, 'hpos' => \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled(), 'production_requests' => 0]), PHP_EOL;
