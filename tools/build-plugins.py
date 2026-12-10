@@ -37,3 +37,14 @@ with ZipFile(target, 'w', compression=ZIP_DEFLATED) as archive:
         text = text.replace('local_only()', 'pilot_site_allowed()')
         archive.writestr(f'{pilot}/includes/{filename}', text)
 print(f'{target.name}: {target.stat().st_size} bytes')
+
+bridge = 'barberland-catalog-bridge'
+source = root / 'plugins' / bridge
+header = (source / f'{bridge}.php').read_text()
+bridge_version = re.search(r'^ \* Version: (\d+\.\d+\.\d+)$', header, re.MULTILINE).group(1)
+target = output / f'{bridge}-{bridge_version}.zip'
+with ZipFile(target, 'w', compression=ZIP_DEFLATED) as archive:
+    for path in sorted(source.rglob('*.php')):
+        if path.is_file() and not path.is_symlink():
+            archive.write(path, bridge + '/' + path.relative_to(source).as_posix())
+print(f'{target.name}: {target.stat().st_size} bytes')

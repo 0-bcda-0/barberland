@@ -46,6 +46,14 @@ Prvi stvarni test veze provjerava prijenos **dvaju ili triju Echosline artikala*
 
 Izvorne Echosline spremišne količine i narudžbe kupaca ostaju u postojećem načinu rada. Katalog prikazuje nepoznatu količinu kad Woo njome ne upravlja. Ključevi i identifikatori odabranih pilot artikala drže se u konfiguraciji, izvan javne dokumentacije. Prva faza odobrenja odnosi se na katalog. Pisanje podnaloga ili rezervacija na stvarnoj Echosline instalaciji traži odobrenje tog zasebnog koraka. [Opseg i pristup](../../AGENTS.md)
 
+### Probno izdanje veze kataloga 0.1.0
+
+- Isti ZIP dodatak radi kao uvoznik na `https://barberland.hr`, a na dobavljačevoj instalaciji kao izvoznik. Veza se uključuje administratorski na obje strane s istim zasebnim ključem od 64 heksadecimalna znaka. Na Barberlandu se unosi glavna HTTPS adresa dobavljača. Na obje strane upisuju se isti parovi `Woo ID:SKU` ili `Woo ID:EAN`.
+- Izvoznik nudi isključivo potpisani čitajući GET endpoint za odabrane objavljene jednostavne proizvode ili konkretne objavljene varijacije. Uvoznik provjerava identitet i valutu svakog zapisa te sprema naziv, kratki opis i opis, cijenu i glavnu sliku u WooCommerce skicu. Brojčana zaliha ostaje podatak o izvornom zapisu. Objavljena ili obrisana odredišna stavka i tuđi SKU zaustavljaju uvoz.
+- Na Barberlandu **WooCommerce → Barberland katalog → Uvezi u skice** pokreće provjeru i uvoz. Ponovljeni uvoz zadržava ID skice i postojeću kopiju nepromijenjene glavne slike. Izvorni kataloški i skladišni podaci se samo čitaju.
+- Produkcijski pokus obuhvaća dva proizvoda koja je Jan odabrao. Postavke parova i ključ spremaju se na ciljane instalacije. Kreiranje radnih naloga i rezervacije pripadaju drugoj fazi.
+- Paket nastaje naredbom `python3 tools/build-plugins.py` kao `artifacts/barberland-catalog-bridge-0.1.0.zip`. [Lokalna provjera](../../tools/test-catalog-bridge.py) pokreće odvojene Woo baze i stvarni HTTP između kopija. Provjera pokriva potpis, odbijanje neodobrenih zahtjeva, SKU i EAN, skice, osnovnu sliku, stanje i ponavljanje uvoza.
+
 ## Odgođeni produkcijski scenariji P0–P7
 
 Ostatak plana čuva ranije razrađene scenarije. Spominjanje Echosline/Nishman instalacije, čitanja stocka ili privremenih promjena ispod nije aktualna dozvola; primjenjuje se MASTER RULE i lokalna simulacija dok korisnik ne odredi novu konkretnu radnju.
