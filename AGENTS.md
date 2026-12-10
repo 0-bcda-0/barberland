@@ -19,7 +19,7 @@
 2. Pročitaj docs/project/roadmap.md: razlikuj potvrđeno, predloženo i vanjsku potvrdu.
 3. Prije promjene financija pročitaj docs/business/settlements.md i docs/business/legal-model.md.
 4. Prije promjene integracija pročitaj obje specifikacije dodataka, protokol i scenarije prihvata.
-5. Postoji lokalni POC 0.1.0; pročitaj docs/engineering/poc-implementation.md i reports/poc-0.1.0.json. Razlikuj provedenu lokalnu funkcionalnost od produkcijske specifikacije. Kopija nije online staging; dobavljački transport i javni checkout još nisu izvedeni.
+5. Postoji lokalni POC 0.2.0; pročitaj docs/engineering/poc-transport.md i reports/poc-0.2.0.json. Dvije kopije komuniciraju preko potpisanog loopback HTTP-a i Node radnika. Javna Woo blagajna, stvarni zajednički Woo/ERP fond i produkcijski WP transport/red poslova još nisu izvedeni. Privatni ZIP od 9.12. ostaje 0.1.0.
 
 ## Projektna pravila
 

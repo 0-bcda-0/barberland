@@ -1,6 +1,6 @@
 # Integracijski protokol — nacrt v1
 
-**Ovo su projektirani endpointi, ne postojeći API ni potvrđeni GLS format.** Primjeri koriste sintetičke identifikatore. Nema implementacije, ključeva ni stvarnih podataka kupaca.
+**Ovo su projektirani endpointi, ne postojeći API ni potvrđeni GLS format.** Primjeri koriste sintetičke identifikatore. Postoji ograničeni lokalni prototip opisan ispod; nema produkcijskih ključeva ili stvarnih podataka kupaca.
 
 ## Komunikacija
 
@@ -87,3 +87,12 @@ shipment_reference mora jednoznačno povezati Hub, partnera, GLS parcel_id, COD 
 Potvrda doznake nosi provider_reference, settlement_date, gross_collected, deductions i net_transferred. Ukupna bankovna uplata može pokrivati više paketa i kanala; treba kontrolni zbroj i red neusklađenih stavki. Primljeni izvještaj s istom referencom ne smije ponovno knjižiti uplatu.
 
 Mjesečni obračun: settlement_id, period_start/end, revision, line_events, opening_balance, obligations, collections, credits, prior_transfers, closing_balance i status. Potpis/sažetak mora omogućiti dokaz koja je verzija poslana partneru. Izvještaj nije instrukcija banci za plaćanje.
+
+
+## Izvedeni lokalni podskup 0.2.0 — nije produkcijska API kompatibilnost
+
+Vidi [izvedbu](../engineering/poc-transport.md). Supplier: GET `/health`, `/catalog`, `/reservation/{reference}`; POST `/reserve`, `/commit`, `/cancel`, `/fixture-adjust`. Hub: GET `/health`, `/projection`, `/jobs`, `/jobs/{reference}`; POST `/sync`, `/jobs`, `/event`. Svi su u gornjim namespaceovima, ali nazivi i schema nisu konačni produkcijski ugovor.
+
+HMAC kanonski niz ima šest redaka: metoda, REST route bez `/wp-json`, SHA256 sirovog tijela, timestamp, nonce, key ID. Upiti nisu dopušteni. Key ID je samo `local-peer`, sat ±60 sekundi, nonce 32 heksadecimalna znaka, HMAC-SHA256. Tajne po servisu generira lokalni pripremni alat; nonce se trajno deduplicira u WordPress options i čisti poslije prozora. Replay nonce i poslovna idempotentnost su odvojeni.
+
+Fiksne lokalne adrese/portovi jedini su dopušteni radniku; redirect se ne slijedi s potpisanim tijelom. HTTP bez TLS-a dopušten je samo za loopback POC; to nije način povezivanja stvarnog partnera. Produkcijska rotacija, tenant ovlasti, paginacija i limitiranje još nisu dovršeni. `fixture-adjust` je isključivo testna simulacija promjene odvojene zalihe, ne API za uređivanje produkcijskog skladišta.

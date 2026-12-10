@@ -146,3 +146,14 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 | D64 | Hub/Supplier 0.1.0 izvedeni kao lokalni adapteri na sintetičkim artiklima | Admin obrazac, četiri plana, Woo podnalozi, COD, cijeli otkaz i novčana jezgra rade lokalno; ne tvrditi da rade udaljeni API, javna blagajna ili GLS |
 | D65 | Provjere aktualne kopije izvedene nad klasičnim Woo spremištem i HPOS-om uz SQLite integraciju | Rezultati su u reports/poc-0.1.0.json; ovo nije test produkcijske MariaDB, udaljene konkurencije ili realnog novca |
 | D66 | Kopija koristi novu lokalnu konfiguraciju/administratora i blokiran izlaz prema van | Privatni paket ne objavljivati u javnom repozitoriju; javno su samo vlastiti POC kod, probne slike, testovi i dokumentacija |
+
+
+## Nastavak lokalnog POC-a — 2026-12-10
+
+| ID | Odluka / izvedba | Posljedica |
+| --- | --- | --- |
+| D67 | Korisnik traži nastavak nakon plana odvajanja lokalnih instalacija | Dopušten razvoj i provjere ostaju isključivo lokalni; nema novih operativnih ovlasti na drugim webshopovima |
+| D68 | Dvije kopije s odvojenim bazama i potpisanim API-jem | Supplier bez aktivnog Hub dodatka prima Woo naloge; Hub vodi svoj kupčev nalog i reference drugih instalacija |
+| D69 | Node radnik zadržava mrežnu izolaciju PHP.wasm-a | Ovo je razvojni transport, ne gotov produkcijski WordPress scheduler; potpuni recovery ostaje zaseban zadatak |
+| D70 | Dobavljačka zaliha 0.2.0 još je sintetički fond | Test očuvanja neovisne fixture-prodaje nije dokaz integracije stvarnog Woo checkouta ili Synesisa |
+| D71 | Izvorni privatni ZIP ostaje 0.1.0 | Aktualni javni kod i alat pripreme izrađuju dvije nove lokalne kopije iz njegova site direktorija, bez mijenjanja izvora |

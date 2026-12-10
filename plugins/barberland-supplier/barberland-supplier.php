@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Barberland Supplier — lokalni POC
- * Description: Izmišljeni dobavljači i odvojena zaliha za izoliranu kopiju Barberlanda. Nema vanjskih API-ja.
- * Version: 0.1.0
+ * Description: Dobavljački lokalni POC: potpisani API, probna zaliha i Woo radni nalozi. Bez produkcijskih veza.
+ * Version: 0.2.0
  * Requires PHP: 8.1
  * Requires Plugins: woocommerce
  */
@@ -13,6 +13,9 @@ namespace Barberland\Poc;
 defined('ABSPATH') || exit;
 require_once __DIR__ . '/includes/Domain.php';
 require_once __DIR__ . '/includes/Repository.php';
+require_once __DIR__ . '/includes/Protocol.php';
+require_once __DIR__ . '/includes/SupplierApi.php';
+add_action('rest_api_init', static function (): void { if (Protocol::role('supplier')) (new SupplierApi())->register(); });
 
 add_action('before_woocommerce_init', static function (): void {
     if (class_exists('\\Automattic\\WooCommerce\\Utilities\\FeaturesUtil')) {
@@ -41,5 +44,17 @@ add_action('plugins_loaded', static function (): void {
         });
         return;
     }
-    // Deliberately no REST endpoints, cron jobs, checkout hooks or remote connections in POC 0.1.
+    // No production connections, real checkout stock hooks or cron jobs in this local prototype.
+});
+
+add_action('init', static function (): void {
+ if (!Protocol::role('supplier')) return;
+ register_post_status('wc-bl-poc',['label'=>'Barberland POC','public'=>false,'show_in_admin_all_list'=>true,'show_in_admin_status_list'=>true]);
+ add_filter('wc_order_statuses',static function(array $s):array{$s['wc-bl-poc']='Barberland POC';return $s;});
+ add_action('woocommerce_admin_order_data_after_order_details',static function($order):void{
+  if($order->get_meta('_barberland_remote')!=='1')return;
+  $i=$order->get_meta('_barberland_poc_instruction');
+  $label=$i['mode']==='DIRECT_TO_CUSTOMER'?'Pošalji kupcu':'Pripremi za Barberlandovo preuzimanje — ne šalji kupcu';
+  echo '<div class="order_data_column" style="width:100%;clear:both"><h3>Barberland — lokalni Supplier POC</h3><p>Nije prava narudžba ili pošiljka.</p><p><strong>'.esc_html($label).'</strong><br><code>'.esc_html($i['mode']).'</code><br>Pouzeće '.esc_html(Money::decimal($i['cod_minor'])).' €<br>Referenca '.esc_html($order->get_meta('_barberland_poc_reservation')).'</p><p>Iznos Woo naloga predstavlja nabavnu vrijednost; za kupčev paket vrijedi zasebno prikazano pouzeće. Naplata je za Hogar u ovoj simulaciji.</p></div>';
+ });
 });

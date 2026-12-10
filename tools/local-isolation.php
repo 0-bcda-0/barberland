@@ -4,6 +4,7 @@ if (!defined('BARBERLAND_LOCAL_POC') || !BARBERLAND_LOCAL_POC) { exit; }
 add_filter('pre_http_request', function () { return new WP_Error('barberland_poc_offline', 'External HTTP disabled in local POC.'); }, PHP_INT_MAX);
 add_filter('pre_wp_mail', '__return_false', PHP_INT_MAX);
 add_filter('pre_option_active_plugins', function () { if (defined('BARBERLAND_IMPORTING')) return [];
+ if (defined('BARBERLAND_POC_ROLE') && BARBERLAND_POC_ROLE === 'supplier') return ['woocommerce/woocommerce.php','barberland-supplier/barberland-supplier.php'];
  $plugins=['woocommerce/woocommerce.php','barberland-supplier/barberland-supplier.php','barberland-hub/barberland-hub.php'];
  if (!is_admin()) foreach (['elementor/elementor.php','lte-ext/lte-ext.php','contact-form-7/wp-contact-form-7.php'] as $file) if (is_file(WP_PLUGIN_DIR.'/'.$file)) $plugins[]=$file;
  return $plugins; }, PHP_INT_MAX);
@@ -18,3 +19,11 @@ foreach (['init', 'send_headers', 'admin_init', 'login_init'] as $barberland_poc
 }
 
 if (defined('BARBERLAND_POC_HPOS_TEST') && BARBERLAND_POC_HPOS_TEST) { add_filter('pre_option_woocommerce_custom_orders_table_enabled', static fn() => 'yes'); }
+
+// Playground's first-visit cookie is shared across localhost ports. Let each
+// local admin establish its own WordPress session; never auto-login API requests.
+add_action('init', static function () {
+ if (!defined('BARBERLAND_POC_ROLE') || !defined('PLAYGROUND_AUTO_LOGIN_AS_USER') || is_user_logged_in()) return;
+ $path=parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+ if (is_string($path) && (str_starts_with($path,'/wp-admin/') || $path==='/wp-login.php')) unset($_COOKIE['playground_auto_login_already_happened']);
+}, 0);

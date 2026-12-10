@@ -1,4 +1,6 @@
-# Lokalni POC 0.1.0
+# Početni lokalni POC 0.1.0
+
+**Povijesna snimka od 9.12.2026. Aktualna nadogradnja 0.2.0 je opisana u [lokalnom transportu](poc-transport.md).** Ograničenja ispod odnose se na prvi prolaz; ne koristiti ih kao tvrdnju da novi lokalni API ne postoji.
 
 ## Opseg
 

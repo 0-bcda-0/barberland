@@ -6,6 +6,8 @@ import { createRequire } from 'node:module';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const site = realpathSync(process.argv[2] || path.join(root, 'site'));
+const port = process.env.BARBERLAND_POC_PORT || '9447';
+if (!['9447','9448'].includes(port)) throw new Error('Only fixed local POC ports are permitted.');
 const config = readFileSync(path.join(site, 'wp-config.php'), 'utf8');
 if (!/define\(\s*['"]BARBERLAND_LOCAL_POC['"]\s*,\s*true\s*\)/.test(config)
     || !/define\(\s*['"]WP_ENVIRONMENT_TYPE['"]\s*,\s*['"]local['"]\s*\)/.test(config)) {
@@ -15,14 +17,14 @@ const require = createRequire(import.meta.url);
 const cli = path.join(path.dirname(require.resolve('@wp-playground/cli/package.json')), 'wp-playground.js');
 const args = [
     '--require', path.join(root, 'tools/loopback-only.cjs'), cli, 'server',
-    '--site-url=http://127.0.0.1:9447', '--port=9447', '--workers=1', '--php=8.5',
+    '--site-url=http://127.0.0.1:' + port, '--port=' + port, '--workers=1', '--php=8.5',
     '--wordpress-install-mode=do-not-attempt-installing',
     '--mount-before-install=' + site + ':/wordpress',
-    '--blueprint=' + path.join(root, 'tools/local-blueprint.json'),
+    ...(process.env.BARBERLAND_POC_NO_LOGIN === '1' ? [] : ['--blueprint=' + path.join(root, 'tools/local-blueprint.json')]),
     '--php-ini', 'allow_url_fopen', '0',
     '--php-ini', 'disable_functions', 'mail,fsockopen,pfsockopen,stream_socket_client,curl_exec,curl_multi_exec,exec,shell_exec,system,passthru,popen,proc_open',
 ];
-console.log('Barberland POC — samo lokalna kopija; otvori http://127.0.0.1:9447/wp-admin/admin.php?page=barberland-poc');
+console.log('Barberland POC — samo lokalna kopija; port ' + port);
 const child = spawn(process.execPath, args, { stdio: 'inherit' });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));
 child.on('error', (error) => { console.error(error.message); process.exitCode = 1; });

@@ -4,7 +4,7 @@
 
 ## Trenutačno stanje
 
-Dokumentacija i istraživanje su napravljeni. Lokalni POC 0.1.0 ima dva dodatka, simulirane dobavljače i stvarne označene Woo naloge na izdvojenoj kopiji Barberlanda. Nije instaliran na aktivnim stranicama; nije kontaktiran Frisko ni GLS. Detalji i granice su u [izvedbi](../engineering/poc-implementation.md). U postojećem woo-sales-dashboardu pregledan je kod; korisnik je odabrao **zasad samo specifikaciju, bez izmjene tog repozitorija**.
+Dokumentacija i istraživanje su napravljeni. Lokalni POC 0.2.0 ima dva dodatka i dvije odvojene kopije Barberlanda koje razmjenjuju potpisane HTTP zahtjeve uz lokalni Node radnik. Simulirani dobavljači imaju stvarne označene Woo naloge u svojoj kopiji; zaliha je još sintetički fond. Nije instaliran na aktivnim stranicama; nije kontaktiran Frisko ni GLS. Detalji i granice su u [izvedbi 0.2.0](../engineering/poc-transport.md). U postojećem woo-sales-dashboardu pregledan je kod; korisnik je odabrao **zasad samo specifikaciju, bez izmjene tog repozitorija**.
 
 ## Potvrđeno, više ne pitati kao otvorenu odluku
 
@@ -40,7 +40,7 @@ Dokumentacija i istraživanje su napravljeni. Lokalni POC 0.1.0 ima dva dodatka,
 
 ## POC prije komercijalnog kontakta
 
-Aktualno se izvršava samo lokalni POC. Prvi prolaz kataloga, rezervacija, četiriju logističkih scenarija, Woo podnaloga i cijelog otkaza izveden je na sintetičkim podacima. [Plan P0–P7](../engineering/poc-plan.md) ostaje šira specifikacija; koraci prema produkcijskim dobavljačima su suspendirani. Slijede javni checkout s pretpregledom plana i roka, odvojene lokalne Hub/Supplier instalacije s pouzdanim transportom, recovery/outbox, djelomični otkazi i GLS mock. Tek potom zasebno ugovoreni stvarni pilot.
+Aktualno se izvršava samo lokalni POC. Prvi prolaz kataloga, rezervacija, četiriju logističkih scenarija, Woo podnaloga i cijelog otkaza izveden je na sintetičkim podacima. [Plan P0–P7](../engineering/poc-plan.md) ostaje šira specifikacija; koraci prema produkcijskim dobavljačima su suspendirani. Lokalni potpisani transport i odvojene baze sada postoje. Slijede stvarni zajednički Woo/ERP stock, javni checkout s pretpregledom plana i roka, produkcijski WP radnik/recovery, djelomični otkazi i GLS mock. Tek potom zasebno ugovoreni stvarni pilot.
 
 ## Redoslijed izrade
 

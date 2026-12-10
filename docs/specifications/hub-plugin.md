@@ -1,6 +1,8 @@
 # Barberland Hub — specifikacija
 
-Status: predloženi naziv i dizajn; nema implementacije. Instalira se na barberland.hr. U nastavku MUST znači zahtjev buduće izvedbe, ne tvrdnju da funkcija postoji.
+**Produkcijska specifikacija. Postoji [lokalni POC 0.2.0](../engineering/poc-transport.md), čiji opseg ne pokriva sve zahtjeve ispod.**
+
+Status: produkcijski naziv i dizajn; lokalni podskup je implementiran. Instalira se na barberland.hr. U nastavku MUST znači zahtjev buduće izvedbe, ne tvrdnju da funkcija postoji.
 
 ## Moduli i odgovornosti
 

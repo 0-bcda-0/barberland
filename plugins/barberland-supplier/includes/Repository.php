@@ -8,20 +8,21 @@ final class Repository
 {
     private string $table;
 
-    public function __construct()
+    public function __construct(string $suffix = 'barberland_poc_state')
     {
         global $wpdb;
-        $this->table = $wpdb->prefix . 'barberland_poc_state';
+        if (!in_array($suffix, ['barberland_poc_state','barberland_poc_supplier_v2','barberland_poc_hub_v2'], true)) throw new \InvalidArgumentException('Invalid local table.');
+        $this->table = $wpdb->prefix . $suffix;
     }
 
-    public function install(): void
+    public function install(?array $initial = null): void
     {
         global $wpdb;
         $sql = "CREATE TABLE IF NOT EXISTS {$this->table} (id bigint(20) unsigned NOT NULL, revision bigint(20) unsigned NOT NULL, payload longtext NOT NULL, PRIMARY KEY (id)) " . $wpdb->get_charset_collate();
         if ($wpdb->query($sql) === false) {
             throw new \RuntimeException('Neuspjelo stvaranje POC evidencije.');
         }
-        $seed = wp_json_encode(Fixtures::state(), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $seed = wp_json_encode($initial ?? Fixtures::state(), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         if ($wpdb->query($wpdb->prepare("INSERT IGNORE INTO {$this->table} (id, revision, payload) VALUES (1, 0, %s)", $seed)) === false) {
             throw new \RuntimeException('Neuspjelo početno stanje POC-a.');
         }

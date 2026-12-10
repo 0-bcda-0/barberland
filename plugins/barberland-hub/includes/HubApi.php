@@ -1,0 +1,103 @@
+<?php
+declare(strict_types=1);
+namespace Barberland\Poc;
+
+final class HubApi
+{
+    private Repository $repo;
+    public function __construct(){ $this->repo=new Repository('barberland_poc_hub_v2');$this->repo->install(['source_revision'=>-1,'catalogue'=>[],'products'=>[],'jobs'=>[]]); }
+    public function register():void
+    {
+        Protocol::route('barberland-hub/v1','/health','GET',static fn()=>['role'=>'hub','wp'=>$GLOBALS['wp_version'],'woo'=>WC_VERSION,'php'=>PHP_VERSION]);
+        Protocol::route('barberland-hub/v1','/projection','GET',fn()=> $this->projection());
+        Protocol::route('barberland-hub/v1','/sync','POST',fn($b)=>$this->sync($b));
+        Protocol::route('barberland-hub/v1','/jobs','GET',fn()=> $this->listing());
+        Protocol::route('barberland-hub/v1','/jobs','POST',fn($b)=>$this->queue($b));
+        Protocol::route('barberland-hub/v1','/jobs/(?P<reference>[a-zA-Z0-9_-]+)','GET',fn($b,$r)=>$this->job($r['reference']));
+        Protocol::route('barberland-hub/v1','/event','POST',fn($b)=>$this->event($b));
+    }
+    public function projection():array
+    {
+        $s=$this->repo->read()['state'];$result=[];
+        foreach($s['products'] as $sku=>$id){$p=wc_get_product($id);$result[$sku]=['id'=>$id,'name'=>$p->get_name(),'description'=>$p->get_description(),'price'=>$p->get_price(),'quantity'=>$p->get_stock_quantity(),'image_id'=>$p->get_image_id(),'image_url'=>wp_get_attachment_url($p->get_image_id())];}
+        return ['revision'=>$s['source_revision'],'products'=>$result];
+    }
+    public function sync(array $b):array
+    {
+        if(($b['source_id']??'')!=='local-supplier'||!is_int($b['revision']??null)||!is_array($b['items']??null)||count($b['items'])!==5)throw new \InvalidArgumentException('Invalid source snapshot.');
+        $current=$this->repo->read()['state'];
+        if($b['revision']<$current['source_revision'])throw new \DomainException('Stale inventory revision.');
+        $hash=hash('sha256',wp_json_encode($b));
+        if($b['revision']===$current['source_revision']){if(($current['source_hash']??'')!==$hash)throw new \DomainException('Revision payload conflict.');return ['revision'=>$b['revision'],'products'=>$current['products']];}
+        // Validate the entire snapshot before changing any Woo product.
+        foreach($b['items'] as $sku=>$i){
+            if(!isset(Fixtures::catalogue()[$sku])||($i['sku']??null)!==$sku||!is_int($i['quantity']??null)||$i['quantity']<0||!is_int($i['cost_minor']??null)||$i['cost_minor']<0||!is_int($i['price_minor']??null)||$i['price_minor']<0)throw new \InvalidArgumentException('Invalid source item.');
+            foreach(['supplier_id','location_id','collectable'] as $field)if(($i[$field]??null)!==Fixtures::catalogue()[$sku][$field])throw new \InvalidArgumentException('Unsupported fixture routing.');
+            $png=base64_decode($i['image_base64']??'',true);if($png===false||strlen($png)>1000000||substr($png,0,8)!==hex2bin('89504e470d0a1a0a'))throw new \InvalidArgumentException('Invalid fixture image.');
+        }
+        $this->repo->transact(static function(array &$s)use($b,$hash){
+            if($b['revision']<$s['source_revision'])throw new \DomainException('Stale concurrent snapshot.');
+            if(isset($s['sync_claim']) && $s['sync_claim']!==$hash)throw new \DomainException('Another sync is in progress; resume its snapshot.');
+            $s['sync_claim']=$hash;$s['sync_snapshot']=$b;
+        });
+        $ids=[];$catalogue=[];
+        foreach($b['items'] as $sku=>$i){
+            $wooSku='REMOTE-'.$sku;$id=wc_get_product_id_by_sku($wooSku);$p=$id?wc_get_product($id):new \WC_Product_Simple();
+            if($id&&$p->get_meta('_bl_remote_source')!==$sku)throw new \DomainException('SKU belongs to another catalogue.');
+            if(!$id){
+                $p->set_name(sanitize_text_field($i['name']));$p->set_sku($wooSku);$p->set_status('private');$p->set_catalog_visibility('hidden');$p->set_regular_price(Money::decimal($i['price_minor']));$p->set_description(wp_kses_post($i['description']));
+                $uploads=wp_upload_dir();if($uploads['error'])throw new \RuntimeException('Upload unavailable.');
+                $dir=$uploads['basedir'].'/barberland-remote';wp_mkdir_p($dir);$file=$dir.'/'.strtolower($sku).'.png';
+                if(file_put_contents($file,base64_decode($i['image_base64'],true))===false)throw new \RuntimeException('Image write failed.');
+                $aid=wp_insert_attachment(['post_mime_type'=>'image/png','post_title'=>$wooSku,'post_status'=>'inherit'],$file,0,true);if(is_wp_error($aid))throw new \RuntimeException('Attachment failed.');update_attached_file($aid,$file);wp_update_attachment_metadata($aid,['width'=>640,'height'=>480,'file'=>'barberland-remote/'.basename($file),'sizes'=>[]]);$p->set_image_id($aid);
+            }
+            $p->set_manage_stock(true);$p->set_stock_quantity($i['quantity']);$p->set_stock_status($i['quantity']>0?'instock':'outofstock');$p->update_meta_data('_bl_remote_source',$sku);$p->update_meta_data('_barberland_poc_fixture','1');$p->update_meta_data('_bl_purchase_minor',$i['cost_minor']);$ids[$sku]=$p->save();
+            unset($i['image_base64']);$i['price_minor']=Money::parse((string)$p->get_price());$catalogue[$sku]=$i;
+        }
+        $this->repo->transact(static function(array &$s)use($b,$hash,$catalogue,$ids){if($b['revision']<$s['source_revision'])throw new \DomainException('Concurrent stale sync.');unset($s['sync_claim'],$s['sync_snapshot']);$s['source_revision']=$b['revision'];$s['source_hash']=$hash;$s['catalogue']=$catalogue;$s['products']=$ids;});
+        return ['revision'=>$b['revision'],'products'=>$ids];
+    }
+    public function queue(array $b):array
+    {
+        $ref=Protocol::reference($b['reference']??null);$cart=Protocol::cart($b['cart']??null);if(strlen($ref)>80)throw new \InvalidArgumentException('Hub reference is too long.');$hash=hash('sha256',wp_json_encode($cart));$expected=$b['expected_plan_hash']??null;if($expected!==null&&(!is_string($expected)||!preg_match('/^[a-f0-9]{64}$/D',$expected)))throw new \InvalidArgumentException('Invalid plan hash.');
+        return $this->repo->transact(static function(array &$s)use($ref,$cart,$hash,$expected){
+            if(isset($s['jobs'][$ref])){if($s['jobs'][$ref]['hash']!==$hash || ($expected!==null && $expected!==hash('sha256',wp_json_encode($s['jobs'][$ref]['plan']))))throw new \DomainException('Cart reference conflict.');return $s['jobs'][$ref];}
+            $lines=[];foreach($cart as $sku=>$qty){$i=$s['catalogue'][$sku]??null;if(!$i||$i['quantity']<$qty)throw new \DomainException('Refresh source availability.');$lines[]=array_merge($i,['sku'=>$sku,'quantity'=>$qty]);}
+            $plan=Planner::quote($lines,get_option('barberland_poc_config',Fixtures::config()));$parts=[];if($expected!==null&&!hash_equals($expected,hash('sha256',wp_json_encode($plan))))throw new \DomainException('Offer changed; preview again.');
+            foreach($plan['packages'] as $package)foreach($package['lines'] as $line){$id=$line['supplier_id'];$parts[$id]['reference']=$ref.'--'.$id;$parts[$id]['cart'][$line['sku']]=$line['quantity'];$parts[$id]['expected_costs'][$line['sku']]=$line['cost_minor'];$parts[$id]['instruction']=['mode'=>$package['mode']==='direct'?'DIRECT_TO_CUSTOMER':'HOLD_FOR_BARBERLAND_PICKUP','cod_minor'=>$package['mode']==='direct'?$package['cod_minor']:0];}
+            return $s['jobs'][$ref]=['reference'=>$ref,'hash'=>$hash,'cart'=>$cart,'plan'=>$plan,'parts'=>$parts,'status'=>'queued','woo_order_id'=>null,'supplier_orders'=>[]];
+        });
+    }
+    public function listing():array{return $this->repo->read()['state'];}
+    public function job(string $ref):array{return $this->repo->read()['state']['jobs'][Protocol::reference($ref)]??throw new \DomainException('Unknown hub job.');}
+    public function event(array $b):array
+    {
+        $ref=Protocol::reference($b['reference']??null);$event=$b['event']??'';
+        if($event==='dispatching'||$event==='cancelling'||$event==='failed')return $this->repo->transact(static function(array &$s)use($ref,$event){$j=&$s['jobs'][$ref];if(!$j)throw new \DomainException('Unknown job.');
+            $allowed=['dispatching'=>['queued','dispatching'],'cancelling'=>['queued','dispatching','committed','cancelling'],'failed'=>['queued','dispatching','failed']];
+            if(!in_array($j['status'],$allowed[$event],true))throw new \DomainException('Invalid job transition.');$j['status']=$event;return $j;});
+        if($event==='complete'){
+            $orders=$b['supplier_orders']??null;if(!is_array($orders))throw new \InvalidArgumentException('Supplier results required.');
+            $already=false;$j=$this->repo->transact(static function(array &$s)use($ref,$orders,&$already){$j=&$s['jobs'][$ref];if(!$j)throw new \DomainException('Unknown job.');
+                if(array_diff_key($j['parts'],$orders)||array_diff_key($orders,$j['parts']))throw new \DomainException('Incomplete supplier results.');
+                foreach($orders as $id=>$result)if(!is_int($result)||$result<1)throw new \InvalidArgumentException('Invalid supplier order ID.');
+                if($j['status']==='committed'&&$j['supplier_orders']===$orders){$already=true;return $j;}
+                if($j['status']!=='dispatching')throw new \DomainException('Hub requires recovery before finalization.');
+                $j['status']='creating';$j['supplier_orders']=$orders;return $j;
+            });
+            if($already)return $j;
+            $state=$this->repo->read()['state'];$o=new \WC_Order();$o->set_status('bl-poc');$o->set_created_via('barberland-remote-poc');$o->set_currency('EUR');$o->set_payment_method('cod');$o->set_billing_first_name('POC');$o->set_billing_last_name('Remote kupac');$o->set_billing_email('remote@example.invalid');
+            foreach($j['cart'] as $sku=>$qty){$p=wc_get_product($state['products'][$sku]);$item=new \WC_Order_Item_Product();$item->set_product($p);$item->set_quantity($qty);$unit=$state['catalogue'][$sku]['price_minor'];foreach($j['plan']['packages'] as $pkg)foreach($pkg['lines'] as $l)if($l['sku']===$sku)$unit=$l['price_minor'];$item->set_subtotal(Money::decimal($unit*$qty));$item->set_total($item->get_subtotal());$o->add_item($item);}
+            if($j['plan']['customer_shipping_minor']){$item=new \WC_Order_Item_Shipping();$item->set_method_title('POC dostava');$item->set_total(Money::decimal($j['plan']['customer_shipping_minor']));$o->add_item($item);}
+            foreach(['_barberland_poc'=>'1','_barberland_poc_role'=>'customer','_barberland_origin'=>'barberland','_barberland_poc_reservation'=>$ref,'_barberland_poc_plan'=>$j['plan'],'_bl_remote_supplier_orders'=>$orders,'_barberland_remote'=>'1']as$k=>$v)$o->update_meta_data($k,$v);
+            $o->calculate_totals(false);$oid=$o->save();if(Money::parse((string)$o->get_total())!==$j['plan']['total_minor'])throw new \RuntimeException('COD total mismatch.');
+            return $this->repo->transact(static function(array &$s)use($ref,$oid){$s['jobs'][$ref]['woo_order_id']=$oid;$s['jobs'][$ref]['status']='committed';return $s['jobs'][$ref];});
+        }
+        if($event==='cancelled'){
+            $j=$this->job($ref);if(!in_array($j['status'],['cancelling','cancelled'],true))throw new \DomainException('Cancellation not started.');
+            if($j['woo_order_id']){$o=wc_get_order($j['woo_order_id']);if(!$o||$o->get_meta('_barberland_poc_reservation')!==$ref)throw new \DomainException('Missing customer order.');if(!$o->has_status('cancelled'))$o->update_status('cancelled','Udaljeni lokalni POC otkaz.');}
+            return $this->repo->transact(static function(array &$s)use($ref){$s['jobs'][$ref]['status']='cancelled';return $s['jobs'][$ref];});
+        }
+        throw new \InvalidArgumentException('Unknown event.');
+    }
+}

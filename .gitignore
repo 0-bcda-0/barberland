@@ -15,3 +15,7 @@ wp-config.php
 *.pem
 *.key
 local-credentials.json
+
+local-peers.json
+barberland-local-private.php
+.poc-peers/

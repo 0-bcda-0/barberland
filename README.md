@@ -2,11 +2,21 @@
 
 > **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](AGENTS.md).
 
-Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proizvodima više dobavljača. Ovaj repozitorij čuva poslovne dogovore, specifikaciju i **prvi lokalni POC 0.1.0**. Dva POC dodatka rade na izoliranoj kopiji Barberlanda; nisu instalirani na aktivni webshop niti spojeni na stvarne dobavljače.
+Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proizvodima više dobavljača. Ovaj repozitorij čuva poslovne dogovore, specifikaciju i **lokalni POC 0.2.0**. Dva POC dodatka rade na dvjema izoliranim lokalnim kopijama Barberlanda; nisu instalirani na aktivni webshop niti spojeni na stvarne dobavljače.
 
-Ažurirano: **9. prosinca 2026.**, Europe/Zagreb.
+Ažurirano: **10. prosinca 2026.**, Europe/Zagreb.
 
-## POC koji je sada dostupan
+## Novost 0.2.0 — dvije lokalne instalacije
+
+Hub i Supplier sada komuniciraju potpisanim HTTP zahtjevima između dvije odvojene WordPress/SQLite kopije. Supplier radi bez Hub dodatka; u svojem WooCommerceu prima označene radne naloge, upute za slanje/preuzimanje i COD. Hub preslikava proizvode/slike/opise, kasnije čuva urednički sadržaj i prodajne cijene, a usklađuje testnu zalihu i nabavu. Lokalni radnik vodi trajni red, ponovne pokušaje i cijeli otkaz.
+
+**Prošlo je 260 provjera** poslovne jezgre, obaju Woo spremišta, potpisanog HTTP-a i automatskog rada kroz administraciju. Novi ekran **Barberland POC → Veza s dobavljačem** daje plan i rokove prije potvrde testne kupnje te poveznice na Woo naloge obje kopije. [Pokretanje, izvedba i granice](docs/engineering/poc-transport.md), [izvještaj 0.2.0](reports/poc-0.2.0.json).
+
+**Ovo još nije javna Woo blagajna ni zajednička stvarna Woo/ERP zaliha.** Supplierova količina je odvojeni sintetički fond. Node radnik je razvojni adapter; produkcijski WP red poslova, GLS i udaljeni partneri slijede. Nijedna aktivna trgovina nije korištena za ove pokuse.
+
+Privatni ZIP kopije od 9.12. ostaje verzija 0.1.0. Za novi par uzima se njegov `site` i aktualni kod iz ovog repozitorija, prema uputama iznad.
+
+## Povijest: početni POC 0.1.0
 
 Izrađena je lokalna WordPress kopija iz pune Barberlandove sigurnosne kopije od **9. prosinca 2026. u 19:20** (WP 7.1.5 / Woo 11.3.1). Kopija ima odvojenu SQLite bazu i novog lokalnog administratora. Mail, vanjski WordPress HTTP, cron i automatske nadogradnje su blokirani. Nije objavljena kao online staging i ne sadrži produkcijsku konfiguraciju za povezivanje.
 

@@ -1,0 +1,69 @@
+{
+  "version": "0.2.0",
+  "date": "2026-12-10",
+  "environment": "two isolated local WordPress copies of Barberland",
+  "versions": {
+    "wp": "7.1.5",
+    "woo": "11.3.1",
+    "php": "8.5.13",
+    "database_adapter": "WP_SQLite_DB"
+  },
+  "checks": {
+    "domain_assertions": 41,
+    "woocommerce_legacy_assertions": 70,
+    "woocommerce_hpos_assertions": 70,
+    "signed_remote_http_assertions": 68,
+    "pair_launcher_worker_ui_assertions": 11
+  },
+  "assertions_total": 260,
+  "supplier_runs_without_hub_plugin": true,
+  "independent_databases": true,
+  "api_authentication": "HMAC-SHA256, raw body hash, timestamp, persisted nonce",
+  "remote_scenarios": {
+    "direct": {
+      "cod_minor": 10000,
+      "supplier_orders": 1
+    },
+    "multi_direct": {
+      "cod_minor": 19000,
+      "supplier_orders": 2
+    },
+    "consolidated": {
+      "cod_minor": 4100,
+      "supplier_orders": 2
+    },
+    "hybrid": {
+      "cod_minor": 13400,
+      "supplier_orders": 3
+    }
+  },
+  "verified": [
+    "source-to-Hub descriptions and local images",
+    "stock sync preserves local editorial description and retail price",
+    "stale inventory rejected",
+    "lost accepted commit response safely retried",
+    "worker restart after reservation",
+    "interrupted sync snapshot recovery",
+    "source-side independent fixture sale survives cancellation",
+    "partial reservation failure compensated before customer Woo order",
+    "admin preview confirms parcel COD and delivery range",
+    "automatic worker handles purchase and cancellation",
+    "standard supplier Woo screen has instruction, SKU and image",
+    "admin CSRF rejected"
+  ],
+  "production_supplier_requests": 0,
+  "poc_plugins_deployed_to_live_sites": false,
+  "public_woocommerce_checkout_implemented": false,
+  "real_shared_woo_erp_stock_implemented": false,
+  "production_wp_scheduler_implemented": false,
+  "gls_live_integration_implemented": false,
+  "limitations": [
+    "External Node worker, not production WP scheduler",
+    "Fixture stock ledger, not real supplier Woo/ERP stock",
+    "Admin/API purchase, not public checkout",
+    "Creation crash after durable claim requires manual recovery",
+    "One supplier WP instance simulates three supplier identities",
+    "No partial cancellation or handover protocol",
+    "No real addresses, labels, invoices, payments or final settlement"
+  ]
+}

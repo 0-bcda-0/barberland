@@ -1,5 +1,7 @@
 # Barberland Supplier — specifikacija
 
+**Produkcijska specifikacija. Postoji [lokalni POC 0.2.0](../engineering/poc-transport.md), čiji opseg ne pokriva sve zahtjeve ispod.**
+
 > **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](../../AGENTS.md).
 
 Status: predloženi naziv/dizajn. Isti dodatak kod svakog podržanog WooCommerce partnera. Ne zasebni fork za Frisko/Nishman. Dobavljač s drugim sustavom treba adapter, ne tvrdnju da je WordPress dodatak univerzalan za bilo koji sustav.

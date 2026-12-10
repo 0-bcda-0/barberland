@@ -2,7 +2,7 @@
 
 > **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](../../AGENTS.md).
 
-Status nakon najnovije upute: **agent radi samo na Barberlandu**. Dobavljački produkcijski POC koraci ispod ostaju budući/historijski plan i ne izvode se bez nove konkretne korisnikove upute. Lokalni POC 0.1.0 sada je implementiran i provjeren na privatnoj kopiji Barberlanda. [Izvedba i ograničenja](poc-implementation.md) te [rezultati](../../reports/poc-0.1.0.json) opisuju stvarno izvršeno; sve faze ispod nisu time završene. Na aktivnim trgovinama POC dodaci nisu instalirani.
+Status nakon najnovije upute: **agent radi samo na Barberlandu**. Dobavljački produkcijski POC koraci ispod ostaju budući/historijski plan i ne izvode se bez nove konkretne korisnikove upute. Lokalni POC 0.2.0 sada ima dvije privatne kopije Barberlanda i potpisani loopback API s Node radnikom. [Izvedba i ograničenja](poc-transport.md) te [rezultati](../../reports/poc-0.2.0.json) opisuju stvarno izvršeno; sve faze ispod nisu time završene. Na aktivnim trgovinama POC dodaci nisu instalirani.
 
 ## Okruženja i uloge
 

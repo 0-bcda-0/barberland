@@ -143,3 +143,10 @@ Ovo je šira produkcijska matrica prihvata, ne popis potpuno provedenih testova.
 | A92 | Zasebna ilustrativna naknada Hogaru 5 iz Janove polovice | Ivan ostaje 17,93, Jan 12,93 i naknada 5; nema ponovnog zajedničkog odbitka |
 | A93 | Janova naknada premašuje njegov dio | Nepokriveni saldo vidljiv; ne terećuje Ivana niti lažno prikazuje novac za isplatu |
 | A94 | Echosline bez dogovorenog cjenika | Nema automatskog preuzimanja Nishmanove Standard formule |
+
+
+## Provedeni lokalni transportni podskup 0.2.0
+
+[Izvještaj](../../reports/poc-0.2.0.json) bilježi 260 provjera: 41 poslovne jezgre, 70 klasičnog Woo spremišta, 70 HPOS-a, 68 potpisanog HTTP-a između dviju baza i 11 administratorskog toka s automatskim radnikom. Zadnji tok uključuje stvarni POST pregleda/potvrde, standardni dobavljački Woo ekran sa slikom/SKU-om/uputom, cijeli otkaz i odbijanje neispravnog nonce-a. To je administratorski POC, ne potvrda javnog Woo checkouta.
+
+Izgubljen odgovor commita, nastavak radnika poslije rezervacije, nastavak prekinutog sync snapshot-a, očuvanje uredničkih polja, odbijanje stare revizije, kompenzacija djelomične rezervacije i očuvanje neovisne fixture-prodaje jesu provjereni. Stvarni Woo/ERP stock pool, fizička predaja, parcijalni povrat, GLS, doznake i mjesečni obračun nisu ovime dokazani.
