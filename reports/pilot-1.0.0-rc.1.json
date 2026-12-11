@@ -40,53 +40,18 @@
   "native_end_to_end": {
     "legacy": {
       "pilot_candidate": {
-        "reference": "checkout-189598e1-1a4c-4f31-a138-cad993630557",
+        "reference": "checkout-38935c2f-0b89-428e-8742-1cf89898a302",
         "cancelled_package": "P2",
         "delivered_package": "P1",
         "statement_period": "2030-01",
         "contribution_minor": 950,
         "supplier_payable_minor": 8300,
-        "closed_hash": "6f4ddaca87beb158fd697a54f2ab130560ef096ebde0da4c321cfce65b776805"
+        "closed_hash": "0faab9186c81c000747d35eeea652e099868a7c4e31ce931a5895521ebebf05e"
       },
-      "race_winner": "supplier",
-      "erp_replay": null,
-      "erp_guard": "unversioned_woo_stock_observation_keeps_woo_quantity_and_pauses_until_reconciled",
-      "cod_remittance": true,
-      "invoice_boundary": {
-        "verified": "Woo order records only",
-        "buyer_total_minor": 8500,
-        "supplier_work_totals_minor": {
-          "mock-a": 3570,
-          "mock-b": 2380
-        },
-        "parcel_cod_minor": [
-          3400,
-          5100
-        ]
-      },
-      "invoice_rest": {
-        "status": "on-hold",
-        "shipping": "7.00",
-        "total": "41.00",
-        "sku_prefix": "REMOTE-",
-        "excluded_by_processing_filter": true
-      },
-      "passed": 145,
-      "wordpress_checkout": "classic guest checkout using loopback",
-      "wordpress_peers": 4,
-      "native_stock": true,
-      "hpos": false,
-      "production_requests": 0
-    },
-    "hpos": {
-      "pilot_candidate": {
-        "reference": "checkout-73e327fe-5a4c-465c-a4e7-bed139ac8393",
-        "cancelled_package": "P2",
-        "delivered_package": "P1",
-        "statement_period": "2030-01",
-        "contribution_minor": 950,
-        "supplier_payable_minor": 8300,
-        "closed_hash": "e3ab1ab9e8a8e207e6cd184b332536680473b2acb35fc41dc7c8931b3e66005d"
+      "scan_during_cancellation": {
+        "reference": "checkout-86e1efed-7294-402d-9bde-3e4a8a80a0ef",
+        "package": "P2",
+        "status": "conflict"
       },
       "race_winner": "hub",
       "erp_replay": null,
@@ -111,7 +76,52 @@
         "sku_prefix": "REMOTE-",
         "excluded_by_processing_filter": true
       },
-      "passed": 145,
+      "passed": 151,
+      "wordpress_checkout": "classic guest checkout using loopback",
+      "wordpress_peers": 4,
+      "native_stock": true,
+      "hpos": false,
+      "production_requests": 0
+    },
+    "hpos": {
+      "pilot_candidate": {
+        "reference": "checkout-675cf60f-be76-424a-a0cd-b1d447ec5b9f",
+        "cancelled_package": "P2",
+        "delivered_package": "P1",
+        "statement_period": "2030-01",
+        "contribution_minor": 950,
+        "supplier_payable_minor": 8300,
+        "closed_hash": "936fe03bf3d23b3be5a586141631b39541e79bb360b5a986048fb562d40f741a"
+      },
+      "scan_during_cancellation": {
+        "reference": "checkout-1e2189b0-f697-4a2a-958a-fc590340a1d7",
+        "package": "P2",
+        "status": "conflict"
+      },
+      "race_winner": "supplier",
+      "erp_replay": null,
+      "erp_guard": "unversioned_woo_stock_observation_keeps_woo_quantity_and_pauses_until_reconciled",
+      "cod_remittance": true,
+      "invoice_boundary": {
+        "verified": "Woo order records only",
+        "buyer_total_minor": 8500,
+        "supplier_work_totals_minor": {
+          "mock-a": 3570,
+          "mock-b": 2380
+        },
+        "parcel_cod_minor": [
+          3400,
+          5100
+        ]
+      },
+      "invoice_rest": {
+        "status": "on-hold",
+        "shipping": "7.00",
+        "total": "41.00",
+        "sku_prefix": "REMOTE-",
+        "excluded_by_processing_filter": true
+      },
+      "passed": 151,
       "wordpress_checkout": "classic guest checkout using loopback",
       "wordpress_peers": 4,
       "native_stock": true,

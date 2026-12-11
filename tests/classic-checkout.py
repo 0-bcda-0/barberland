@@ -415,6 +415,40 @@ def pilot_candidate(projection):
             'supplier_payable_minor': statement['suppliers']['mock-c']['payable_minor'], 'closed_hash': closed['hash']}
 
 
+def scan_during_cancellation(projection):
+    """A GLS scan that lands while the supplier release is still pending becomes a visible conflict."""
+    hold = Path(os.environ['BARBERLAND_POC_FAULT_DIR']) / 'cancel-hold.armed'
+    clipper, dryer = 'POC-B-CLIPPER', 'POC-C-DRYER'
+    buyer, _, fields = prepared('hub', [projection[clipper]['id'], projection[dryer]['id']])
+    check(buy('hub', buyer, fields).get('result') == 'success', 'Second two-supplier checkout succeeds')
+    job = wait_job('checkout-' + fields['bl_attempt'], 'committed')
+    ref = job['reference']
+    suffix = next(package['reference_suffix'] for package in job['plan']['packages']
+                  if package['lines'][0]['supplier_id'] == 'mock-b')
+    until(lambda: all(part.get('label') for part in api('hub', 'jobs/' + ref)['parts'].values()))
+    hold.touch()
+    try:
+        requested = api('hub', 'package-cancel', {'reference': ref, 'package': suffix, 'request_id': 'scan-' + ref})
+        check(requested['status'] == 'cancelling', 'Package cancellation is pending while the supplier release is held')
+        time.sleep(3)
+        check(api('hub', 'jobs/' + ref)['package_cancellations'][suffix]['status'] == 'cancelling',
+              'A failed supplier release keeps the cancellation pending for retry')
+        scanned = api('hub', 'shipment-event', {'reference': ref, 'package': suffix, 'status': 'in_transit', 'event_id': ref + '-scan'})
+        check(scanned['status'] == 'in_transit', 'GLS scan is recorded while the cancellation is pending')
+    finally:
+        hold.unlink(missing_ok=True)
+    job = until(lambda: (lambda current: current if current['package_cancellations'][suffix]['status'] != 'cancelling' else None)(
+        api('hub', 'jobs/' + ref)))
+    cancellation = job['package_cancellations'][suffix]
+    check(cancellation['status'] == 'conflict' and job['shipments'][suffix]['status'] == 'in_transit',
+          'The scanned package becomes a visible conflict instead of a silent void')
+    time.sleep(3)
+    customer = inspect_order('hub', job['woo_order_id'])
+    check(customer['refunded_minor'] == 0 and not customer['package_refunds'],
+          'No customer refund is written for a package in conflict')
+    return {'reference': ref, 'package': suffix, 'status': cancellation['status']}
+
+
 def tracking_checks(reference):
     skus = ['POC-A-WAX', 'POC-B-BRUSH', 'POC-C-DRYER']
     if args.cod_remittance:
@@ -866,9 +900,10 @@ def run():
     tracking_checks(ref + '-tracking')
     pilot = invoice_boundary(projection) if args.invoice_boundary else None
     candidate = pilot_candidate(projection) if args.pilot_rc else None
+    scan_conflict = scan_during_cancellation(projection) if args.pilot_rc and os.getenv('BARBERLAND_POC_FAULT_DIR') else None
     erp_replay = replay_stale_erp_stock(ref + '-erp-replay') if args.erp_replay else None
     erp_guard = guarded_erp_stock(ref + '-erp-guard') if args.erp_guard else None
-    report = {'pilot_candidate': candidate, 'race_winner': race_winner, 'erp_replay': erp_replay, 'erp_guard': erp_guard, 'cod_remittance': args.cod_remittance, 'invoice_boundary': pilot, 'invoice_rest': invoice_rest, 'passed': checks, 'wordpress_checkout': 'classic guest checkout using loopback', 'wordpress_peers': len(origins), 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
+    report = {'pilot_candidate': candidate, 'scan_during_cancellation': scan_conflict, 'race_winner': race_winner, 'erp_replay': erp_replay, 'erp_guard': erp_guard, 'cod_remittance': args.cod_remittance, 'invoice_boundary': pilot, 'invoice_rest': invoice_rest, 'passed': checks, 'wordpress_checkout': 'classic guest checkout using loopback', 'wordpress_peers': len(origins), 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
     (args.output / 'classic-checkout.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report), flush=True)
 

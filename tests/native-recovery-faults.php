@@ -30,3 +30,15 @@ if (BARBERLAND_POC_ROLE === 'supplier') {
         }
     }, 10, 3);
 }
+
+if (BARBERLAND_POC_ROLE === 'supplier') {
+    // Hold supplier releases while the file exists, so a GLS scan can arrive during a package cancellation.
+    add_filter('rest_pre_dispatch', static function ($result, $server, WP_REST_Request $request) {
+        $directory = getenv('BARBERLAND_POC_FAULT_DIR');
+        if ($directory && is_file($directory . '/cancel-hold.armed')
+            && $request->get_route() === '/barberland-supplier/v1/cancel') {
+            return new WP_Error('barberland_test_hold', 'Deliberate local hold of the supplier release.', ['status' => 503]);
+        }
+        return $result;
+    }, 10, 3);
+}
