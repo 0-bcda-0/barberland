@@ -16,6 +16,8 @@
 
 ## Početak svake nove sesije
 
+Za nastavak razvoja u novom Codex razgovoru pročitaj [predaju zadatka](docs/engineering/codex-handoff.md).
+
 1. Pročitaj README.md i docs/project/decisions.md.
 2. Pročitaj docs/project/roadmap.md: razlikuj potvrđeno, predloženo i vanjsku potvrdu.
 3. Prije promjene financija pročitaj docs/business/settlements.md i docs/business/legal-model.md.
