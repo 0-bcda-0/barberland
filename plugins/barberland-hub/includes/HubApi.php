@@ -286,12 +286,17 @@ final class HubApi
         if (!is_string($suffix) || !is_string($status)) {
             throw new \InvalidArgumentException('Neispravan događaj paketa.');
         }
-        return $this->repo->transact(static function (array &$state) use ($ref, $suffix, $eventId, $status) {
-            if (!isset($state['jobs'][$ref])) {
-                throw new \DomainException('Unknown hub job.');
-            }
-            return ShipmentSimulation::track($state['jobs'][$ref], $suffix, $eventId, $status);
-        });
+        $lock = OrderQueue::lock($ref, 30) ?? throw new \RuntimeException('Paket se upravo obrađuje; ponovi isti događaj.');
+        try {
+            return $this->repo->transact(static function (array &$state) use ($ref, $suffix, $eventId, $status) {
+                if (!isset($state['jobs'][$ref])) {
+                    throw new \DomainException('Unknown hub job.');
+                }
+                return ShipmentSimulation::track($state['jobs'][$ref], $suffix, $eventId, $status);
+            });
+        } finally {
+            OrderQueue::unlock($lock);
+        }
     }
 
     public function registerRemittance(array $body): array
@@ -304,9 +309,20 @@ final class HubApi
 
     public function importMyGlsTracking(array $rows): array
     {
-        return $this->repo->transact(static function (array &$state) use ($rows): array {
-            return MyGlsTrackingImport::apply($state, $rows);
-        });
+        // Jobs with a cancellation in progress are locked like single carrier events.
+        $locks = [];
+        try {
+            foreach ($this->listing()['jobs'] as $ref => $job) {
+                if (PackageCancellation::pending($job)) {
+                    $locks[] = OrderQueue::lock($ref, 30) ?? throw new \RuntimeException('Otkaz paketa se upravo obrađuje; ponovi uvoz.');
+                }
+            }
+            return $this->repo->transact(static function (array &$state) use ($rows): array {
+                return MyGlsTrackingImport::apply($state, $rows);
+            });
+        } finally {
+            array_map([OrderQueue::class, 'unlock'], $locks);
+        }
     }
 
     public static function quote(array $catalogue, array $cart): array

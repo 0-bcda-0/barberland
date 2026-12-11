@@ -68,7 +68,7 @@ final class ShipmentAdmin
             } else {
                 throw new \InvalidArgumentException('Nepoznata radnja.');
             }
-        } catch (\DomainException|\InvalidArgumentException $error) {
+        } catch (\DomainException|\InvalidArgumentException|\RuntimeException $error) {
             $url = add_query_arg('bl_notice', $error->getMessage(), $url);
         }
         wp_safe_redirect($url);

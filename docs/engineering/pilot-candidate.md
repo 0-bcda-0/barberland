@@ -32,7 +32,7 @@ Utrka s predajom rješava se kod dobavljača. Njegov zapis je jedini izvor fizi�
 
 GLS sken ima prednost pred otkazom u tijeku:
 
-- **Sken prije oslobađanja robe:** Hub prije svakog zahtjeva dobavljaču ponovno provjeri paket. Kad je sken već zabilježen, dobavljaču ne šalje otkaz. Podnalog ostaje aktivan, roba ostaje skinuta sa zalihe, kupcu se ne upisuje povrat, a otkaz prelazi u **sukob** za ručnu provjeru.
+- **Sken prije oslobađanja robe:** Hub prije svakog zahtjeva dobavljaču ponovno provjeri paket. GLS događaj i oslobađanje dijele zaključavanje posla u bazi, pa je sken jednoznačno prije zahtjeva dobavljaču ili nakon njegova završetka. Kad je sken već zabilježen, dobavljaču ne šalje otkaz. Podnalog ostaje aktivan, roba ostaje skinuta sa zalihe, kupcu se ne upisuje povrat, a otkaz prelazi u **sukob** za ručnu provjeru.
 - **Sken nakon što je dobavljač oslobodio robu:** otkaz također prelazi u sukob. Uz njega se bilježi koji su podnalozi oslobođeni, da se zaliha i pošiljka provjere ručno.
 - **Sken nakon dovršenog otkaza:** otkaz i Woo povrat ostaju kakvi jesu. Hub uz paket bilježi kasni sken i u **GLS simulaciji** prikazuje sukob za ručnu provjeru. Isto vrijedi kad MyGLS izvoz pokaže otkazani paket u dostavi.
 
