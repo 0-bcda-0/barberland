@@ -114,13 +114,25 @@ Na Windowsu 11, s WordPressom 7.1.5, WooCommerceom 11.3.1, PHP-om 8.5.13 i Maria
 
 | Provjera | Rezultat |
 | --- | --- |
-| Domenska jezgra (`npm test`) | 100 prošlo u izvještaju; 101 nakon dodanog testa stvarnog oblika MyGLS izvoza |
+| Domenska jezgra (`npm test`) | 116 prošlo |
 | MyGLS adapter s injektiranim primjerima | 33 prošlo, 0 zahtjeva prema MyGLS-u |
-| Četiri Woo kopije, klasična pohrana narudžbi | 151 prošlo |
-| Četiri Woo kopije, HPOS | 151 prošlo |
+| Četiri Woo kopije, klasična pohrana narudžbi | 164 prošlo |
+| Četiri Woo kopije, HPOS | 164 prošlo |
 | Kataloški most 0.2.0 (uvoz, izmjena kod dobavljača, osvježavanje zalihe) | 22 (uvoz) + 11 (osvježavanje) prošlo |
 
-Woo prolazi obuhvaćaju utrku za zadnji komad, ponavljanje i oporavak nakon prekida, otkaz cijele narudžbe, ERP zaštitu zalihe, granicu računa, simulirane naljepnice i statuse, doznake i cijeli novi tok kandidata. Taj tok ide ovim redom: kupnja kod dva dobavljača, naljepnica i ponovni ispis kod dobavljača, otkaz jednog paketa uz Woo povrat, predaja koja blokira otkaz, dostava, doznaka, mjesečni pregled, CSV dobavljača, zaključavanje i korekcija u sljedećem mjesecu. Kroz stvarne Woo kopije prolaze i obje strane utrke s predajom. Predani paket odbija otkaz. Otkazani nalog odbija kasnu predaju i paket ostaje poništen. Provjeren je i GLS sken koji stigne dok otkaz još čeka dobavljača. Test namjerno zadrži oslobađanje kod dobavljača, Hub zabilježi sken, a otkaz završava kao vidljiv sukob, bez povrata kupcu. Nijedan zahtjev nije otišao prema produkciji. Brojke i SHA-256 sažeci ZIP-ova su u [izvještaju](../../reports/pilot-1.0.0-rc.1.json). ZIP-ovi se ne spremaju u repozitorij (`artifacts/` je u `.gitignore`). Izrađuju se iz commita i učitavaju u **nacrt** izdanja `v1.0.0-rc.1` na GitHubu, vidljiv samo članovima repozitorija. Sažetak potvrđuje da je riječ o istoj izradi. Nacrt postaje izdanje tek kad ga netko objavi.
+Woo prolazi obuhvaćaju utrku za zadnji komad, ponavljanje i oporavak nakon prekida, otkaz cijele narudžbe, ERP zaštitu zalihe, granicu računa, simulirane naljepnice i statuse, doznake i cijeli novi tok kandidata. Taj tok ide ovim redom: kupnja kod dva dobavljača, naljepnica i ponovni ispis kod dobavljača, otkaz jednog paketa uz Woo povrat, predaja koja blokira otkaz, dostava, doznaka, mjesečni pregled, CSV dobavljača, zaključavanje i korekcija u sljedećem mjesecu. Kroz stvarne Woo kopije prolaze i obje strane utrke s predajom. Predani paket odbija otkaz. Otkazani nalog odbija kasnu predaju i paket ostaje poništen. Provjeren je i GLS sken koji stigne dok otkaz još čeka dobavljača. Test namjerno zadrži oslobađanje kod dobavljača, Hub zabilježi sken, a otkaz završava kao vidljiv sukob, bez povrata kupcu. Nijedan zahtjev nije otišao prema produkciji. Brojke i SHA-256 sažeci ZIP-ova su u [izvještaju](../../reports/pilot-1.0.0-rc.2.json), izrađenom iz commita `5214b5a`. ZIP-ovi se ne spremaju u repozitorij (`artifacts/` je u `.gitignore`). Izrađuju se iz commita s `npm run build`; ista izrada daje iste sažetke. Nacrt izdanja `v1.0.0-rc.1` na GitHubu sadrži ZIP-ove prethodnog kandidata.
+
+
+### Popravci nakon neovisne provjere (rc.2)
+
+Na commitu `646df66` reproducirana su četiri nalaza. Novi testovi pokrenuti nad tim kodom padaju na svakom od njih. Na kandidatu rc.2 prolaze.
+
+| Nalaz | Popravak | Test |
+| --- | --- | --- |
+| Dvostruki Woo povrat nakon prekida | Povrat nosi oznaku paketa (`_bl_package_refund`) u istom Woo upisu; ponovni pokušaj ga pronalazi i dovršava evidenciju. | `classic-checkout.py`: prekid nakon Woo upisa povrata (`refund.armed`), zatim točno jedan povrat od 90 € s oznakom paketa, u obje pohrane. |
+| GLS sken tijekom otkaza | Sken i oslobađanje dijele zaključavanje posla; nakon skena Hub ne šalje otkaz dobavljaču. Sken nakon dovršenog otkaza (i u MyGLS uvozu) bilježi se kao sukob. A4 PDF izostavlja poništene naljepnice. | `classic-checkout.py`: dobavljačev podnalog ostaje aktivan, Woo zaliha ostaje skinuta i nema povrata; obrnuti redoslijed prikazuje sukob u administraciji; PDF bez poništene reference. `domain.php`: oba redoslijeda i uvoz. |
+| Gumb „Ispiši GLS naljepnicu” | Obrasci dobavljačeva bloka ispisuju se u podnožju administracije, a gumbi se vežu atributom `form`. | `classic-checkout.py`: prijava u Woo administraciju dobavljača i klik kroz HTML5 vlasništvo obrazaca. Ispis vraća PDF s `admin-post.php`, Woo sprema narudžbu, a „Predano GLS-u” bilježi predaju. |
+| Doznaka izvan zaključenih obračuna | Doznaka i korekcija ulaze u prvi zaključeni obračun za svoj ili kasniji mjesec, točno jednom. | `domain.php`: prosinac zaključen prije studenoga, kasna doznaka za zaključeni prosinac, korekcija u preskočenom mjesecu, nepromijenjen raniji sažetak. `classic-checkout.py`: zaključavanje 2029-12 preuzima stariju doznaku. |
 
 ## Isključenje i povratak na 0.9.0
 
