@@ -60,7 +60,17 @@ Supplier se instalira na svaku dobavljačevu kopiju, a Hub i Supplier na Barberl
 
 Privatni ZIP od 9.12. više nije potreban za provjere. `tools/prepare-public-source.py` preuzima WordPress 7.1.5 i WooCommerce 11.3.1 s wordpress.org i provjerava im SHA-256 sažetak. Zatim izrađuje lokalni izvor sa sintetičkim `wp-config.php`. Testni pokretač iz njega uzima samo jezgru, WooCommerce i temu Twenty Twenty-Five.
 
-Linux ili macOS, uz PHP 8.1+ (mysqli, mbstring, dom) i MariaDB:
+Sve provjere, izradu oba ZIP-a i izvještaj `reports/pilot-<verzija>.json` pokreće jedna naredba. Radna mapa dobiva javni izvor i jednokratne kopije:
+
+```sh
+python3 tools/run-pilot-checks.py /tmp/bl --php php --mariadb-base /usr
+```
+
+```powershell
+py tools\run-pilot-checks.py C:\bl --php C:\bl\php\php.exe --mariadb-base C:\bl\mariadb
+```
+
+Pojedinačni koraci istog postupka, za Linux ili macOS uz PHP 8.1+ (mysqli, mbstring, dom) i MariaDB:
 
 ```sh
 npm ci
@@ -98,11 +108,11 @@ Na Windowsu 11, s WordPressom 7.1.5, WooCommerceom 11.3.1, PHP-om 8.5.13 i Maria
 | --- | --- |
 | Domenska jezgra (`npm test`) | 100 prošlo |
 | MyGLS adapter s injektiranim primjerima | 33 prošlo, 0 zahtjeva prema MyGLS-u |
-| Četiri Woo kopije, klasična pohrana narudžbi | 143 prošlo |
-| Četiri Woo kopije, HPOS | 143 prošlo |
-| Kataloški most 0.2.0 (uvoz, izmjena kod dobavljača, osvježavanje zalihe) | 22 + 11 prošlo |
+| Četiri Woo kopije, klasična pohrana narudžbi | 145 prošlo |
+| Četiri Woo kopije, HPOS | 145 prošlo |
+| Kataloški most 0.2.0 (uvoz, izmjena kod dobavljača, osvježavanje zalihe) | 22 (uvoz) + 11 (osvježavanje) prošlo |
 
-Woo prolazi obuhvaćaju utrku za zadnji komad, ponavljanje i oporavak nakon prekida, otkaz cijele narudžbe, ERP zaštitu zalihe, granicu računa, simulirane naljepnice i statuse, doznake i cijeli novi tok kandidata. Taj tok ide ovim redom: kupnja kod dva dobavljača, naljepnica i ponovni ispis kod dobavljača, otkaz jednog paketa uz Woo povrat, predaja koja blokira otkaz, dostava, doznaka, mjesečni pregled, CSV dobavljača, zaključavanje i korekcija u sljedećem mjesecu. Nijedan zahtjev nije otišao prema produkciji. Brojke i SHA-256 sažeci ZIP-ova su u [izvještaju](../../reports/pilot-1.0.0-rc.1.json). ZIP-ovi se ne spremaju u repozitorij (`artifacts/` je u `.gitignore`). Izrađuju se iz commita i prilažu uz PR, a sažetak potvrđuje da je riječ o istoj izradi.
+Woo prolazi obuhvaćaju utrku za zadnji komad, ponavljanje i oporavak nakon prekida, otkaz cijele narudžbe, ERP zaštitu zalihe, granicu računa, simulirane naljepnice i statuse, doznake i cijeli novi tok kandidata. Taj tok ide ovim redom: kupnja kod dva dobavljača, naljepnica i ponovni ispis kod dobavljača, otkaz jednog paketa uz Woo povrat, predaja koja blokira otkaz, dostava, doznaka, mjesečni pregled, CSV dobavljača, zaključavanje i korekcija u sljedećem mjesecu. Kroz stvarne Woo kopije prolaze i obje strane utrke s predajom. Predani paket odbija otkaz. Otkazani nalog odbija kasnu predaju i paket ostaje poništen. Slučaj kad GLS skenira paket dok otkaz traje provjerava se samo u domenskom testu, jer simulacija skena nije vezana uz vrijeme. Nijedan zahtjev nije otišao prema produkciji. Brojke i SHA-256 sažeci ZIP-ova su u [izvještaju](../../reports/pilot-1.0.0-rc.1.json). ZIP-ovi se ne spremaju u repozitorij (`artifacts/` je u `.gitignore`). Izrađuju se iz commita i učitavaju u **nacrt** izdanja `v1.0.0-rc.1` na GitHubu, vidljiv samo članovima repozitorija. Sažetak potvrđuje da je riječ o istoj izradi. Nacrt postaje izdanje tek kad ga netko objavi.
 
 ## Isključenje i povratak na 0.9.0
 

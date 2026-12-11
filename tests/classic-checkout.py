@@ -362,6 +362,12 @@ def pilot_candidate(projection):
           'Customer Woo order keeps its original total and records the cancelled package as a refund')
     check('refused' in desk('mock-b', 'label', orders['mock-b'], 1) and 'otkazao' in desk('mock-b', 'panel', orders['mock-b'])['html'],
           'Cancelled supplier order can no longer print a label')
+    check('otkazan' in desk('mock-b', 'handover', orders['mock-b']).get('refused', ''),
+          'Cancelled supplier order refuses a late handover, so cancellation wins the race')
+    after_race = api('hub', 'jobs/' + ref)
+    check(after_race['package_cancellations'][suffix_b]['status'] == 'cancelled'
+          and not after_race['parts']['mock-b'].get('handover') and after_race['shipments'][suffix_b]['status'] == 'void',
+          'Hub keeps the package cancelled without a handover')
     receipt = buyer.open(purchase['redirect'], timeout=40).read().decode()
     check(f'Paket {suffix_b} je otkazan.' in receipt, 'Buyer sees the cancelled package')
 

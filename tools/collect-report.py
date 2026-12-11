@@ -27,7 +27,7 @@ report = {
     'artifacts': artifacts,
     'domain': json.loads(args.domain),
     'mygls_adapter': json.loads(args.mygls),
-    'catalog_bridge': json.loads(args.catalog) if args.catalog else None,
+    'catalog_bridge': (lambda value: value.get('catalog_bridge', value))(json.loads(args.catalog)) if args.catalog else None,
     'native_end_to_end': {
         'legacy': json.loads((args.legacy / 'results/classic-checkout.json').read_text(encoding='utf-8')),
         'hpos': json.loads((args.hpos / 'results/classic-checkout.json').read_text(encoding='utf-8')),

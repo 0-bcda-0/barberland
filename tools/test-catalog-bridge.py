@@ -134,9 +134,16 @@ add_filter('pre_wp_mail', '__return_false', PHP_INT_MAX);
         urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:9448/wp-json/', timeout=120).read()
     except urllib.error.HTTPError:
         pass
+    phases = {}
     for role, operation in [('hub', 'import'), ('supplier', 'update'), ('hub', 'refresh')]:
         result = subprocess.run([php, repo / 'tests/catalog-bridge.php', sites[role], operation],
-                                env={**environment, 'BL_CATALOG_TEST_ITEMS': fixture['lines']})
+                                env={**environment, 'BL_CATALOG_TEST_ITEMS': fixture['lines']},
+                                stdout=subprocess.PIPE, text=True, encoding='utf-8')
+        print(result.stdout, end='', flush=True)
         if result.returncode:
             print('\n'.join((temp / 'supplier.log').read_text().splitlines()[-20:]))
             result.check_returncode()
+        lines = [json.loads(line) for line in result.stdout.splitlines() if line.startswith('{"passed"')]
+        phases[operation] = lines[-1]['passed'] if lines else 0
+    print(json.dumps({'catalog_bridge': {'passed': sum(phases.values()), 'phases': phases,
+                                         'wordpress_peers': 2, 'production_requests': 0}}), flush=True)
