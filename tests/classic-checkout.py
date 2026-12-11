@@ -508,6 +508,12 @@ def pilot_candidate(projection):
                'entries': [{'parcel_number': parcel['number'], 'gross_minor': 10000, 'fee_minor': 50, 'net_minor': 9950}]}
     api('hub', 'cod-remittances', deposit)
     options = {'common_costs': [{'label': 'Hosting', 'amount_minor': 300}], 'jan_fee_minor': 100}
+    # Months 2027-01 … 2029-11 are skipped. Closing 2029-12 takes every older remittance still outside a
+    # closed statement (the earlier checks post one in 2026-12), so 2030-01 holds only this package.
+    earlier = api('hub', 'settlement', {'period': '2029-12', 'options': {}, 'close': True})
+    check(all(line['carried_from'] and line['carried_from'] < '2029-12' for line in earlier['packages'])
+          and ref not in {line['key'].split('/')[0] for line in earlier['packages']},
+          'Closing a later month carries every older remittance from the skipped months, and nothing newer')
     statement = api('hub', 'settlement', {'period': period, 'options': options})
     check([line['client_reference'] for line in statement['packages']] == [reference_c] and list(statement['suppliers']) == ['mock-c'],
           'The statement holds only the remitted package and its supplier')
