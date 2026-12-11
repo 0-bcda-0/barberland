@@ -2,13 +2,15 @@
 
 > **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](AGENTS.md).
 
-Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proizvodima više dobavljača. Repozitorij čuva poslovne dogovore, specifikaciju i **lokalni POC 0.8.1**. Hub i Supplier testiraju se na izoliranim WooCommerce kopijama. Poseban dodatak za vezu kataloga priprema Woo skice i očitava zalihu.
+Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proizvodima više dobavljača. Repozitorij čuva poslovne dogovore, specifikaciju i **lokalni POC 0.9.0**. Hub i Supplier testiraju se na izoliranim WooCommerce kopijama. Poseban dodatak za vezu kataloga priprema Woo skice i očitava zalihu.
 
-Ažurirano: **10. prosinca 2026.**, Europe/Zagreb.
+Ažurirano: **11. prosinca 2026.**, Europe/Zagreb.
 
-## 0.8.1 — pregled MyGLS CSV-a
+## 0.9.0 — referenca klijenta i uvoz GLS statusa
 
-Barberland Hub prihvaća MyGLS SearchExport CSV i izdvaja pakete po referenci `BL-` ili odabranom imenu pošiljatelja. [Format i postupak](docs/operations/gls-labels-tracking.md#pregled-mygls-searchexport-csv-a)
+Potvrdom Woo narudžbe Hub priprema pakete i dodjeljuje im trajne reference klijenta. Uvoz MyGLS SearchExport CSV-a povezuje GLS brojeve s tim paketima i ažurira dostavu po paketu. Evidencija doznake zasebno prihvaća GLS broj već povezanog paketa. [Format i postupak](docs/operations/gls-labels-tracking.md#pregled-mygls-searchexport-csv-a)
+
+[Provjere i ponovno pokretanje 0.9.0](docs/engineering/verification-0.9.0.md)
 
 ## 0.8.0 — ERP zaliha i doznake po paketu
 

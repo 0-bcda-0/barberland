@@ -33,6 +33,8 @@ Uvoz zahtijeva dokaz dostave za svaki paket, isti bruto kao na zaključanom plan
 
 Ovo je Barberlandov format za simulaciju. Pravi GLS izvoz treba mapirati nakon što je poznata veza između broja paketa, reference i bankovnog priljeva, osobito kad su u doznaci paketi drugih Hogarovih kanala.
 
+Od 0.9.0 u stupcu `parcel_number` može se koristiti i GLS broj koji je prethodno povezan kroz [SearchExport](../operations/gls-labels-tracking.md#pregled-mygls-searchexport-csv-a). Jedan paket evidentira se samo jednom čak i ako doznaka navede oba njegova broja.
+
 ## Ponovljiva provjera
 
 ```sh

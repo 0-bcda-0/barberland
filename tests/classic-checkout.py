@@ -298,18 +298,25 @@ def tracking_checks(reference):
         api('hub', 'jobs', {'reference': reference, 'cart': dict.fromkeys(skus, 1)})
     job = wait_job(reference, 'committed')
     parcels = api('hub', 'shipments', {'reference': reference})
+    check(parcels == job['shipments'], 'Order confirmation allocates package references and a retry preserves them')
     check(job['plan']['mode'] == 'hybrid' and len(parcels) == 2, 'The hybrid route prepares two independently tracked parcels')
     check(sum(p['cod_minor'] for p in parcels.values()) == job['plan']['total_minor'] == 13400,
           'Hybrid parcel COD adds to 134 EUR on the Hub order')
     result = api('hub', 'shipment-labels', {'reference': reference, 'position': 4})
     pdf = base64.b64decode(result['pdf_base64'], validate=True)
     check(b'/Count 2' in pdf, 'Starting two labels at A4 position four spans two sheets')
+    check(all(parcel['client_reference'].encode() in pdf for parcel in parcels.values()),
+          'The printable A4 simulation carries the same GLS client references')
     (args.output / 'sample-hybrid-local-labels.pdf').write_bytes(pdf)
     package = next(iter(parcels))
     event = {'reference': reference, 'package': package, 'event_id': reference + '-handover', 'status': 'in_transit'}
     first = api('hub', 'shipment-event', event)
     check(first == api('hub', 'shipment-event', event), 'The same tracking event is idempotent')
-    delivered = api('hub', 'shipment-event', {**event, 'event_id': reference + '-delivered', 'status': 'delivered'})
+    if args.cod_remittance and os.getenv('BARBERLAND_NATIVE_ADMIN_PASSWORD'):
+        parcels = mygls_admin_import(reference, parcels)
+        delivered = parcels[package]
+    else:
+        delivered = api('hub', 'shipment-event', {**event, 'event_id': reference + '-delivered', 'status': 'delivered'})
     check(delivered['status'] == 'delivered' and delivered['cod_minor'] == parcels[package]['cod_minor'], 'Tracking changes parcel status and preserves COD')
     check(api('hub', 'shipment-event', event)['status'] == 'delivered', 'Late retry cannot regress delivered tracking')
     try:
@@ -343,7 +350,7 @@ def reconcile_cod(reference, parcels):
     entries = []
     for index, parcel in enumerate(parcels.values()):
         fee = 125 if index == 0 else 0
-        entries.append({'parcel_number': parcel['number'], 'gross_minor': parcel['cod_minor'],
+        entries.append({'parcel_number': parcel.get('gls_parcel_number', parcel['number']), 'gross_minor': parcel['cod_minor'],
                         'fee_minor': fee, 'net_minor': parcel['cod_minor'] - fee})
     payload = {'reference': reference + '-deposit', 'received_on': '2026-12-10', 'net_minor': 13275, 'entries': entries}
     check(all('remittance' not in parcel for parcel in shipments().values()), 'Delivered tracking does not post a deposit')
@@ -357,6 +364,11 @@ def reconcile_cod(reference, parcels):
     rejected({**payload, 'entries': [{**entries[0], 'gross_minor': entries[0]['gross_minor'] + 1,
                                      'fee_minor': entries[0]['fee_minor'] + 1}, entries[1]]}, 409,
              'A balanced batch with unexpected gross COD is refused')
+    if first_gls := next(iter(parcels.values())).get('gls_parcel_number'):
+        check(entries[0]['parcel_number'] == first_gls, 'The independent remittance can resolve a GLS number from tracking')
+        duplicate = {**entries[0], 'parcel_number': next(iter(parcels.values()))['number']}
+        rejected({**payload, 'net_minor': payload['net_minor'] + duplicate['net_minor'], 'entries': [*entries, duplicate]}, 409,
+                 'Internal and GLS numbers cannot book the same parcel twice in one deposit')
     registered = api('hub', 'cod-remittances', payload)
     check(registered == api('hub', 'cod-remittances', {**payload, 'entries': list(reversed(entries))}),
           'Retrying the same deposit in a different row order does not post again')
@@ -369,6 +381,79 @@ def reconcile_cod(reference, parcels):
                                              'event_id': reference + '-other-returned'})
     check(returned['status'] == 'returned' and returned['remittance']['reference'] == payload['reference'],
           'A return preserves original remittance evidence for a later correction')
+
+
+def mygls_admin_import(reference, parcels):
+    admin = browser()
+    origin = origins['hub']
+    login = origin + '/wp-login.php'
+    page = origin + '/wp-admin/admin.php?page=barberland-gls-simulation'
+    with admin.open(login, timeout=40):
+        pass
+    fields = {'log': 'barberland_poc', 'pwd': os.environ['BARBERLAND_NATIVE_ADMIN_PASSWORD'],
+              'redirect_to': page, 'testcookie': '1'}
+    html = admin.open(login, urllib.parse.urlencode(fields).encode(), timeout=40).read().decode()
+    marker = '<h2>Pregled MyGLS popisa paketa</h2>'
+    nonce = Inputs.parse(html.split(marker, 1)[1].split('</form>', 1)[0])['_wpnonce']
+    numbers = ['0000123041', '1230123042']
+    references = [parcel['client_reference'] for parcel in parcels.values()]
+    check(len(set(references)) == 2 and all(value.startswith('BL-') and len(value) <= 20 for value in references)
+          and all(value in html for value in references), 'Both package references are unique and visible in Woo administration')
+
+    def csv(statuses, bad_cod=False):
+        header = 'Broj paketa;Status;Ime primatelja;Datum isporuke;Iznos pouzeća;Valuta pouzeća;Referenca pouzeća;Referenca klijenta;Ime pošiljatelja;'
+        rows = []
+        for index, parcel in enumerate(parcels.values()):
+            minor = parcel['cod_minor'] + int(bad_cod and index == 1)
+            rows.append(f'{numbers[index]};{statuses[index]};Izmišljeni kupac;;{minor // 100},{minor % 100:02d};EUR;;{references[index]};Hogar;')
+        rows.append(f'0000999000;Delivered;Tuđi kupac;;1,00;EUR;{references[0]};;Barberland;')
+        rows.append('0000999001;Delivered;Nepovezani kupac;;1,00;EUR;;BL-987654321-1;Hogar;')
+        return '\r\n'.join([header, *rows]).encode('cp1250')
+
+    def upload(contents, operation, *, use_nonce=True):
+        boundary = 'barberland-' + secrets.token_hex(12)
+        parts = [
+            f'Content-Disposition: form-data; name="bl_search_export"\r\n\r\n{operation}'.encode(),
+            b'Content-Disposition: form-data; name="bl_gls_csv"; filename="synthetic.csv"\r\n'
+            b'Content-Type: text/csv\r\n\r\n' + contents,
+        ]
+        if use_nonce:
+            parts.insert(0, f'Content-Disposition: form-data; name="_wpnonce"\r\n\r\n{nonce}'.encode())
+        body = b''.join(f'--{boundary}\r\n'.encode() + part + b'\r\n' for part in parts) + f'--{boundary}--\r\n'.encode()
+        request = urllib.request.Request(page, body, {'Content-Type': f'multipart/form-data; boundary={boundary}'})
+        return admin.open(request, timeout=40).read().decode()
+
+    def stored():
+        return api('hub', 'jobs/' + reference)['shipments']
+
+    statuses = ['Delivered', 'BeforeDelivery']
+    contents = csv(statuses)
+    before = stored()
+    try:
+        upload(contents, 'apply', use_nonce=False)
+    except urllib.error.HTTPError as error:
+        check(error.code == 403 and stored() == before,
+              'A signed-in WordPress administrator cannot apply an upload without the form nonce')
+    else:
+        raise AssertionError('The upload form accepted an update without its nonce')
+    html = upload(contents, 'preview')
+    check('Pronađeno 3 jedinstvenih paketa u 4 redaka.' in html and '0000999000' not in html
+          and 'Izmišljeni kupac' not in html and stored() == before,
+          'WordPress preview accepts Windows-1250, ignores other channels and leaves shipments unchanged')
+    html = upload(csv(statuses, bad_cod=True), 'apply')
+    check('Provjeri broj paketa, status i planirano pouzeće' in html and stored() == before,
+          'A COD mismatch on the second row rolls back the full tracking import')
+    html = upload(contents, 'apply')
+    after = stored()
+    check('Povezano 2 · promijenjeno 2 · bez pripremljenog paketa 1' in html
+          and list(after.values())[0]['status'] == 'delivered' and list(after.values())[1]['status'] == 'prepared'
+          and [shipment['gls_parcel_number'] for shipment in after.values()] == numbers
+          and all('remittance' not in shipment for shipment in after.values()),
+          'Windows-1250 apply binds both package numbers, records partial delivery and never posts a remittance')
+    html = upload(csv(['DeliveryInProgress', 'BeforeDelivery']), 'apply')
+    check('Povezano 2 · promijenjeno 0' in html and stored() == after,
+          'A repeated stale GLS export leaves the stored delivery and bindings intact')
+    return after
 
 
 def replay_stale_erp_stock(reference):

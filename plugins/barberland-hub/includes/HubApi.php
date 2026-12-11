@@ -106,7 +106,12 @@ final class HubApi
         if ($job['status'] !== 'committed') {
             throw new \DomainException('Poništena naljepnica više se ne može preuzeti.');
         }
-        return ShipmentSimulation::labelPdf($job['shipments'] ?? [], $position);
+        $shipments = $job['shipments'] ?? [];
+        foreach ($shipments as $suffix => &$shipment) {
+            $shipment['client_reference'] ??= ShipmentSimulation::clientReference($job['woo_order_id'], $suffix);
+        }
+        unset($shipment);
+        return ShipmentSimulation::labelPdf($shipments, $position);
     }
 
     public function shipmentEvent(array $body): array
@@ -131,6 +136,13 @@ final class HubApi
         $remittance = CodRemittance::validate($body);
         return $this->repo->transact(static function (array &$state) use ($remittance): array {
             return CodRemittance::post($state, $remittance);
+        });
+    }
+
+    public function importMyGlsTracking(array $rows): array
+    {
+        return $this->repo->transact(static function (array &$state) use ($rows): array {
+            return MyGlsTrackingImport::apply($state, $rows);
         });
     }
 
@@ -248,7 +260,7 @@ final class HubApi
                     || $order->get_meta('_barberland_poc_plan') !== $j['plan']) {
                     throw new \DomainException('Hub requires recovery before finalization.');
                 }
-                return $this->finishCheckout($ref, $order);
+                return $this->commitWithPackages($ref, $order);
             }
             if (!empty($j['checkout_order_id'])) {
                 $order = $this->checkoutOrder($j);
@@ -257,7 +269,7 @@ final class HubApi
                 $order->set_status('on-hold');
                 $order->save();
                 do_action('barberland_poc_checkout_saved', $order->get_id());
-                return $this->finishCheckout($ref, $order);
+                return $this->commitWithPackages($ref, $order);
             }
 
             $state=$this->repo->read()['state'];$o=new \WC_Order();$o->set_status('bl-poc');$o->set_created_via('barberland-remote-poc');$o->set_currency('EUR');$o->set_payment_method('cod');$o->set_billing_first_name('POC');$o->set_billing_last_name('Remote kupac');$o->set_billing_email('remote@example.invalid');
@@ -265,7 +277,7 @@ final class HubApi
             if($j['plan']['customer_shipping_minor']){$item=new \WC_Order_Item_Shipping();$item->set_method_title('POC dostava');$item->set_total(Money::decimal($j['plan']['customer_shipping_minor']));$o->add_item($item);}
             foreach(['_barberland_poc'=>'1','_barberland_poc_role'=>'customer','_barberland_origin'=>'barberland','_barberland_poc_reservation'=>$ref,'_barberland_poc_plan'=>$j['plan'],'_bl_remote_supplier_orders'=>$orders,'_barberland_remote'=>'1']as$k=>$v)$o->update_meta_data($k,$v);
             $o->calculate_totals(false);$oid=$o->save();if(Money::parse((string)$o->get_total())!==$j['plan']['total_minor'])throw new \RuntimeException('COD total mismatch.');
-            return $this->repo->transact(static function(array &$s)use($ref,$oid){$s['jobs'][$ref]['woo_order_id']=$oid;$s['jobs'][$ref]['status']='committed';return $s['jobs'][$ref];});
+            return $this->commitWithPackages($ref, $o);
         }
         if($event==='cancelled'){
             $j=$this->job($ref);if(!in_array($j['status'],['cancelling','cancelled'],true))throw new \DomainException('Cancellation not started.');
@@ -283,9 +295,10 @@ final class HubApi
         }
         throw new \InvalidArgumentException('Unknown event.');
     }
-    private function finishCheckout(string $ref, \WC_Order $order): array
+    private function commitWithPackages(string $ref, \WC_Order $order): array
     {
-        return $this->repo->transact(static function (array &$state) use ($ref, $order) {
+        $total = Money::parse((string) $order->get_total());
+        return $this->repo->transact(static function (array &$state) use ($ref, $order, $total) {
             $job = &$state['jobs'][$ref];
             if ($job['status'] === 'committed' && $job['woo_order_id'] === $order->get_id()) {
                 return $job;
@@ -295,6 +308,7 @@ final class HubApi
             }
             $job['woo_order_id'] = $order->get_id();
             $job['status'] = 'committed';
+            ShipmentSimulation::prepare($job, $total);
             return $job;
         });
     }

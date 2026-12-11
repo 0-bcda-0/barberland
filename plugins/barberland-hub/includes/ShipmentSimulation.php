@@ -16,6 +16,15 @@ final class ShipmentSimulation
         'delivered' => ['returned'],
     ];
 
+    public static function clientReference(int $orderId, string $suffix): string
+    {
+        $reference = 'BL-' . $orderId . '-' . substr($suffix, 1);
+        if ($orderId < 1 || !preg_match('/^P[1-9][0-9]*$/D', $suffix) || strlen($reference) > 20) {
+            throw new \DomainException('Za paket se ne može izraditi GLS referenca klijenta do 20 znakova.');
+        }
+        return $reference;
+    }
+
     public static function prepare(array &$job, int $wooTotal): array
     {
         if ($job['status'] !== 'committed') {
@@ -34,6 +43,7 @@ final class ShipmentSimulation
             $suffix = $package['reference_suffix'];
             $job['shipments'][$suffix] = [
                 'number' => 'TEST-BL-' . $job['woo_order_id'] . '-' . $suffix,
+                'client_reference' => self::clientReference($job['woo_order_id'], $suffix),
                 'mode' => $package['mode'],
                 'location' => $package['location_id'],
                 'cod_minor' => $package['cod_minor'],
@@ -91,6 +101,9 @@ final class ShipmentSimulation
                 ['Pouzece: ' . Money::decimal($shipment['cod_minor']) . ' EUR', 13],
                 ['Ruta: ' . $shipment['location'], 10],
             ];
+            if (isset($shipment['client_reference'])) {
+                $lines[] = ['GLS referenca: ' . $shipment['client_reference'], 10];
+            }
             $sheets[$sheet] = ($sheets[$sheet] ?? '') . sprintf("0.6 w %d %d 260 155 re S\n", $x - 5, $y - 162);
             foreach ($lines as $offset => [$line, $size]) {
                 $safe = strtr(preg_replace('/[^\x20-\x7e]/', '?', $line), ['\\' => '\\\\', '(' => '\\(', ')' => '\\)']);

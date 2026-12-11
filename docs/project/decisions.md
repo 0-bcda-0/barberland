@@ -251,4 +251,4 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 ## MyGLS SearchExport i oznaka kanala — 2026-12-10
 
 - Jan je dostavio izmijenjeni MyGLS SearchExport. Sadrži broj i status paketa, podatke o isporuci, iznos i valutu pouzeća, obje reference i ime pošiljatelja. Ne sadrži identitet bankovne doznake.
-- Lokalni pregled izdvaja pakete po referenci `BL-` ili po točnom imenu pošiljatelja. Jan može koristiti Barberland kao oznaku pošiljatelja kad je dopuštena za Hogarov račun. Ista jedinstvena referenca po paketu u oba MyGLS polja olakšava trajno povezivanje. [Upute](../operations/gls-labels-tracking.md#pregled-mygls-searchexport-csv-a)
+- Jan je 11.12. odabrao **Referencu klijenta** kao jedinu oznaku Barberlanda u GLS izvozu. Hub zadaje zasebnu vrijednost po paketu, poput `BL-2045-1`. Ime pošiljatelja i referenca pouzeća se zanemaruju pri identifikaciji. Povezivanje dostave i uparivanje doznake zasebni su koraci. [Upute](../operations/gls-labels-tracking.md#pregled-mygls-searchexport-csv-a)

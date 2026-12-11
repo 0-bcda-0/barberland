@@ -103,3 +103,5 @@ Fiksne lokalne adrese/portovi jedini su dopušteni radniku; redirect se ne slije
 Potpisani testni Hub API koristi `POST /shipments` za pripremu paketa postojeće potvrđene narudžbe, `POST /shipment-labels` za dohvat probnog PDF-a i `POST /shipment-event` za simulirani događaj pojedinog paketa. Priprema prima `reference`. PDF prima istu referencu i `position` od 1 do 4, a odgovor sadrži `pdf_base64`. Događaj sadrži `reference`, `package`, `event_id` i novi `status`.
 
 Reference paketa nastaju jednom iz potvrđenog Woo naloga i paketa isporuke. Točan ponovljeni događaj ne mijenja noviji status. Simulirani status dostave ne knjiži primitak pouzeća. Cijeli otkaz koordinatora nakon simulirane predaje vraća konflikt. [Izvedba i test](../engineering/poc-mariadb-gls.md)
+
+Od 0.9.0 Hub automatski upisuje `client_reference` pri potvrdi narudžbe. Administrator može jednom vezati `gls_parcel_number` iz MyGLS SearchExport CSV-a uz točnu referencu. `number` zadržava interni probni identifikator. Uvoz CSV-a je na Woo administratorskom ekranu uz provjeru ovlasti i noncea. [Format i koraci](../operations/gls-labels-tracking.md#pregled-mygls-searchexport-csv-a)

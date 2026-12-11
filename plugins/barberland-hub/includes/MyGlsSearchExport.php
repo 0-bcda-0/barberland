@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Barberland\Poc;
 
-/** SearchExport is an operational parcel list. Importing it is a read-only preview. */
+/** SearchExport is an operational parcel list. Its COD column is for verification. */
 final class MyGlsSearchExport
 {
     public const MAX_BYTES = 1000000;
@@ -16,15 +16,10 @@ final class MyGlsSearchExport
         'currency' => 'Valuta pouzeća',
         'cod_reference' => 'Referenca pouzeća',
         'client_reference' => 'Referenca klijenta',
-        'sender' => 'Ime pošiljatelja',
     ];
 
-    public static function preview(string $contents, string $sender = 'Barberland'): array
+    public static function preview(string $contents): array
     {
-        $sender = trim($sender);
-        if ($sender === '' || strlen($sender) > 160 || preg_match('/[\x00-\x1f\x7f]/', $sender)) {
-            throw new \InvalidArgumentException('Unesi ime pošiljatelja kakvo je upisano u MyGLS.');
-        }
         if ($contents === '' || strlen($contents) > self::MAX_BYTES) {
             throw new \InvalidArgumentException('Odaberi MyGLS CSV do 1 MB.');
         }
@@ -39,7 +34,7 @@ final class MyGlsSearchExport
             }
             $header = array_map(static fn ($field): string => trim((string) $field), fgetcsv($stream, 0, ';', '"', '') ?: []);
             $indexes = self::indexes($header);
-            return self::rows($stream, $indexes, count($header), $sender);
+            return self::rows($stream, $indexes, count($header));
         } finally {
             fclose($stream);
         }
@@ -72,9 +67,10 @@ final class MyGlsSearchExport
         return $indexes;
     }
 
-    private static function rows(mixed $stream, array $indexes, int $width, string $sender): array
+    private static function rows(mixed $stream, array $indexes, int $width): array
     {
         $matched = [];
+        $referenceNumbers = [];
         $scanned = 0;
         $duplicates = 0;
         $delivered = 0;
@@ -92,11 +88,8 @@ final class MyGlsSearchExport
             foreach ($indexes as $key => $index) {
                 $row[$key] = trim((string) $fields[$index]);
             }
-            if (self::isBarberlandReference($row['client_reference']) || self::isBarberlandReference($row['cod_reference'])) {
-                $row['matched_by'] = 'reference';
-            } elseif (strcasecmp($row['sender'], $sender) === 0) {
-                $row['matched_by'] = 'sender';
-            } else {
+            $row['client_reference'] = strtoupper($row['client_reference']);
+            if (!preg_match('/^BL-[A-Z0-9][A-Z0-9-]{0,16}$/D', $row['client_reference'])) {
                 continue;
             }
             if (!preg_match('/^\d{1,20}$/D', $row['number']) || $row['status'] === ''
@@ -109,6 +102,11 @@ final class MyGlsSearchExport
             }
             unset($row['cod']);
             $key = 'parcel-' . $row['number'];
+            $reference = $row['client_reference'];
+            if (isset($referenceNumbers[$reference]) && $referenceNumbers[$reference] !== $key) {
+                throw new \InvalidArgumentException('Ista referenca klijenta pripada različitim GLS brojevima u CSV-u.');
+            }
+            $referenceNumbers[$reference] = $key;
             if (isset($matched[$key])) {
                 if ($matched[$key] !== $row) {
                     throw new \InvalidArgumentException('Isti GLS broj u CSV-u ima različite podatke.');
@@ -131,8 +129,4 @@ final class MyGlsSearchExport
         ];
     }
 
-    private static function isBarberlandReference(string $reference): bool
-    {
-        return (bool) preg_match('/^BL-[A-Z0-9][A-Z0-9-]{0,16}$/iD', $reference);
-    }
 }

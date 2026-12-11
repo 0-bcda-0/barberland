@@ -55,7 +55,7 @@ final class CodRemittance
             $gross = $line['gross_minor'] ?? null;
             $fee = $line['fee_minor'] ?? null;
             $paid = $line['net_minor'] ?? null;
-            if (!is_string($parcel) || !preg_match('/^TEST-BL-[1-9]\d{0,14}-P[1-9]\d{0,2}$/D', $parcel)
+            if (!is_string($parcel) || !preg_match('/^(?:TEST-BL-[1-9]\d{0,14}-P[1-9]\d{0,2}|\d{1,20})$/D', $parcel)
                 || !is_int($gross) || $gross < 1 || $gross > 99999999 || !is_int($fee) || $fee < 0
                 || !is_int($paid) || $paid < 0 || $gross - $fee !== $paid || isset($entries[$parcel])) {
                 throw new \InvalidArgumentException('Provjeri jedinstveni broj paketa i odnos bruto, odbitka i neto iznosa.');
@@ -83,8 +83,10 @@ final class CodRemittance
         $locations = [];
         foreach ($state['jobs'] as $jobReference => $job) {
             foreach ($job['shipments'] ?? [] as $suffix => $shipment) {
-                $number = $shipment['number'];
-                if (isset($remittance['entries'][$number])) {
+                foreach ([$shipment['number'], $shipment['gls_parcel_number'] ?? ''] as $number) {
+                    if (!isset($remittance['entries'][$number])) {
+                        continue;
+                    }
                     if (isset($locations[$number])) {
                         throw new \DomainException('Broj paketa nije jednoznačan.');
                     }
@@ -92,16 +94,19 @@ final class CodRemittance
                 }
             }
         }
+        $seenShipments = [];
         foreach ($remittance['entries'] as $number => $line) {
             if (!isset($locations[$number])) {
                 throw new \DomainException('Jedan od paketa nema Barberland zapis.');
             }
             [$jobReference, $suffix] = $locations[$number];
             $shipment = $state['jobs'][$jobReference]['shipments'][$suffix];
-            if ($state['jobs'][$jobReference]['status'] !== 'committed' || isset($shipment['remittance'])
+            if (isset($seenShipments[$jobReference][$suffix])
+                || $state['jobs'][$jobReference]['status'] !== 'committed' || isset($shipment['remittance'])
                 || !in_array('delivered', $shipment['events'], true) || $line['gross_minor'] !== $shipment['cod_minor']) {
                 throw new \DomainException('Provjeri isporuku, planirano pouzeće i prethodnu doznaku za paket ' . $number . '.');
             }
+            $seenShipments[$jobReference][$suffix] = true;
         }
         foreach ($remittance['entries'] as $number => $line) {
             [$jobReference, $suffix] = $locations[$number];

@@ -158,7 +158,7 @@ try:
         *(['--erp-guard'] if args.erp_guard else []),
         *(['--cod-remittance'] if args.cod_remittance else []),
         *(['--invoice-boundary'] if args.invoice_boundary else []),
-    ], check=True, cwd=repo, env=env)
+    ], check=True, cwd=repo, env={**env, 'BARBERLAND_NATIVE_ADMIN_PASSWORD': local_admin['hub']['password']})
     # Catalogue availability clamps at zero, so verify the persisted quantity too.
     quantities = {}
     for role in peers.keys() - {'hub'}:

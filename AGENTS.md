@@ -47,6 +47,7 @@
 - Ne prikazuj neisplativost kao lažnu informaciju da proizvoda nema na zalihi.
 - Kod podijeljene narudžbe zbroj naplata paketa jednak je dugu kupca. Isti artikl/rezervacija/naplata ne knjiži se dvaput.
 - Ne izjednačuj dostavljeno s doznačenim pouzećem. Ne izjednačuj mjesečni obračun s računom/eRačunom.
+- GLS kanal identificira isključivo Referenca klijenta koju Hub dodjeljuje po paketu, u obliku `BL-<Woo ID>-<redni broj>`, do 20 znakova. Naziv pošiljatelja i referenca pouzeća ne utječu na pripadnost.
 - Ne vraćaj zalihu na početku povrata; čekaj potvrđeni fizički primitak i odluku o ponovnoj prodaji.
 - Koristi centne iznose ili decimalni novčani tip; nikad binarni float za obračun.
 - U zaključene obračune dodaj korekcije; ne prepisuj povijest.

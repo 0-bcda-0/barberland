@@ -5,8 +5,10 @@ require __DIR__ . '/../plugins/barberland-supplier/includes/Domain.php';
 require __DIR__ . '/../plugins/barberland-supplier/includes/Protocol.php';
 require __DIR__ . '/../plugins/barberland-hub/includes/CodRemittance.php';
 require __DIR__ . '/../plugins/barberland-hub/includes/MyGlsSearchExport.php';
+require __DIR__ . '/../plugins/barberland-hub/includes/MyGlsTrackingImport.php';
+require __DIR__ . '/../plugins/barberland-hub/includes/ShipmentSimulation.php';
 
-use Barberland\Poc\{CodRemittance, Money, Fixtures, MyGlsSearchExport, Planner, SupplierEngine};
+use Barberland\Poc\{CodRemittance, Money, Fixtures, MyGlsSearchExport, MyGlsTrackingImport, Planner, ShipmentSimulation, SupplierEngine};
 
 $count = 0;
 function verify(bool $condition, string $message): void {
@@ -106,23 +108,48 @@ rejects(fn () => CodRemittance::validate(array_replace($deposit, ['received_on' 
 rejects(fn () => CodRemittance::validate(array_replace($deposit, ['entries' => [$csv[0], $csv[0]]])), 'Cannot report a parcel twice inside one deposit');
 
 $glsHeader = 'Broj paketa;Status;Ime primatelja;Datum isporuke;Iznos pouzeća;Valuta pouzeća;Referenca pouzeća;Referenca klijenta;Ime pošiljatelja;';
-$parcelA = '0000004210;Delivered;"Izmišljeni kupac";12/10/2026 12:07:10 PM;"78,00";EUR;BL-2045-1;BL-2045-1;Hogar d.o.o.;';
+$parcelA = '0000004210;Delivered;"Izmišljeni kupac";12/10/2026 12:07:10 PM;"78,00";EUR;;bl-2045-1;Hogar d.o.o.;';
 $parcelB = '0000004320;BeforeDelivery;"Drugi kupac"; ;"27,00";EUR; ; ;Barberlan;';
-$parcelC = '0000004430;DeliveryInProgress;"Treći kupac"; ;"24,00";EUR; ; ;Hogar d.o.o.;';
+$parcelC = '0000004430;DeliveryInProgress;"Treći kupac"; ;"24,00";EUR;BL-2045-2; ;Hogar d.o.o.;';
 $export = implode("\r\n", [$glsHeader, $parcelA, $parcelB, $parcelC, $parcelA]);
-$preview = MyGlsSearchExport::preview("\xEF\xBB\xBF" . $export, 'barberlan');
-verify($preview['scanned'] === 4 && $preview['duplicates'] === 1 && count($preview['rows']) === 2, 'GLS file filters unrelated rows and deduplicates parcel IDs');
-verify($preview['delivered'] === 1 && $preview['reported_cod_minor'] === ['EUR' => 10500], 'GLS file reports declared COD in cents and delivery count');
-verify($preview['rows'][0]['number'] === '0000004210' && $preview['rows'][0]['matched_by'] === 'reference'
-    && $preview['rows'][1]['matched_by'] === 'sender', 'GLS numbers retain leading zeroes and reference takes precedence over sender');
+$preview = MyGlsSearchExport::preview("\xEF\xBB\xBF" . $export);
+verify($preview['scanned'] === 4 && $preview['duplicates'] === 1 && count($preview['rows']) === 1, 'Only the client reference matches, regardless of sender and COD reference');
+verify($preview['delivered'] === 1 && $preview['reported_cod_minor'] === ['EUR' => 7800], 'GLS file reports declared COD in cents and delivery count');
+verify($preview['rows'][0]['number'] === '0000004210' && $preview['rows'][0]['client_reference'] === 'BL-2045-1',
+    'GLS numbers retain leading zeroes and client references are normalized');
 verify(!str_contains(json_encode($preview, JSON_UNESCAPED_UNICODE), 'kupac')
     && !isset($preview['rows'][0]['remittance']), 'GLS preview contains neither the recipient nor a remittance record');
-verify(count(MyGlsSearchExport::preview($export)['rows']) === 1, 'Default sender ignores a differently spelled name with no reference');
-rejects(fn () => MyGlsSearchExport::preview($export . "\r\n" . str_replace('78,00', '77,00', $parcelA), 'Barberlan'), 'GLS preview refuses conflicting duplicate data');
-rejects(fn () => MyGlsSearchExport::preview(str_replace('Ime pošiljatelja', 'Pošiljatelj', $export)), 'Unknown GLS CSV header is rejected');
+verify(MyGlsSearchExport::preview(str_replace('Ime pošiljatelja', 'Drugi stupac', $export)) === $preview, 'Sender column is irrelevant');
+rejects(fn () => MyGlsSearchExport::preview($export . "\r\n" . str_replace('78,00', '77,00', $parcelA)), 'GLS preview refuses conflicting duplicate data');
+rejects(fn () => MyGlsSearchExport::preview($export . "\r\n" . str_replace('0000004210', '0000004280', $parcelA)), 'One client reference cannot identify two GLS parcels');
+rejects(fn () => MyGlsSearchExport::preview(str_replace('Referenca klijenta', 'Pošiljatelj', $export)), 'The client reference column is required');
 if (function_exists('iconv') || function_exists('mb_convert_encoding')) {
     $windows = function_exists('iconv') ? iconv('UTF-8', 'Windows-1250', $export) : mb_convert_encoding($export, 'Windows-1250', 'UTF-8');
-    verify(MyGlsSearchExport::preview($windows, 'Barberlan') === $preview, 'Windows-1250 reproduces the UTF-8 preview');
+    verify(MyGlsSearchExport::preview($windows) === $preview, 'Windows-1250 reproduces the UTF-8 preview');
 }
 
-echo json_encode(['passed' => $count, 'scope' => 'domain: routing, COD, money, idempotency, expiry, stock compensation'], JSON_UNESCAPED_UNICODE), PHP_EOL;
+verify(ShipmentSimulation::clientReference(2045, 'P1') === 'BL-2045-1', 'Reference identifies an order and parcel');
+verify(strlen(ShipmentSimulation::clientReference(123456789012345, 'P1')) === 20, 'The reference can use all twenty characters');
+rejects(fn () => ShipmentSimulation::clientReference(1234567890123456, 'P1'), 'Long references fail without truncation');
+$row = $preview['rows'][0];
+$state = ['jobs' => ['a' => [
+    'status' => 'committed', 'woo_order_id' => 2045, 'shipments' => ['P1' => [
+        'number' => 'TEST-BL-2045-P1', 'status' => 'prepared', 'cod_minor' => 7800, 'events' => ['prepared' => 'prepared'],
+    ]],
+]]];
+$original = $state;
+$part = static fn (array $state): array => $state['jobs']['a']['shipments']['P1'];
+$summary = MyGlsTrackingImport::apply($state, [$row, array_replace($row, ['client_reference' => 'BL-999-1', 'number' => '0012'])]);
+verify($summary === ['linked' => 1, 'updated' => 1, 'unmatched' => 1, 'unmapped' => 0], 'Existing parcels are paired by exact reference and unknown references are counted');
+verify($part($state)['status'] === 'delivered' && $part($state)['gls_parcel_number'] === '0000004210'
+    && !isset($part($state)['remittance']), 'Carrier tracking links a legacy shipment directly to delivery without posting money');
+$linked = $state;
+verify(MyGlsTrackingImport::apply($state, [$row])['updated'] === 0 && $linked === $state, 'Repeated import is idempotent');
+verify(MyGlsTrackingImport::apply($state, [array_replace($row, ['status' => 'DeliveryInProgress'])])['updated'] === 0, 'A stale export cannot regress a delivery');
+verify(MyGlsTrackingImport::apply($state, [array_replace($row, ['status' => 'UnverifiedStatus'])])['unmapped'] === 1
+    && $linked === $state, 'An unknown carrier status leaves fulfillment unchanged');
+rejects(fn () => MyGlsTrackingImport::apply($state, [array_replace($row, ['number' => '99'])]), 'A new carrier number cannot overwrite a binding');
+rejects(fn () => MyGlsTrackingImport::apply($state, [array_replace($row, ['client_reference' => 'BL-999-1'])]), 'A carrier number cannot be moved to another reference');
+rejects(fn () => MyGlsTrackingImport::apply($original, [array_replace($row, ['currency' => 'HUF'])]), 'Non-EUR COD cannot bind to a EUR order');
+
+echo json_encode(['passed' => $count, 'scope' => 'domain: routing, COD, money, idempotency, expiry, stock compensation, GLS tracking'], JSON_UNESCAPED_UNICODE), PHP_EOL;

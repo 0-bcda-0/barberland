@@ -53,6 +53,8 @@ Narudžba sadrži snapshot prodajnih i nabavnih cijena, partnera/lokacija, pravn
 
 Nakon potvrđenog plana Hub automatski priprema pošiljku/naljepnicu za izravni dio; partneru PDF postaje dostupan u standardnom Woo detalju. Zakazivanje prikupa može čekati spremnost i potvrđeni termin. PDF/ispis, naljepnica i fizički prikup odvojena su stanja. A4 pozicija 1–4/skupni ispis ne stvaraju nove pakete. Usporedba službenog GLS dodatka i centralnog adaptera dio je [GLS POC-a](../operations/gls-labels-tracking.md).
 
+Svaki potvrđeni paket dobiva trajnu GLS referencu klijenta `BL-<Woo ID>-<redni broj>` do 20 znakova. Supervisor može povezati GLS broj i uvesti statuse iz SearchExport datoteke bez otvaranja svakog paketa u GLS-u. Uvoz koristi točnu referencu postojećeg paketa i uspoređuje planirane cente. Detalji su u [CSV postupku](../operations/gls-labels-tracking.md#pregled-mygls-searchexport-csv-a).
+
 Kod timeouta prije ponovnog kreiranja provjeriti postojeću pošiljku prema referenci; ako GLS nema podršku pouzdanom pronalasku, označiti internu transportnu iznimku umjesto automatskog stvaranja još jednog COD-a. Ispis već postojeće naljepnice nije novo slanje.
 
 Za zajedničku turu Hub generira skupni popis po partneru i popis pakiranja po kupcu. Preuzimanje i završno slanje imaju odvojene reference.

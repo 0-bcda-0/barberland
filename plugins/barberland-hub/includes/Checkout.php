@@ -63,10 +63,12 @@ final class Checkout
         echo '<ul>';
         foreach ($plan['packages'] as $package) {
             $label = $package['mode'] === 'direct' ? 'Izravna dostava' : 'Objedinjena dostava';
-            $status = $shipments[$package['reference_suffix']]['status'] ?? '';
-            printf('<li>%s · %s € · %s radnih dana%s</li>', esc_html($label), esc_html(Money::decimal($package['cod_minor'])),
+            $shipment = $shipments[$package['reference_suffix']] ?? [];
+            $status = $shipment['status'] ?? '';
+            printf('<li>%s · %s € · %s radnih dana%s%s</li>', esc_html($label), esc_html(Money::decimal($package['cod_minor'])),
                 esc_html(implode('–', $package['delivery_business_days'])),
-                isset(ShipmentSimulation::STATUS_LABELS[$status]) ? ' · ' . esc_html(ShipmentSimulation::STATUS_LABELS[$status]) : '');
+                isset(ShipmentSimulation::STATUS_LABELS[$status]) ? ' · ' . esc_html(ShipmentSimulation::STATUS_LABELS[$status]) : '',
+                isset($shipment['gls_parcel_number']) ? ' · GLS ' . esc_html($shipment['gls_parcel_number']) : '');
         }
         echo '</ul>';
     }

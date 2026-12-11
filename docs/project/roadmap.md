@@ -10,6 +10,8 @@ Verzija 0.6.0 dodaje [odvojeni MyGLS sandbox pilot](../engineering/mygls-sandbox
 
 Verzija 0.8.0 dodaje zaštitu od neusklađenih apsolutnih Woo REST upisa i probne doznake po paketima. Prije uporabe zaštite na stvarnoj vezi treba provjeriti kojim endpointom i s kojim poljima ePortal šalje zalihe. Prije zadavanja produkcijskog pravila za doznake treba vidjeti kako GLS stvarno povezuje pakete s bankovnim priljevom. [Izvedba i granice](../engineering/verification-0.8.0.md)
 
+Verzija 0.9.0 priprema lokalne pakete i generira GLS reference pri potvrdi kupnje. Kontrolirani CSV uvoz povezuje pakete i ažurira dostavu, a zasebna probna doznaka može se upariti s povezanim GLS brojem. Za pilot slijede jedna provjera kreiranja adresnice s novom referencom na Hogarovu računu i povrat te reference kroz njegov izvoz. [GLS postupak](../operations/gls-labels-tracking.md#pregled-mygls-searchexport-csv-a)
+
 ## Potvrđeno, više ne pitati kao otvorenu odluku
 
 - Preprodaja bez vlastitog lagera, Hogar prodavatelj pod Barberlandom, vanjski partner prodaje Hogaru i priprema robu.
