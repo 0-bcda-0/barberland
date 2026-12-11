@@ -106,7 +106,7 @@ Na Windowsu 11, s WordPressom 7.1.5, WooCommerceom 11.3.1, PHP-om 8.5.13 i Maria
 
 | Provjera | Rezultat |
 | --- | --- |
-| Domenska jezgra (`npm test`) | 100 prošlo |
+| Domenska jezgra (`npm test`) | 100 prošlo u izvještaju; 101 nakon dodanog testa stvarnog oblika MyGLS izvoza |
 | MyGLS adapter s injektiranim primjerima | 33 prošlo, 0 zahtjeva prema MyGLS-u |
 | Četiri Woo kopije, klasična pohrana narudžbi | 151 prošlo |
 | Četiri Woo kopije, HPOS | 151 prošlo |
@@ -133,7 +133,7 @@ Prije svake promjene napravi kopiju baze **samo te instalacije**. Za stvarni Bar
 
 ## Što ostaje vanjska provjera
 
-- **GLS:** stvarna izrada adresnice preko Hogarova MyGLS računa i povrat Reference klijenta kroz SearchExport. Jan je 11.12. poslao Nishmanov paket s referencom. Rezultat se očekuje za oko tjedan dana. Dotad ostaju simulacija i kontrolirani CSV uvoz.
+- **GLS:** stvarna izrada adresnice preko Hogarova MyGLS računa i povrat Reference klijenta kroz SearchExport. Jan je 11.12. poslao Nishmanov paket s referencom. Rezultat se očekuje za oko tjedan dana. Dotad ostaju simulacija i kontrolirani CSV uvoz. Oblik izvoza s mygls.hr provjeren je 11.12. na primjeru s izmišljenim podacima: uvoz ga čita bez izmjene ([detalji](../operations/gls-labels-tracking.md#stvarni-oblik-izvoza-s-myglshr)).
 - **Doznaka i banka:** stvarni izvještaj doznake i veza zbirnog bankovnog priljeva s paketima (O12). Obračun već čeka potvrđenu doznaku po paketu. Format retka treba potvrditi na stvarnom uzorku.
 - **Dobavljači i katalog:** stvarni profili partnera, odabir artikala i varijacija te HTTPS transport po partneru. Kataloški dodatak 0.2.0 već uvozi jednostavne proizvode i varijacije u skice i osvježava samo zalihu. Kandidat ga ne mijenja.
 - **Ugovori i knjiženje:** povratni trošak, dan obračuna i dospijeće (O05, O10), račun dobavljača Hogaru i kupčev račun u Synesisu.

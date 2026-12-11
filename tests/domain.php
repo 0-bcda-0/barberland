@@ -128,6 +128,20 @@ rejects(fn () => MyGlsSearchExport::preview(str_replace('Referenca klijenta', 'P
 if (function_exists('iconv') || function_exists('mb_convert_encoding')) {
     $windows = function_exists('iconv') ? iconv('UTF-8', 'Windows-1250', $export) : mb_convert_encoding($export, 'Windows-1250', 'UTF-8');
     verify(MyGlsSearchExport::preview($windows) === $preview, 'Windows-1250 reproduces the UTF-8 preview');
+
+    // Raspored stupaca i navodnici kao u stvarnom izvozu mygls.hr DynamicReport (11. 12. 2026.), izmišljeni podaci.
+    $portal = implode("\r\n", [
+        'Status;Broj paketa;Praćenje paketa;Korisnički broj;Korisničko ime;Ime pošiljatelja;Referenca klijenta;Ime primatelja;Zemlja isporuke;Grad isporuke;Poštanski broj;Iznos pouzeća;Valuta pouzeća;Referenca pouzeća;Datum ispisa;Datum isporuke;Usluge;Težina;',
+        '"BeforeDelivery";"9000000001";" ";"100000001";"TEST";"Hogar d.o.o.";"N-1001-1";"Izmišljena Osoba";"HR";"Zagreb";"10000";"23,00";"EUR";" ";"12/11/2026 6:16:07 AM";" ";"COD";"0";',
+        '"Delivered";"9000000002";" ";"100000001";"TEST";"Hogar d.o.o.";"BL-2046-1";"Druga Osoba";"HR";"Garešnica";"43280";"30,50";"EUR";" ";"12/11/2026 6:16:07 AM";"12/12/2026 1:05:00 PM";"COD";"0";',
+        '',
+    ]);
+    $portal = function_exists('iconv') ? iconv('UTF-8', 'Windows-1250', $portal) : mb_convert_encoding($portal, 'Windows-1250', 'UTF-8');
+    $fromPortal = MyGlsSearchExport::preview($portal);
+    verify($fromPortal['scanned'] === 2 && count($fromPortal['rows']) === 1
+        && $fromPortal['rows'][0]['client_reference'] === 'BL-2046-1' && $fromPortal['rows'][0]['cod_minor'] === 3050
+        && $fromPortal['rows'][0]['cod_reference'] === '' && $fromPortal['delivered'] === 1,
+        'Portal export layout: only BL references match, other Hogar prefixes such as N- are ignored');
 }
 
 verify(ShipmentSimulation::clientReference(2045, 'P1') === 'BL-2045-1', 'Reference identifies an order and parcel');

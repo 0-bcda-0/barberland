@@ -111,3 +111,43 @@ Hub pri potvrdi narudžbe automatski dodjeljuje jedinstvenu referencu svakom pak
 Status `DeliveryInProgress` bilježi paket u dostavi, a `Delivered` dostavu. `BeforeDelivery` i nepoznati statusi ostavljaju postojeću fazu isporuke. Stari CSV ne vraća paket u raniju fazu. Kupac vidi GLS broj i fazu svakog paketa na potvrdi narudžbe. Prikaz i uvoz rade lokalno s izvoznom datotekom.
 
 Stupac pouzeća iz adresnice služi provjeri iznosa planiranog za kupca. Za primitak uplate postoji zaseban uvoz probne doznake. Može upotrijebiti GLS broj paketa već povezan na Hubu. Stvarni format uplate i izvještaja Hogarova ugovora još treba potvrditi. [Probne doznake](../engineering/verification-0.8.0.md#probne-doznake)
+
+## Stvarni oblik izvoza s mygls.hr
+
+Korisnik je 11.12.2026. poslao izvoz s **mygls.hr → DynamicReport → SearchExport**, s izmišljenim podacima. Na tom se portalu danas ručno rade adresnice i prati status. Datoteka nije spremljena u repozitorij. Test u `tests/domain.php` ponavlja njezin raspored s drugim izmišljenim vrijednostima.
+
+- Kodiranje Windows-1250, razdjelnik točka-zarez, vrijednosti u navodnicima, prazno polje kao `" "`, točka-zarez na kraju svakog retka.
+- 18 stupaca: Status, Broj paketa, Praćenje paketa, Korisnički broj, Korisničko ime, Ime pošiljatelja, Referenca klijenta, Ime primatelja, Zemlja isporuke, Grad isporuke, Poštanski broj, Iznos pouzeća, Valuta pouzeća, Referenca pouzeća, Datum ispisa, Datum isporuke, Usluge, Težina.
+- Datum je u obliku `12/11/2026 6:16:07 AM` (mjesec/dan). Iznos pouzeća ima decimalni zarez (`30,50`).
+- Hogarove postojeće adresnice već nose **Referencu klijenta** u obliku `N-<narudžba>-<paket>`. Barberland koristi isti uzorak s prefiksom `BL-`. Uvoz uzima samo `BL-` retke, a ostale Hogarove pakete broji kao pregledane i ignorira.
+- Referenca pouzeća je prazna. Za uparivanje doznake zato vrijedi broj paketa, ne referenca pouzeća.
+- Nema cijene dostave, ulice ni telefona. Težina je 0.
+
+Postojeći uvoz čita tu datoteku bez izmjene. Kad su reference zamijenjene oblikom `BL-`, oba su paketa prepoznata s ispravnim pouzećem u centima (2300 i 3050). Time su stupac i oblik reference potvrđeni. Janov paket još treba pokazati da se ručno ili automatski upisana `BL-` vrijednost pojavi u istom stupcu.
+
+## Automatsko praćenje preko MyGLS API-ja
+
+Službeni dodatak **GLS Shipping for WooCommerce 1.5.8** (autor GLS, podržava Hrvatsku) provjerava status samo na klik u narudžbi (`GetParcelStatuses`). Nema zakazanog praćenja, ne mijenja Woo status po dostavi i kupcu ne prikazuje praćenje. Opcija „Auto Complete Order” označava narudžbu dovršenom već pri izradi naljepnice, pa ostaje isključena. Na wordpress.org je testiran do WordPressa 6.9. Za Barberland zato ne preuzimamo njegov tracker, nego Hub izravno zove API.
+
+Prema [MyGLS API dokumentaciji](https://api.mygls.hr/docs/MyGLS_API.pdf) (verzija 25.12.11):
+
+- REST ili SOAP na `https://api.mygls.hr/ParcelService.svc/json/<metoda>`, testno `https://api.test.mygls.hr/…`. Prijava je MyGLS korisnik, lozinka kao SHA-512 i ClientNumber.
+- `GetParcelListStatuses` vraća do 100 paketa po zahtjevu: broj paketa, ClientNumber, **ClientReference**, težinu i povijest statusa (StatusCode, StatusDate, DepotCity, StatusDescription, StatusInfo).
+- `GetParcelList` vraća pakete po rasponu datuma ispisa ili prikupa.
+- Nema webhooka; status se dohvaća. Greška 31 javlja isti zahtjev pet puta u pet minuta, pa ponavljanje mora imati odmak.
+- Važniji kodovi: 1 predan GLS-u, 4 u dostavi danas, 5 dostavljen, 11–20 neuspjela dostava s razlogom, 23 i 40 vraćen pošiljatelju.
+
+Prijedlog za sljedeće izdanje: Hub posao u Action Scheduleru svakih 30 minuta uzima aktivne pakete s GLS brojem i šalje ih po 100 u `GetParcelListStatuses`. Paket se uparuje po broju, a ClientReference mora biti jednak našem `BL-…`. Kod 1 prvi put bilježi predaju GLS-u, 5 dostavu, a 23 i 40 povrat. Ostali kodovi spremaju se kao sirovi događaji. CSV uvoz ostaje ručni rezervni put. Za to treba zaseban MyGLS API korisnik od Hogara. Vjerodajnice idu samo u postavke Huba na poslužitelju, nikad u repozitorij.
+
+## Cijena dostave
+
+Obračun s partnerima koristi fiksni standard **7 EUR po paketu** (vidi [odluke](../project/decisions.md)). Stvarna GLS cijena paketa ne mijenja isplatu partneru ni iznos kupcu. Zato za pilot nije nužna.
+
+Treba nam za kontrolu: je li standard 7 EUR stvaran, koliko koštaju povrat i nepreuzimanje te koliko iznosi naknada za pouzeće. Ni SearchExport ni API ne sadrže cijenu. Izvor je GLS-ova **specifikacija mjesečnog računa** i **izvještaj o doznaci pouzeća**. Za uparivanje po paketu korisni su ovi stupci:
+
+| Izvor | Stupci | Zašto |
+| --- | --- | --- |
+| Specifikacija računa | broj paketa, datum, usluga (COD, povrat), osnovna cijena, dodaci (gorivo, pouzeće), PDV | usporedba sa standardom 7 i trošak povrata po `BL-` paketu |
+| Doznaka pouzeća | broj paketa, naplaćeni iznos, naknada, datum i referenca uplate | potvrda da je kupčev novac stvarno stigao prije isplate partneru |
+
+Dovoljan je jedan stvarni mjesečni primjer svakog izvoza s izmišljenim ili zamaskiranim podacima. Uvoz doznake po broju paketa već postoji. Uvoz specifikacije računa izrađuje se kad stigne primjer.
