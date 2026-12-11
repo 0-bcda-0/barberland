@@ -1,0 +1,157 @@
+{
+  "date": "2026-12-11",
+  "hub_supplier_version": "1.0.0-rc.2",
+  "host": "Windows",
+  "native_stack": {
+    "wp": "7.1.5",
+    "woo": "11.3.1",
+    "php": "8.5.13",
+    "database": "11.8.10-MariaDB"
+  },
+  "artifacts": {
+    "barberland-hub-poc-1.0.0-rc.2.zip": {
+      "bytes": 96087,
+      "sha256": "f3906fb52232d64e4afc21360ea10dc3d7076576692b65f1e85174d41d4f789c"
+    },
+    "barberland-supplier-poc-1.0.0-rc.2.zip": {
+      "bytes": 58228,
+      "sha256": "9d3d525492a1e779606a9be2490c4c9fd3449b197bbf51d705ff6f64e331e026"
+    }
+  },
+  "domain": {
+    "passed": 132,
+    "scope": "domain: routing, COD, money, idempotency, expiry, stock compensation, GLS tracking, package cancellation, settlements"
+  },
+  "mygls_adapter": {
+    "passed": 33,
+    "mygls_requests": 0,
+    "scope": "injected fixtures for MyGLS Croatia sandbox workflow"
+  },
+  "catalog_bridge": {
+    "passed": 33,
+    "phases": {
+      "import": 22,
+      "update": 0,
+      "refresh": 11
+    },
+    "wordpress_peers": 2,
+    "production_requests": 0
+  },
+  "native_end_to_end": {
+    "legacy": {
+      "pilot_candidate": {
+        "reference": "checkout-18f89f8c-c947-4ccb-976b-01c0d5c09cc0",
+        "cancelled_package": "P2",
+        "delivered_package": "P1",
+        "statement_period": "2030-01",
+        "contribution_minor": 950,
+        "supplier_payable_minor": 8300,
+        "closed_hash": "7ff1967165901389e71aaaf3a1600278c35987d2c3bed129e72c05eb74f556ce"
+      },
+      "scan_during_cancellation": {
+        "reference": "checkout-85ffc174-efb3-4a0e-8a7f-548b6ce70f91",
+        "package": "P2",
+        "status": "conflict",
+        "supplier_order_status": "bl-poc",
+        "stock_kept": true
+      },
+      "mygls_api_tracking": {
+        "reference": "stock-test-e55e08715aeb-mygls-api",
+        "in_transit": "P1",
+        "delivered": "P2",
+        "requests": 2,
+        "mygls_production_requests": 0
+      },
+      "race_winner": "supplier",
+      "erp_replay": null,
+      "erp_guard": "unversioned_woo_stock_observation_keeps_woo_quantity_and_pauses_until_reconciled",
+      "cod_remittance": true,
+      "invoice_boundary": {
+        "verified": "Woo order records only",
+        "buyer_total_minor": 8500,
+        "supplier_work_totals_minor": {
+          "mock-a": 3570,
+          "mock-b": 2380
+        },
+        "parcel_cod_minor": [
+          3400,
+          5100
+        ]
+      },
+      "invoice_rest": {
+        "status": "on-hold",
+        "shipping": "7.00",
+        "total": "41.00",
+        "sku_prefix": "REMOTE-",
+        "excluded_by_processing_filter": true
+      },
+      "passed": 172,
+      "wordpress_checkout": "classic guest checkout using loopback",
+      "wordpress_peers": 4,
+      "native_stock": true,
+      "hpos": false,
+      "production_requests": 0
+    },
+    "hpos": {
+      "pilot_candidate": {
+        "reference": "checkout-eef01490-6dcc-48f2-8946-4300811bc296",
+        "cancelled_package": "P2",
+        "delivered_package": "P1",
+        "statement_period": "2030-01",
+        "contribution_minor": 950,
+        "supplier_payable_minor": 8300,
+        "closed_hash": "0582ac05f7cab66643dd2fd8bcb018366e7d3e6593cc3b8a41fb2741b8e61c44"
+      },
+      "scan_during_cancellation": {
+        "reference": "checkout-adb28d2e-ad8f-4d5d-8c6d-50b0a712fd2e",
+        "package": "P2",
+        "status": "conflict",
+        "supplier_order_status": "bl-poc",
+        "stock_kept": true
+      },
+      "mygls_api_tracking": {
+        "reference": "stock-test-fc406589589e-mygls-api",
+        "in_transit": "P1",
+        "delivered": "P2",
+        "requests": 2,
+        "mygls_production_requests": 0
+      },
+      "race_winner": "supplier",
+      "erp_replay": null,
+      "erp_guard": "unversioned_woo_stock_observation_keeps_woo_quantity_and_pauses_until_reconciled",
+      "cod_remittance": true,
+      "invoice_boundary": {
+        "verified": "Woo order records only",
+        "buyer_total_minor": 8500,
+        "supplier_work_totals_minor": {
+          "mock-a": 3570,
+          "mock-b": 2380
+        },
+        "parcel_cod_minor": [
+          3400,
+          5100
+        ]
+      },
+      "invoice_rest": {
+        "status": "on-hold",
+        "shipping": "7.00",
+        "total": "41.00",
+        "sku_prefix": "REMOTE-",
+        "excluded_by_processing_filter": true
+      },
+      "passed": 172,
+      "wordpress_checkout": "classic guest checkout using loopback",
+      "wordpress_peers": 4,
+      "native_stock": true,
+      "hpos": true,
+      "production_requests": 0
+    }
+  },
+  "external_pending": [
+    "MyGLS: stvarna adresnica s Referencom klijenta na Hogarovu računu i povrat kroz SearchExport",
+    "Stvarni izvještaj doznake i veza sa zbirnim bankovnim priljevom (O12)",
+    "Stvarni profili partnera, katalog i HTTPS transport po partneru",
+    "Povratni trošak, dan obračuna i dospijeće (O05, O10); računi u Synesisu"
+  ],
+  "production_requests": 0
+}

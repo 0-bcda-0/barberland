@@ -12,6 +12,8 @@ Verzija 0.8.0 dodaje zaštitu od neusklađenih apsolutnih Woo REST upisa i probn
 
 Verzija 0.9.0 priprema lokalne pakete i generira GLS reference pri potvrdi kupnje. Kontrolirani CSV uvoz povezuje pakete i ažurira dostavu, a zasebna probna doznaka može se upariti s povezanim GLS brojem. Za pilot slijede jedna provjera kreiranja adresnice s novom referencom na Hogarovu računu i povrat te reference kroz njegov izvoz. [GLS postupak](../operations/gls-labels-tracking.md#pregled-mygls-searchexport-csv-a)
 
+Verzija 1.0.0-rc.1 je prvi kandidat za ograničeni pilot. Dodaje ispis naljepnice i potvrdu predaje u dobavljačevu WooCommerceu, otkaz pojedinog paketa prije predaje i mjesečni obračun s korekcijama. Provjere se izvode na izoliranim kopijama izgrađenim iz javnih distribucija. Prije stvarnog pilota ostaju GLS dokaz reference na Hogarovu računu, stvarna doznaka, profili partnera i zasebno odobrena isporuka na Barberland. [Kandidat](../engineering/pilot-candidate.md)
+
 ## Potvrđeno, više ne pitati kao otvorenu odluku
 
 - Preprodaja bez vlastitog lagera, Hogar prodavatelj pod Barberlandom, vanjski partner prodaje Hogaru i priprema robu.

@@ -22,7 +22,7 @@ Za nastavak razvoja u novom Codex razgovoru pročitaj [predaju zadatka](docs/eng
 2. Pročitaj docs/project/roadmap.md: razlikuj potvrđeno, predloženo i vanjsku potvrdu.
 3. Prije promjene financija pročitaj docs/business/settlements.md i docs/business/legal-model.md.
 4. Prije promjene integracija pročitaj obje specifikacije dodataka, protokol i scenarije prihvata.
-5. Lokalna Woo blagajna opisana je u docs/engineering/poc-release.md. Provjere ERP zalihe i doznaka opisane su u docs/engineering/verification-0.8.0.md, odvojene Woo kopije i veza kataloga u docs/engineering/verification-0.7.0.md, a MyGLS sandbox u docs/engineering/mygls-sandbox-pilot.md. Privatni ZIP od 9.12. ostaje izvor za lokalne kopije.
+5. Aktualni kandidat za pilot, pokretanje testova i povratak opisani su u docs/engineering/pilot-candidate.md. Lokalna Woo blagajna opisana je u docs/engineering/poc-release.md. Provjere ERP zalihe i doznaka opisane su u docs/engineering/verification-0.8.0.md, odvojene Woo kopije i veza kataloga u docs/engineering/verification-0.7.0.md, a MyGLS sandbox u docs/engineering/mygls-sandbox-pilot.md. Privatni ZIP od 9.12. ostaje izvor za lokalne kopije.
 
 ## Projektna pravila
 

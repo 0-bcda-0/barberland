@@ -6,7 +6,7 @@ add_filter('pre_http_request', static function ($preempt, array $request, string
      && defined('BARBERLAND_POC_ROLE') && BARBERLAND_POC_ROLE === 'hub' && $request['redirection'] === 0) {
   $route = match ($request['method']) {
    'GET' => 'catalog|reservation/[a-zA-Z0-9._:-]{1,120}',
-   'POST' => 'reserve|commit|cancel',
+   'POST' => 'reserve|commit|cancel|label',
    default => '',
   };
   $ports = defined('BARBERLAND_POC_SUPPLIER_KEYS') ? '(?:944[89]|9450)' : '9448';

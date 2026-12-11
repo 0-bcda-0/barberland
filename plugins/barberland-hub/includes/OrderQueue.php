@@ -40,7 +40,8 @@ final class OrderQueue
 
     private static function active(array $job): bool
     {
-        return in_array($job['status'], ['queued', 'dispatching', 'creating', 'cancelling'], true);
+        return in_array($job['status'], ['queued', 'dispatching', 'creating', 'cancelling'], true)
+            || SupplierLink::needsWork($job);
     }
 
     public function sweep(): void
@@ -68,13 +69,29 @@ final class OrderQueue
         }
     }
 
-    public function process(string $ref): void
+    /**
+     * Per-job database lock. The queue holds it while it talks to suppliers; carrier events take it
+     * too, so a GLS scan lands either before a supplier release is attempted or after it finished.
+     */
+    public static function lock(string $ref, int $wait): ?string
     {
         global $wpdb;
+        $lock = 'bl-q-' . substr(hash('sha256', DB_NAME . ':' . $wpdb->prefix . ':' . $ref), 0, 48);
+        return (int) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, %d)', $lock, $wait)) === 1 ? $lock : null;
+    }
+
+    public static function unlock(string $lock): void
+    {
+        global $wpdb;
+        $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
+    }
+
+    public function process(string $ref): void
+    {
         // Actions may be enqueued again after a crash. Only one handler can drive
         // a reference, including its network calls, on this Hub database.
-        $lock = 'bl-q-' . substr(hash('sha256', DB_NAME . ':' . $wpdb->prefix . ':' . $ref), 0, 48);
-        if ((int) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 0)', $lock)) !== 1) {
+        $lock = self::lock($ref, 0);
+        if ($lock === null) {
             return;
         }
         try {
@@ -88,6 +105,8 @@ final class OrderQueue
             try {
                 if ($job['status'] === 'cancelling') {
                     self::cancel($hub, $supplier, $job);
+                } elseif ($job['status'] === 'committed') {
+                    SupplierLink::run($hub, $supplier, $job);
                 } else {
                     self::dispatch($hub, $supplier, $job);
                 }
@@ -104,7 +123,7 @@ final class OrderQueue
                 });
             }
         } finally {
-            $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
+            self::unlock($lock);
         }
     }
 
@@ -143,8 +162,16 @@ final class OrderQueue
             self::cancel($hub, $supplier, $job);
             return;
         }
-        $hub->event(['reference' => $ref, 'event' => 'complete', 'supplier_orders' => $orders]);
+        $job = $hub->event(['reference' => $ref, 'event' => 'complete', 'supplier_orders' => $orders]);
         self::sync($hub, $supplier);
+        try {
+            // Deliver labels right away; the sweep repeats anything left unfinished.
+            SupplierLink::run($hub, $supplier, $job);
+        } catch (\Throwable $error) {
+            $hub->queueProgress($ref, static function (array &$progress): void {
+                $progress['next_at'] = time() + 1;
+            });
+        }
     }
 
     private static function cancel(HubApi $hub, LocalSupplierClient $supplier, array $job): void

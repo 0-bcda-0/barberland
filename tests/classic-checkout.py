@@ -27,8 +27,9 @@ parser.add_argument('--erp-replay', action='store_true', help='Model a stale abs
 parser.add_argument('--erp-guard', action='store_true', help='Exercise Woo REST stock reconciliation on a synthetic product')
 parser.add_argument('--cod-remittance', action='store_true', help='Exercise financial reconciliation separately from package tracking')
 parser.add_argument('--invoice-boundary', action='store_true', help='Inspect the stored buyer order and two operational suborders')
+parser.add_argument('--pilot-rc', action='store_true', help='Supplier label desk, handover lock, package cancellation and monthly statement')
 args = parser.parse_args()
-if (args.race_barrier or args.invoice_boundary or args.erp_guard) and not os.getenv('BARBERLAND_NATIVE_PHP'):
+if (args.race_barrier or args.invoice_boundary or args.erp_guard or args.pilot_rc) and not os.getenv('BARBERLAND_NATIVE_PHP'):
     raise SystemExit('The parallel checkout and invoice checks require native PHP and MariaDB.')
 config = json.loads(args.config.read_text())
 origins = {'hub': 'http://127.0.0.1:9447', 'supplier': 'http://127.0.0.1:9448'}
@@ -59,6 +60,97 @@ class Inputs(HTMLParser):
         p = cls()
         p.feed(html)
         return p.fields
+
+
+class Forms(HTMLParser):
+    """Form ownership as an HTML5 browser builds it.
+
+    A <form> start tag inside an open form is dropped, and the next </form> closes the outer form.
+    Controls belong to the form named by their form attribute, otherwise to the open form.
+    """
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.forms, self.controls, self.open, self.select, self.button = [], [], None, None, None
+
+    def handle_starttag(self, tag, attributes):
+        a = {key: value if value is not None else '' for key, value in attributes}
+        if tag == 'form':
+            if self.open is None:
+                self.open = {'attrs': a, 'index': len(self.forms)}
+                self.forms.append(self.open)
+            return
+        if tag in ('input', 'select', 'textarea', 'button'):
+            control = {'tag': tag, 'attrs': a, 'owner': self.open, 'text': '', 'options': []}
+            self.controls.append(control)
+            if tag == 'select':
+                self.select = control
+            if tag in ('button', 'textarea'):
+                self.button = control
+        elif tag == 'option' and self.select is not None:
+            self.select['options'].append(a)
+
+    def handle_endtag(self, tag):
+        if tag == 'form':
+            self.open = None
+        elif tag == 'select':
+            self.select = None
+        elif tag in ('button', 'textarea'):
+            self.button = None
+
+    def handle_data(self, data):
+        if self.button is not None:
+            self.button['text'] += data
+
+    def owner(self, control):
+        name = control['attrs'].get('form')
+        if name is not None:
+            return next((form for form in self.forms if form['attrs'].get('id') == name), None)
+        return control['owner']
+
+    def submission(self, clicked):
+        form = self.owner(clicked)
+        if form is None:
+            raise AssertionError('The button belongs to no form')
+        fields = []
+        for control in self.controls:
+            a = control['attrs']
+            if self.owner(control) is not form or not a.get('name') or 'disabled' in a:
+                continue
+            kind = a.get('type', 'submit' if control['tag'] == 'button' else 'text').lower()
+            if control['tag'] == 'button' or kind in ('submit', 'image', 'reset'):
+                if control is clicked:
+                    fields.append((a['name'], a.get('value', '')))
+                continue
+            if kind in ('checkbox', 'radio') and 'checked' not in a or kind == 'file':
+                continue
+            if control['tag'] == 'select':
+                options = control['options']
+                chosen = next((o for o in options if 'selected' in o), options[0] if options else None)
+                if chosen is not None:
+                    fields.append((a['name'], chosen.get('value', '')))
+            elif control['tag'] == 'textarea':
+                fields.append((a['name'], control['text']))
+            else:
+                fields.append((a['name'], a.get('value', '')))
+        return form, fields
+
+    def click(self, session, page_url, text, **overrides):
+        """Submit the form a browser would submit when the button with this text is clicked."""
+        clicked = next(c for c in self.controls if c['tag'] in ('button', 'input')
+                       and (c['text'].strip() == text or c['attrs'].get('value') == text
+                            or text.startswith('name=') and c['attrs'].get('name') == text[5:]))
+        form, fields = self.submission(clicked)
+        fields = [(k, overrides.pop(k)) if k in overrides else (k, v) for k, v in fields] + list(overrides.items())
+        action = urllib.parse.urljoin(page_url, form['attrs'].get('action') or page_url)
+        return session.open(urllib.request.Request(action, urllib.parse.urlencode(fields).encode(), method='POST'), timeout=60)
+
+    @classmethod
+    def parse(cls, html):
+        p = cls()
+        p.feed(html)
+        p.close()
+        return p
 
 
 class LocalRedirect(urllib.request.HTTPRedirectHandler):
@@ -224,7 +316,7 @@ def inspect_order(role, order_id, *options):
     return json.loads(subprocess.check_output([
         os.environ['BARBERLAND_NATIVE_PHP'], repo / 'tests/pilot-order-snapshot.php',
         config[role]['site'], str(order_id), *options,
-    ], text=True, timeout=30))
+    ], text=True, encoding='utf-8', timeout=30))
 
 
 def invoice_rest_view(order_id, wax, brush):
@@ -284,6 +376,211 @@ def invoice_boundary(projection):
         'supplier_work_totals_minor': supplier_totals,
         'parcel_cod_minor': sorted(parcel['cod_minor'] for parcel in parcels.values()),
     }
+
+
+def desk(supplier, action, order_id, *extra):
+    return json.loads(subprocess.check_output([
+        os.environ['BARBERLAND_NATIVE_PHP'], repo / 'tests/supplier-desk.php',
+        config[source_peer(supplier)]['site'], action, str(order_id), *map(str, extra),
+    ], text=True, encoding='utf-8', timeout=30))
+
+
+def refused(fn, status, message):
+    try:
+        fn()
+    except urllib.error.HTTPError as error:
+        check(error.code == status, message)
+    else:
+        raise AssertionError(message)
+
+
+def pilot_candidate(projection):
+    """Two direct suppliers: labels on the supplier desk, one package cancelled, the other handed over and settled."""
+    clipper, dryer = 'POC-B-CLIPPER', 'POC-C-DRYER'
+    before = {sku: source_item(sku)['quantity'] for sku in (clipper, dryer)}
+    buyer, html, fields = prepared('hub', [projection[clipper]['id'], projection[dryer]['id']])
+    check('Izravna dostava' in html and '190.00' in html, 'Two direct packages are previewed with free shipping')
+    purchase = buy('hub', buyer, fields)
+    check(purchase.get('result') == 'success', 'Two-supplier checkout succeeds')
+    job = wait_job('checkout-' + fields['bl_attempt'], 'committed')
+    check(job['plan']['mode'] == 'multi_direct' and len(job['shipments']) == 2, 'Each supplier ships its own package')
+    by_supplier = {line['supplier_id']: package['reference_suffix']
+                   for package in job['plan']['packages'] for line in package['lines']}
+    ref = job['reference']
+    job = until(lambda: (lambda current: current if all(part.get('label') for part in current['parts'].values()) else None)(
+        api('hub', 'jobs/' + ref)))
+    check(all(job['parts'][s]['label'] == job['shipments'][by_supplier[s]]['client_reference'] for s in ('mock-b', 'mock-c')),
+          'Hub delivers each centrally created label to its supplier')
+    orders = job['supplier_orders']
+    panel = desk('mock-c', 'panel', orders['mock-c'])['html']
+    reference_c = job['shipments'][by_supplier['mock-c']]['client_reference']
+    check('Ispiši GLS naljepnicu' in panel and reference_c in panel and 'Predano GLS-u' in panel and '100.00 €' in panel,
+          'Supplier Woo order shows what to pack, the label and the handover button')
+    first = base64.b64decode(desk('mock-c', 'label', orders['mock-c'], 1)['pdf_base64'])
+    fourth = base64.b64decode(desk('mock-c', 'label', orders['mock-c'], 4)['pdf_base64'])
+    check(first.startswith(b'%PDF-') and reference_c.encode() in first and b'SIMULACIJA - NE SLATI' in first,
+          'Supplier prints the simulated GLS label with the client reference')
+    check(first != fourth and reference_c.encode() in fourth and first == base64.b64decode(desk('mock-c', 'label', orders['mock-c'], 1)['pdf_base64']),
+          'A4 start positions differ and a reprint is identical')
+    other = desk('mock-b', 'panel', orders['mock-b'])['html']
+    check(reference_c not in other and 'Pouzeće na naljepnici: <strong>90.00 €' in other, 'A supplier never sees another supplier’s label')
+    (args.output / 'sample-supplier-label.pdf').write_bytes(first)
+    browser_desk = os.environ.get('BARBERLAND_NATIVE_ADMIN_PASSWORDS')
+
+    receipt = buyer.open(purchase['redirect'], timeout=40).read().decode()
+    suffix_b = by_supplier['mock-b']
+    check(f'Otkaži paket {suffix_b}' in receipt, 'Buyer can cancel one package before handover')
+    form = receipt.split(f'name="bl_package" value="{suffix_b}"', 1)[1].split('</form>', 1)[0]
+    nonce = Inputs.parse('<input name="bl_package_nonce"' + form.split('name="bl_package_nonce"', 1)[1])['bl_package_nonce']
+    status_url = purchase['redirect']
+    refused(lambda: buyer.open(status_url, urllib.parse.urlencode({'bl_package': suffix_b, 'bl_package_nonce': 'bad'}).encode(), timeout=40),
+            403, 'Package cancellation needs a valid nonce')
+    preview = buyer.open(status_url, urllib.parse.urlencode({'bl_package': suffix_b, 'bl_package_nonce': nonce}).encode(), timeout=40).read().decode()
+    check('Potvrdi otkaz paketa' in preview and 'Novo ukupno pouzeće: <strong>100.00 €' in preview,
+          'Buyer previews the remaining COD before confirming')
+    check(api('hub', 'jobs/' + ref).get('package_cancellations') is None, 'Preview changes nothing')
+    confirm = Inputs.parse(preview)
+    fault_dir = os.getenv('BARBERLAND_POC_FAULT_DIR')
+    refund_fault = Path(fault_dir) / 'refund.armed' if fault_dir else None
+    if refund_fault:
+        refund_fault.touch()
+    buyer.open(status_url, urllib.parse.urlencode({**confirm, 'bl_confirm': '1'}).encode(), timeout=40).close()
+    done = until(lambda: (lambda current: current if current.get('package_cancellations', {}).get(suffix_b, {}).get('refund_id') else None)(
+        api('hub', 'jobs/' + ref)))
+    if refund_fault:
+        check(Path(fault_dir, 'refund.armed.fired').exists(), 'The Hub was interrupted after Woo saved the package refund')
+        time.sleep(3)
+        refunds = inspect_order('hub', done['woo_order_id'])['refunds']
+        check(len(refunds) == 1 and refunds[0]['amount_minor'] == 9000 and refunds[0]['package'] == f'{ref}/{suffix_b}'
+              and refunds[0]['id'] == done['package_cancellations'][suffix_b]['refund_id'],
+              'The retry finds the saved Woo refund and records it, so the package is refunded once')
+    check(done['package_cancellations'][suffix_b]['status'] == 'cancelled' and done['shipments'][suffix_b]['status'] == 'void',
+          'Package cancellation completes after the supplier releases its order')
+    supplier_b = inspect_order(source_peer('mock-b'), orders['mock-b'])
+    check(supplier_b['status'] == 'cancelled' and source_item(clipper)['quantity'] == before[clipper],
+          'Supplier B order is cancelled and its Woo stock restored exactly')
+    check(source_item(dryer)['quantity'] == before[dryer] - 1, 'Supplier C keeps its committed stock')
+    customer = inspect_order('hub', done['woo_order_id'])
+    check(customer['total_minor'] == 19000 and customer['refunded_minor'] == 9000 and suffix_b in customer['package_refunds'],
+          'Customer Woo order keeps its original total and records the cancelled package as a refund')
+    check('refused' in desk('mock-b', 'label', orders['mock-b'], 1) and 'otkazao' in desk('mock-b', 'panel', orders['mock-b'])['html'],
+          'Cancelled supplier order can no longer print a label')
+    check('otkazan' in desk('mock-b', 'handover', orders['mock-b']).get('refused', ''),
+          'Cancelled supplier order refuses a late handover, so cancellation wins the race')
+    after_race = api('hub', 'jobs/' + ref)
+    check(after_race['package_cancellations'][suffix_b]['status'] == 'cancelled'
+          and not after_race['parts']['mock-b'].get('handover') and after_race['shipments'][suffix_b]['status'] == 'void',
+          'Hub keeps the package cancelled without a handover')
+    receipt = buyer.open(purchase['redirect'], timeout=40).read().decode()
+    check(f'Paket {suffix_b} je otkazan.' in receipt, 'Buyer sees the cancelled package')
+    reference_b = after_race['shipments'][suffix_b]['client_reference']
+    sheet = base64.b64decode(api('hub', 'shipment-labels', {'reference': ref, 'position': 1})['pdf_base64'])
+    check(reference_c.encode() in sheet and reference_b.encode() not in sheet
+          and after_race['shipments'][suffix_b]['number'].encode() not in sheet,
+          'The Hub A4 PDF leaves out the cancelled package label')
+    stock_b = source_item(clipper)['quantity']
+    late = api('hub', 'shipment-event', {'reference': ref, 'package': suffix_b, 'status': 'in_transit', 'event_id': ref + '-late-scan'})
+    flagged = api('hub', 'jobs/' + ref)['package_cancellations'][suffix_b]
+    check(late['status'] == 'void' and flagged['status'] == 'cancelled' and flagged['late_scan']['status'] == 'in_transit'
+          and source_item(clipper)['quantity'] == stock_b,
+          'A GLS scan after the completed cancellation is kept as a conflict for manual review')
+    page = hub_admin('/wp-admin/admin.php?page=barberland-gls-simulation')
+    check('SUKOB: GLS je skenirao otkazani paket' in page, 'Hub administration shows the late-scan conflict')
+
+    suffix_c = by_supplier['mock-c']
+    if browser_desk:
+        supplier_desk_in_browser('mock-c', orders['mock-c'], fourth)
+    handed = desk('mock-c', 'handover', orders['mock-c'])
+    check(handed['record']['handover']['mode'] == 'DIRECT_TO_CUSTOMER', 'Supplier confirms handover from its Woo order')
+    check(desk('mock-c', 'handover', orders['mock-c'])['record']['handover'] == handed['record']['handover'], 'Repeated handover is idempotent')
+    job = until(lambda: (lambda current: current if current['shipments'][suffix_c]['status'] == 'in_transit' else None)(api('hub', 'jobs/' + ref)))
+    check(job['parts']['mock-c']['handover']['at'] == handed['record']['handover']['at'], 'Hub reads the handover and marks the parcel in transit')
+    refused(lambda: api('hub', 'package-cancel', {'reference': ref, 'package': suffix_c, 'request_id': 'late-' + ref}), 409,
+            'A handed-over package cannot be cancelled')
+    refused(lambda: api('hub', 'event', {'reference': ref, 'event': 'cancelling'}), 409, 'The whole order cannot be cancelled after handover')
+    refused(lambda: api(source_peer('mock-c'), 'cancel', {'reference': job['parts']['mock-c']['reference']}), 409,
+            'Supplier refuses a late cancel for goods already handed over')
+    parcel = api('hub', 'shipment-event', {'reference': ref, 'package': suffix_c, 'status': 'delivered', 'event_id': ref + '-delivered'})
+    check(parcel['status'] == 'delivered', 'Carrier delivers the remaining package')
+
+    period = '2030-01'
+    deposit = {'reference': ref + '-deposit', 'received_on': period + '-15', 'net_minor': 9950,
+               'entries': [{'parcel_number': parcel['number'], 'gross_minor': 10000, 'fee_minor': 50, 'net_minor': 9950}]}
+    api('hub', 'cod-remittances', deposit)
+    options = {'common_costs': [{'label': 'Hosting', 'amount_minor': 300}], 'jan_fee_minor': 100}
+    # Months 2027-01 … 2029-11 are skipped. Closing 2029-12 takes every older remittance still outside a
+    # closed statement (the earlier checks post one in 2026-12), so 2030-01 holds only this package.
+    earlier = api('hub', 'settlement', {'period': '2029-12', 'options': {}, 'close': True})
+    check(all(line['carried_from'] and line['carried_from'] < '2029-12' for line in earlier['packages'])
+          and ref not in {line['key'].split('/')[0] for line in earlier['packages']},
+          'Closing a later month carries every older remittance from the skipped months, and nothing newer')
+    statement = api('hub', 'settlement', {'period': period, 'options': options})
+    check([line['client_reference'] for line in statement['packages']] == [reference_c] and list(statement['suppliers']) == ['mock-c'],
+          'The statement holds only the remitted package and its supplier')
+    check(statement['suppliers']['mock-c']['payable_minor'] == 8300 and statement['totals']['contribution_minor'] == 10000 - 50 - 8300 - 700,
+          'Supplier obligation is the purchase price; the 7 EUR standard and COD fee are deducted once')
+    check(statement['totals']['distributable_minor'] == 650 and statement['shares']['ivan_minor'] == 325
+          and statement['shares']['jan_after_fee_minor'] == 225, 'Common costs come before 50/50 and the Hogar fee only from Jan')
+    csv = api('hub', 'supplier-statement', {'period': period, 'supplier_id': 'mock-c', 'options': options})['csv']
+    check(reference_c in csv and '"83.00"' in csv and 'mock-b' not in csv and 'Lokalni' not in csv, 'Supplier export lists only its own lines')
+    closed = api('hub', 'settlement', {'period': period, 'options': options, 'close': True})
+    check(closed['status'] == 'closed' and closed == api('hub', 'settlement', {'period': period, 'options': options, 'close': True}),
+          'Closing a month is repeatable and returns the same snapshot')
+    refused(lambda: api('hub', 'settlement-corrections', {'id': 'credit-' + ref, 'period': period, 'type': 'supplier_credit', 'amount_minor': 8300,
+                                                          'reason': 'Povrat', 'job': ref, 'package': suffix_c, 'supplier_id': 'mock-c'}),
+            409, 'A closed month accepts no corrections')
+    api('hub', 'settlement-corrections', {'id': 'credit-' + ref, 'period': '2030-02', 'type': 'supplier_credit', 'amount_minor': 8300,
+                                         'reason': 'Povrat neoštećene robe', 'job': ref, 'package': suffix_c, 'supplier_id': 'mock-c'})
+    february = api('hub', 'settlement', {'period': '2030-02', 'options': {}})
+    check(february['corrections'][0]['corrects'] == f"BL-{job['woo_order_id']}/{suffix_c}" and february['suppliers']['mock-c']['payable_minor'] == -8300,
+          'A later supplier credit links to the original package without changing the closed month')
+    return {'reference': ref, 'cancelled_package': suffix_b, 'delivered_package': suffix_c,
+            'statement_period': period, 'contribution_minor': statement['totals']['contribution_minor'],
+            'supplier_payable_minor': statement['suppliers']['mock-c']['payable_minor'], 'closed_hash': closed['hash']}
+
+
+def scan_during_cancellation(projection):
+    """A GLS scan that lands while the supplier release is still pending becomes a visible conflict."""
+    hold = Path(os.environ['BARBERLAND_POC_FAULT_DIR']) / 'cancel-hold.armed'
+    clipper, dryer = 'POC-B-CLIPPER', 'POC-C-DRYER'
+    before = source_item(clipper)['quantity']
+    buyer, _, fields = prepared('hub', [projection[clipper]['id'], projection[dryer]['id']])
+    check(buy('hub', buyer, fields).get('result') == 'success', 'Second two-supplier checkout succeeds')
+    job = wait_job('checkout-' + fields['bl_attempt'], 'committed')
+    ref = job['reference']
+    suffix = next(package['reference_suffix'] for package in job['plan']['packages']
+                  if package['lines'][0]['supplier_id'] == 'mock-b')
+    until(lambda: all(part.get('label') for part in api('hub', 'jobs/' + ref)['parts'].values()))
+    hold.touch()
+    try:
+        requested = api('hub', 'package-cancel', {'reference': ref, 'package': suffix, 'request_id': 'scan-' + ref})
+        check(requested['status'] == 'cancelling', 'Package cancellation is pending while the supplier release is held')
+        time.sleep(3)
+        check(api('hub', 'jobs/' + ref)['package_cancellations'][suffix]['status'] == 'cancelling',
+              'A failed supplier release keeps the cancellation pending for retry')
+        scanned = api('hub', 'shipment-event', {'reference': ref, 'package': suffix, 'status': 'in_transit', 'event_id': ref + '-scan'})
+        check(scanned['status'] == 'in_transit', 'GLS scan is recorded while the cancellation is pending')
+    finally:
+        hold.unlink(missing_ok=True)
+    job = until(lambda: (lambda current: current if current['package_cancellations'][suffix]['status'] != 'cancelling' else None)(
+        api('hub', 'jobs/' + ref)))
+    cancellation = job['package_cancellations'][suffix]
+    check(cancellation['status'] == 'conflict' and job['shipments'][suffix]['status'] == 'in_transit',
+          'The scanned package becomes a visible conflict instead of a silent void')
+    check(cancellation['released'] == [] and not job['parts']['mock-b'].get('cancelled'),
+          'Hub does not release the supplier order once the scan is confirmed')
+    time.sleep(3)
+    supplier_order = inspect_order(source_peer('mock-b'), job['supplier_orders']['mock-b'])
+    check(supplier_order['status'] != 'cancelled' and source_item(clipper)['quantity'] == before - 1,
+          'Supplier Woo order stays active and its stock stays deducted after the scan')
+    customer = inspect_order('hub', job['woo_order_id'])
+    check(customer['refunded_minor'] == 0 and not customer['package_refunds'] and customer['refunds'] == [],
+          'No customer refund is written for a package in conflict')
+    page = hub_admin('/wp-admin/admin.php?page=barberland-gls-simulation')
+    check('SUKOB: skeniran tijekom otkaza' in page and 'dobavljačev nalog ostaje aktivan' in page,
+          'Hub administration shows the conflict for manual review')
+    return {'reference': ref, 'package': suffix, 'status': cancellation['status'],
+            'supplier_order_status': supplier_order['status'], 'stock_kept': True}
 
 
 def tracking_checks(reference):
@@ -381,6 +678,136 @@ def reconcile_cod(reference, parcels):
                                              'event_id': reference + '-other-returned'})
     check(returned['status'] == 'returned' and returned['remittance']['reference'] == payload['reference'],
           'A return preserves original remittance evidence for a later correction')
+
+
+def admin_session(role):
+    """Sign in to a local peer's wp-admin as its local administrator."""
+    passwords = json.loads(os.environ.get('BARBERLAND_NATIVE_ADMIN_PASSWORDS') or '{}')
+    password = passwords.get(role) or (os.environ['BARBERLAND_NATIVE_ADMIN_PASSWORD'] if role == 'hub' else None)
+    if not password:
+        raise AssertionError('No local administrator password for ' + role)
+    session = browser()
+    login = origins[role] + '/wp-login.php'
+    with session.open(login, timeout=40):
+        pass
+    fields = {'log': 'barberland_poc', 'pwd': password, 'redirect_to': origins[role] + '/wp-admin/', 'testcookie': '1'}
+    html = session.open(login, urllib.parse.urlencode(fields).encode(), timeout=40).read().decode()
+    if 'wp-admin-bar' not in html and 'adminmenu' not in html:
+        raise AssertionError('Local administrator could not sign in to ' + role)
+    return session
+
+
+_sessions = {}
+
+
+def admin(role):
+    return _sessions.get(role) or _sessions.setdefault(role, admin_session(role))
+
+
+def order_edit_url(role, order_id):
+    if os.environ.get('BARBERLAND_NATIVE_HPOS') == '1':
+        return f'{origins[role]}/wp-admin/admin.php?page=wc-orders&action=edit&id={order_id}'
+    return f'{origins[role]}/wp-admin/post.php?post={order_id}&action=edit'
+
+
+def supplier_desk_in_browser(supplier, order_id, expected_pdf):
+    """Click the real buttons of the supplier's Woo order screen, as a browser builds its forms."""
+    role = source_peer(supplier)
+    session = admin(role)
+    url = order_edit_url(role, order_id)
+    forms = Forms.parse(session.open(url, timeout=60).read().decode())
+    label = next(c for c in forms.controls if c['text'].strip() == 'Ispiši GLS naljepnicu')
+    owner = forms.owner(label)
+    check(owner is not None and owner['attrs'].get('action', '').endswith('/wp-admin/admin-post.php')
+          and sum(1 for c in forms.controls if forms.owner(c) is owner and c['attrs'].get('name') == 'action') == 1,
+          'The print button belongs to its own admin-post form, not to the Woo order form')
+    response = forms.click(session, url, 'Ispiši GLS naljepnicu', position='4')
+    body = response.read()
+    check(urllib.parse.urlsplit(response.url).path.endswith('/wp-admin/admin-post.php')
+          and response.headers.get_content_type() == 'application/pdf' and body == expected_pdf,
+          'Clicking „Ispiši GLS naljepnicu” in the Woo order screen downloads the label PDF from admin-post.php')
+    before = inspect_order(role, order_id)
+    note = 'BL provjera spremanja ' + secrets.token_hex(4)
+    forms = Forms.parse(session.open(url, timeout=60).read().decode())
+    saved = forms.click(session, url, 'name=save', customer_note=note)
+    saved_page = saved.read().decode(errors='replace')
+    after = inspect_order(role, order_id)
+    if after['customer_note'] != note or after['status'] != before['status']:
+        (args.output / 'woo-save-debug.json').write_text(json.dumps(
+            {'url': saved.url, 'before': before, 'after': after}, ensure_ascii=False, indent=1, default=str))
+        (args.output / 'woo-save-response.html').write_text(saved_page, encoding='utf-8')
+    check(after['customer_note'] == note and after['status'] == before['status'] and after['lines'] == before['lines']
+          and after['total_minor'] == before['total_minor'],
+          'Woo still saves the supplier order from the same screen, with status and lines unchanged')
+    forms = Forms.parse(session.open(url, timeout=60).read().decode())
+    handed = forms.click(session, url, 'Predano GLS-u')
+    page = handed.read().decode()
+    check('Predano ' in page and 'Predano GLS-u</button>' not in page,
+          'Clicking „Predano GLS-u” in the Woo order screen confirms the handover and returns to the order')
+
+
+def hub_admin(path):
+    return admin('hub').open(origins['hub'] + path, timeout=60).read().decode()
+
+
+def mygls_api_tracking(reference):
+    """Automatic MyGLS tracking from the Hub's own GLS page, against a synthetic MyGLS on this machine."""
+    fault_dir = Path(os.environ['BARBERLAND_POC_FAULT_DIR'])
+    fake, log_file = fault_dir / 'mygls-fake.json', fault_dir / 'mygls-requests.jsonl'
+    api('hub', 'jobs', {'reference': reference, 'cart': dict.fromkeys(['POC-A-WAX', 'POC-B-BRUSH', 'POC-C-DRYER'], 1)})
+    wait_job(reference, 'committed')
+    parcels = api('hub', 'shipments', {'reference': reference})
+    (first, a), (second, b) = list(parcels.items())
+    page_url = origins['hub'] + '/wp-admin/admin.php?page=barberland-gls-simulation'
+    session = admin('hub')
+    page = lambda: session.open(page_url, timeout=60).read().decode()
+    password = 'synthetic-' + secrets.token_hex(8)
+    saved = Forms.parse(page()).click(session, page_url, 'Spremi MyGLS postavke', mygls_client='3311',
+                                      mygls_username='api@example.invalid', mygls_password=password, mygls_environment='test')
+    html = saved.read().decode()
+    check('MyGLS postavke su spremljene' in html and password not in html and 'Sljedeća provjera: nije zakazana' not in html,
+          'Hub admin saves the MyGLS API user server-side, never shows the password, and schedules the 30-minute check')
+    log_file.unlink(missing_ok=True)
+    fake.write_text(json.dumps({'error': 31}))
+    html = Forms.parse(html).click(session, page_url, 'Provjeri MyGLS sada').read().decode()
+    job = api('hub', 'jobs/' + reference)
+    if 'MyGLS je odbio isti upit' not in html or any(s['status'] != 'prepared' for s in job['shipments'].values()):
+        (args.output / 'mygls-api-debug.html').write_text(html, encoding='utf-8')
+        (args.output / 'mygls-api-debug.json').write_text(json.dumps(job, indent=1, ensure_ascii=False), encoding='utf-8')
+    check('MyGLS je odbio isti upit' in html, 'A MyGLS rate-limit answer is shown in Hub admin')
+    check(all(s['status'] == 'prepared' for s in job['shipments'].values()), 'A MyGLS error leaves every package unchanged')
+    numbers = {first: 51000001, second: 51000002}
+    fake.write_text(json.dumps({'client': 3311,
+        'list': [{'ClientReference': a['client_reference'], 'ParcelNumber': numbers[first]},
+                 {'ClientReference': b['client_reference'], 'ParcelNumber': numbers[second]},
+                 {'ClientReference': 'N-8321-1', 'ParcelNumber': 51000999}],
+        'statuses': {str(numbers[first]): {'reference': a['client_reference'], 'codes': ['51', '1', '4']},
+                     str(numbers[second]): {'reference': b['client_reference'], 'codes': ['1', '2', '5']}}}))
+    log_file.unlink(missing_ok=True)
+    html = Forms.parse(html).click(session, page_url, 'Provjeri MyGLS sada').read().decode()
+    job = api('hub', 'jobs/' + reference)
+    shipments = job['shipments']
+    requests = [json.loads(line) for line in log_file.read_text().splitlines()]
+    check(shipments[first]['status'] == 'in_transit' and shipments[second]['status'] == 'delivered'
+          and shipments[first]['gls_parcel_number'] == str(numbers[first])
+          and shipments[second]['cod_minor'] == b['cod_minor'],
+          'One MyGLS check binds both BL- references to GLS numbers, hands one over and delivers the other')
+    check([r['method'] for r in requests[:2]] == ['GetParcelList', 'GetParcelListStatuses']
+          and all(r['host'] == 'api.test.mygls.hr' and password not in r['body'] for r in requests),
+          'The Hub asks the MyGLS test host by print date, then for statuses, with only the hashed password')
+    check('MyGLS API: povezano 2 · promijenjeno 2' in html, 'Hub admin shows the result of the last MyGLS check')
+    log_file.unlink(missing_ok=True)
+    Forms.parse(html).click(session, page_url, 'Provjeri MyGLS sada').read()
+    asked = [json.loads(json.loads(line)['body'])['ParcelNumberList'] for line in log_file.read_text().splitlines()
+             if json.loads(line)['method'] == 'GetParcelListStatuses']
+    check(api('hub', 'jobs/' + reference)['shipments'] == shipments and asked
+          and numbers[first] in asked[0] and numbers[second] not in asked[0],
+          'A repeated check changes nothing; the parcel in transit is asked again, the delivered one is not')
+    html = Forms.parse(page()).click(session, page_url, 'Spremi MyGLS postavke', mygls_clear='1').read().decode()
+    check('Praćenje je isključeno' in html and 'Provjeri MyGLS sada' not in html,
+          'Clearing the settings removes the API user and stops the scheduled check')
+    fake.unlink()
+    return {'reference': reference, 'in_transit': first, 'delivered': second, 'requests': len(requests), 'mygls_production_requests': 0}
 
 
 def mygls_admin_import(reference, parcels):
@@ -634,7 +1061,14 @@ def run():
     else:
         raise AssertionError('Local sites did not start')
 
-    projection = until(lambda: api('hub', 'projection')['products'])
+    def first_projection():
+        # Freshly started local PHP workers can stall briefly on Windows; only the first read retries.
+        try:
+            return api('hub', 'projection')['products']
+        except (TimeoutError, urllib.error.URLError):
+            return None
+
+    projection = until(first_projection, timeout=240)
     source = {sku: source_item(sku) for sku in projection}
     sku = 'POC-A-CLIPPER'
     admin_paths = [line for line in log if 'Probna kupnja' in line]
@@ -729,9 +1163,13 @@ def run():
     race_winner = native_race(ref, source[sku]['product_id']) if args.race_barrier else None
     tracking_checks(ref + '-tracking')
     pilot = invoice_boundary(projection) if args.invoice_boundary else None
+    candidate = pilot_candidate(projection) if args.pilot_rc else None
+    scan_conflict = scan_during_cancellation(projection) if args.pilot_rc and os.getenv('BARBERLAND_POC_FAULT_DIR') else None
+    api_tracking = (mygls_api_tracking(ref + '-mygls-api') if args.pilot_rc and os.getenv('BARBERLAND_POC_FAULT_DIR')
+                    and os.getenv('BARBERLAND_NATIVE_ADMIN_PASSWORDS') else None)
     erp_replay = replay_stale_erp_stock(ref + '-erp-replay') if args.erp_replay else None
     erp_guard = guarded_erp_stock(ref + '-erp-guard') if args.erp_guard else None
-    report = {'race_winner': race_winner, 'erp_replay': erp_replay, 'erp_guard': erp_guard, 'cod_remittance': args.cod_remittance, 'invoice_boundary': pilot, 'invoice_rest': invoice_rest, 'passed': checks, 'wordpress_checkout': 'classic guest checkout using loopback', 'wordpress_peers': len(origins), 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
+    report = {'pilot_candidate': candidate, 'scan_during_cancellation': scan_conflict, 'mygls_api_tracking': api_tracking, 'race_winner': race_winner, 'erp_replay': erp_replay, 'erp_guard': erp_guard, 'cod_remittance': args.cod_remittance, 'invoice_boundary': pilot, 'invoice_rest': invoice_rest, 'passed': checks, 'wordpress_checkout': 'classic guest checkout using loopback', 'wordpress_peers': len(origins), 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
     (args.output / 'classic-checkout.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report), flush=True)
 
@@ -739,7 +1177,7 @@ def run():
 process = subprocess.Popen(
     ['node', 'tools/start-peers.mjs', str(args.config.resolve())], cwd=repo,
     env={**os.environ, **({'BARBERLAND_STOCK_BARRIER': str(args.race_barrier.resolve())} if args.race_barrier else {})},
-    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace',
 )
 def read_log():
     for line in process.stdout:
@@ -753,6 +1191,9 @@ except Exception:
     print(''.join(log[-30:]), flush=True)
     raise
 finally:
+    if os.name == 'nt':
+        # Windows has no process groups for the launcher's PHP servers; end the whole tree.
+        subprocess.run(['taskkill', '/T', '/F', '/PID', str(process.pid)], capture_output=True)
     process.terminate()
     try:
         process.wait(timeout=15)

@@ -36,6 +36,7 @@ final class SupplierApi
         Protocol::route($namespace, '/reservation/(?P<reference>[a-zA-Z0-9_-]+)', 'GET', fn($body, $request) => $this->find($request['reference']));
         Protocol::route($namespace, '/commit', 'POST', fn($body) => $this->commit($body));
         Protocol::route($namespace, '/cancel', 'POST', fn($body) => $this->cancel($body));
+        Protocol::route($namespace, '/label', 'POST', fn($body) => $this->storeLabel($body));
         Protocol::route($namespace, '/fixture-adjust', 'POST', fn($body) => $this->adjust($body));
     }
 
@@ -299,6 +300,10 @@ final class SupplierApi
             if (!in_array($record['status'], ['reserved', 'committed', 'cancelling'], true)) {
                 throw new \DomainException('Reservation requires controlled recovery.');
             }
+            if (!empty($record['handover'])) {
+                // The supplier's handover is the physical truth; the Hub must use a return instead.
+                throw new \DomainException('Package already handed over.');
+            }
             $record['status'] = 'cancelling';
             return $state['reservations'][$ref] = $record;
         });
@@ -312,6 +317,99 @@ final class SupplierApi
             return $this->setStatus($ref, 'cancelled');
         }
         return $record;
+    }
+
+    /** Hub pushes the centrally created label for one direct package, one PDF per A4 start position. */
+    public function storeLabel(array $body): array
+    {
+        $ref = Protocol::reference($body['reference'] ?? null);
+        $clientReference = $body['client_reference'] ?? '';
+        $parcel = $body['parcel_number'] ?? '';
+        $cod = $body['cod_minor'] ?? null;
+        $pdfs = $body['pdf_base64'] ?? null;
+        if (!is_string($clientReference) || !preg_match('/^BL-[1-9]\d{0,14}-[1-9]\d{0,2}$/D', $clientReference)
+            || strlen($clientReference) > 20 || !is_string($parcel) || !preg_match('/^[A-Z0-9-]{4,40}$/D', $parcel)
+            || !is_int($cod) || $cod < 0 || !is_array($pdfs) || array_keys($pdfs) !== [1, 2, 3, 4]) {
+            throw new \InvalidArgumentException('Invalid label.');
+        }
+        $decoded = [];
+        foreach ($pdfs as $position => $pdf) {
+            $bytes = is_string($pdf) ? base64_decode($pdf, true) : false;
+            if ($bytes === false || strlen($bytes) > 200000 || !str_starts_with($bytes, '%PDF-')) {
+                throw new \InvalidArgumentException('Invalid label PDF.');
+            }
+            $decoded[(int) $position] = $pdf;
+        }
+        $label = ['client_reference' => $clientReference, 'parcel_number' => $parcel, 'cod_minor' => $cod,
+            'hash' => hash('sha256', wp_json_encode($decoded))];
+        $record = $this->repo->transact(static function (array &$state) use ($ref, $label) {
+            $record = &$state['reservations'][$ref];
+            if (!$record || $record['status'] !== 'committed') {
+                throw new \DomainException('Label requires a committed supplier order.');
+            }
+            if (($record['instruction']['mode'] ?? '') !== 'DIRECT_TO_CUSTOMER' || $record['instruction']['cod_minor'] !== $label['cod_minor']) {
+                throw new \DomainException('Label does not match the shipping instruction.');
+            }
+            if (isset($record['label'])) {
+                if ($record['label'] !== $label) {
+                    throw new \DomainException('Label already stored for this order.');
+                }
+                return $record;
+            }
+            if (!empty($record['handover'])) {
+                throw new \DomainException('Package already handed over.');
+            }
+            $record['label'] = $label;
+            return $record;
+        });
+        $order = $this->order($record);
+        if ($order->get_meta('_bl_gls_label_hash') !== $label['hash']) {
+            $order->update_meta_data('_bl_gls_labels', $decoded);
+            $order->update_meta_data('_bl_gls_label_hash', $label['hash']);
+            $order->update_meta_data('_bl_gls_client_reference', $clientReference);
+            $order->add_order_note('GLS naljepnica ' . $clientReference . ' spremna za ispis.');
+            $order->save();
+        }
+        return $record;
+    }
+
+    /** The supplier confirms that goods left its desk; afterwards the Hub cannot cancel this part. */
+    public function handover(string $ref): array
+    {
+        $ref = Protocol::reference($ref);
+        $record = $this->repo->transact(static function (array &$state) use ($ref) {
+            $record = &$state['reservations'][$ref];
+            if (!$record || $record['status'] !== 'committed') {
+                throw new \DomainException('Nalog je otkazan ili još nije potvrđen.');
+            }
+            if (!empty($record['handover'])) {
+                return $record;
+            }
+            $direct = ($record['instruction']['mode'] ?? '') === 'DIRECT_TO_CUSTOMER';
+            if ($direct && !isset($record['label'])) {
+                throw new \DomainException('Prije predaje ispiši GLS naljepnicu.');
+            }
+            $record['handover'] = ['at' => time(), 'mode' => $record['instruction']['mode']];
+            return $record;
+        });
+        $order = $this->order($record);
+        if ($order->get_meta('_bl_handover_at') === '') {
+            $order->update_meta_data('_bl_handover_at', (string) $record['handover']['at']);
+            $order->add_order_note($record['handover']['mode'] === 'DIRECT_TO_CUSTOMER'
+                ? 'Paket predan GLS-u.' : 'Roba predana Barberlandovu prikupu.');
+            $order->save();
+        }
+        return $record;
+    }
+
+    public function record(int $orderId): array
+    {
+        foreach ($this->repo->read()['state']['reservations'] as $record) {
+            if ($record['woo_order_id'] === $orderId) {
+                return $record;
+            }
+        }
+        throw new \DomainException('Nalog nije Barberlandov.');
     }
 
     private function completedOrderExists(array $record): bool

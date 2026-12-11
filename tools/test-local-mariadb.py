@@ -23,7 +23,10 @@ parser.add_argument('--erp-guard', action='store_true', help='Use real Woo REST 
 parser.add_argument('--cod-remittance', action='store_true', help='Validate a synthetic COD deposit across deliveries')
 parser.add_argument('--invoice-boundary', action='store_true', help='Compare the buyer and supplier orders in the five-unit pilot')
 parser.add_argument('--split-suppliers', action='store_true', help='Use a separate Woo database and HTTP endpoint per supplier')
+parser.add_argument('--pilot-rc', action='store_true', help='Run the pilot candidate supplier desk, package cancellation and settlement flow')
 args = parser.parse_args()
+# Woo, PHP and the tests print Croatian text; keep every child Python in UTF-8 mode on Windows too.
+os.environ['PYTHONUTF8'] = '1'
 if args.erp_replay and args.erp_guard:
     parser.error('Use either --erp-replay for the unprotected baseline or --erp-guard.')
 repo = Path(__file__).resolve().parent.parent
@@ -39,9 +42,10 @@ php = str(Path(php).resolve())
 def binary(name, *paths):
     if args.mariadb_base:
         for folder in paths:
-            candidate = args.mariadb_base.resolve() / folder / name
-            if candidate.is_file():
-                return str(candidate)
+            for filename in (name, name + '.exe') if os.name == 'nt' else (name,):
+                candidate = args.mariadb_base.resolve() / folder / filename
+                if candidate.is_file():
+                    return str(candidate)
     match = shutil.which(name)
     if not match:
         raise SystemExit(f'Missing executable {name}.')
@@ -57,10 +61,16 @@ peer_root = destination / 'peers'
 db_root = destination / 'db'
 subprocess.run([sys.executable, repo / 'tools/prepare-peers.py', args.source.resolve(), peer_root, '--native',
                 *(['--split-suppliers'] if args.split_suppliers else [])], check=True)
-subprocess.run([
-    install, '--no-defaults', *base, '--datadir=' + str(db_root),
-    '--auth-root-authentication-method=normal', '--skip-test-db', '--skip-name-resolve',
-], check=True, stdout=subprocess.DEVNULL)
+if os.name == 'nt':
+    # The Windows mariadb-install-db has its own option set; root stays local and passwordless
+    # because the server below listens only on loopback for this disposable run.
+    install_command = [install, '--datadir=' + str(db_root), '--silent']
+else:
+    install_command = [
+        install, '--no-defaults', *base, '--datadir=' + str(db_root),
+        '--auth-root-authentication-method=normal', '--skip-test-db', '--skip-name-resolve',
+    ]
+subprocess.run(install_command, check=True, stdout=subprocess.DEVNULL)
 with socket.socket() as available_port:
     available_port.bind(('127.0.0.1', 0))
     port = available_port.getsockname()[1]
@@ -69,6 +79,8 @@ db = subprocess.Popen([
     mariadbd, '--no-defaults', *base, '--datadir=' + str(db_root), '--socket=',
     '--bind-address=127.0.0.1', '--port=' + str(port), '--pid-file=' + str(destination / 'mariadb.pid'),
     '--skip-name-resolve', '--innodb-buffer-pool-size=64M',
+    # Disposable data: keep InnoDB transactions and locks, skip the per-commit disk flush.
+    '--innodb-flush-log-at-trx-commit=2',
 ], stdout=db_log, stderr=subprocess.STDOUT)
 client = [mariadb, '--no-defaults', '--protocol=TCP', '--host=127.0.0.1', f'--port={port}', '--user=root']
 env = {**os.environ, 'BARBERLAND_NATIVE_PHP': php, 'BARBERLAND_NATIVE_HPOS': '1' if args.hpos else '0'}
@@ -158,7 +170,9 @@ try:
         *(['--erp-guard'] if args.erp_guard else []),
         *(['--cod-remittance'] if args.cod_remittance else []),
         *(['--invoice-boundary'] if args.invoice_boundary else []),
-    ], check=True, cwd=repo, env={**env, 'BARBERLAND_NATIVE_ADMIN_PASSWORD': local_admin['hub']['password']})
+        *(['--pilot-rc'] if args.pilot_rc else []),
+    ], check=True, cwd=repo, env={**env, 'BARBERLAND_NATIVE_ADMIN_PASSWORD': local_admin['hub']['password'],
+                                  'BARBERLAND_NATIVE_ADMIN_PASSWORDS': json.dumps({role: admin['password'] for role, admin in local_admin.items()})})
     # Catalogue availability clamps at zero, so verify the persisted quantity too.
     quantities = {}
     for role in peers.keys() - {'hub'}:

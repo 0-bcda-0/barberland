@@ -20,3 +20,4 @@ local-peers.json
 local-admin.json
 barberland-local-private.php
 .poc-peers/
+__pycache__/

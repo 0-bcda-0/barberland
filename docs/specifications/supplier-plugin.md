@@ -51,6 +51,8 @@ Hogarovi kanali Nishman/Echosline imaju isti standardni radni postupak, ali pose
 
 Mjesečni obračun je potpisana/ovjerena projekcija s Huba za njegov supplier_id: razdoblje, prihvaćene stavke, odobrenja, saldo i status isplate. Partner može prijaviti neslaganje; ne smije uređivati Hubove zaključene financijske stavke.
 
+U kandidatu 1.0.0-rc.1 Barberland blok na Woo narudžbi ima korake pakiranja, gumb **Ispiši GLS naljepnicu** s A4 pozicijom 1–4 i gumb **Predano GLS-u** ili **Predano Barberlandu**. Prijava problema i povrata još nije izvedena. [Kandidat](../engineering/pilot-candidate.md#dobavljač-ispisuje-naljepnicu-i-potvrđuje-predaju)
+
 ## Iznimke i povrati
 
 Automatski prihvat nije dokaz da čovjek fizički ima artikl. Ako otkrije manjak pri pakiranju, partner prijavljuje točan nedostatak; Hub odlučuje o kupčevoj obradi i zaustavlja slanje gdje još može. Stvarna greška mora biti vidljiva, bez druge ručne potvrde za svaku urednu narudžbu.

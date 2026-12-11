@@ -35,8 +35,22 @@ final class ShipmentAdmin
         check_admin_referer('barberland_poc_shipment');
         $url = admin_url('admin.php?page=' . self::PAGE);
         try {
-            $ref = Protocol::reference(wp_unslash($_POST['reference'] ?? ''));
             $operation = sanitize_key(wp_unslash($_POST['operation'] ?? ''));
+            if ($operation === 'mygls_settings') {
+                MyGlsTracker::save([
+                    'client' => wp_unslash($_POST['mygls_client'] ?? ''), 'username' => wp_unslash($_POST['mygls_username'] ?? ''),
+                    'password' => wp_unslash($_POST['mygls_password'] ?? ''), 'environment' => wp_unslash($_POST['mygls_environment'] ?? ''),
+                    'clear' => !empty($_POST['mygls_clear']),
+                ]);
+                wp_safe_redirect(add_query_arg('bl_mygls', 'saved', $url));
+                exit;
+            }
+            if ($operation === 'mygls_poll') {
+                MyGlsTracker::run();
+                wp_safe_redirect(add_query_arg('bl_mygls', 'polled', $url));
+                exit;
+            }
+            $ref = Protocol::reference(wp_unslash($_POST['reference'] ?? ''));
             $hub = new HubApi();
             if ($operation === 'track') {
                 $hub->shipmentEvent([
@@ -68,7 +82,7 @@ final class ShipmentAdmin
             } else {
                 throw new \InvalidArgumentException('Nepoznata radnja.');
             }
-        } catch (\DomainException|\InvalidArgumentException $error) {
+        } catch (\DomainException|\InvalidArgumentException|\RuntimeException $error) {
             $url = add_query_arg('bl_notice', $error->getMessage(), $url);
         }
         wp_safe_redirect($url);
@@ -104,6 +118,7 @@ final class ShipmentAdmin
         if (isset($_GET['bl_remittance'])) {
             echo '<div class="notice notice-success"><p>Probna doznaka je evidentirana.</p></div>';
         }
+        self::apiTracking();
         self::searchExport();
         echo '<table class="widefat striped"><thead><tr><th>Woo nalog</th><th>Paketi</th><th>Naljepnice</th></tr></thead><tbody>';
         foreach (array_reverse((new HubApi())->listing()['jobs']) as $reference => $job) {
@@ -117,6 +132,28 @@ final class ShipmentAdmin
                     ?? ShipmentSimulation::clientReference($job['woo_order_id'], $suffix)));
                 if (isset($shipment['gls_parcel_number'])) {
                     printf('<p>Broj GLS paketa <code>%s</code></p>', esc_html($shipment['gls_parcel_number']));
+                }
+                $cancellation = $job['package_cancellations'][$suffix] ?? null;
+                if ($cancellation) {
+                    $labels = ['cancelling' => 'otkaz u tijeku', 'cancelled' => 'otkazan prije predaje',
+                        'refused' => 'otkaz odbijen', 'conflict' => 'SUKOB: skeniran tijekom otkaza'];
+                    printf('<p>Otkaz paketa: <strong>%s</strong>%s</p>', esc_html($labels[$cancellation['status']] ?? $cancellation['status']),
+                        isset($cancellation['reason']) ? ' — ' . esc_html($cancellation['reason']) : '');
+                    if (isset($cancellation['late_scan'])) {
+                        printf('<p><strong>SUKOB: GLS je skenirao otkazani paket (%s).</strong> Roba je oslobođena i povrat kupcu upisan; provjeri ručno gdje je paket.</p>',
+                            esc_html(ShipmentSimulation::STATUS_LABELS[$cancellation['late_scan']['status']] ?? $cancellation['late_scan']['status']));
+                    }
+                }
+                foreach ($job['plan']['packages'] ?? [] as $package) {
+                    if ($package['reference_suffix'] !== $suffix) {
+                        continue;
+                    }
+                    foreach (array_unique(array_column($package['lines'], 'supplier_id')) as $supplier) {
+                        $part = $job['parts'][$supplier] ?? [];
+                        printf('<p>%s: naljepnica %s · %s</p>', esc_html($supplier),
+                            !empty($part['label']) ? 'kod dobavljača' : ($package['mode'] === 'direct' ? 'čeka slanje' : 'nije potrebna'),
+                            !empty($part['handover']) ? 'predano ' . esc_html(wp_date('j.n. H:i', $part['handover']['at'])) : 'nije predano');
+                    }
                 }
                 if (isset($shipment['remittance'])) {
                     $paid = $shipment['remittance'];
@@ -161,7 +198,6 @@ final class ShipmentAdmin
                     || !is_string($file['tmp_name'] ?? null) || !is_uploaded_file($file['tmp_name'])) {
                     throw new \InvalidArgumentException('Odaberi MyGLS CSV.');
                 }
-                $sender = $input;
                 $contents = file_get_contents($file['tmp_name'], false, null, 0, MyGlsSearchExport::MAX_BYTES + 1);
                 if ($contents === false) {
                     throw new \RuntimeException('CSV se ne može pročitati.');
@@ -190,6 +226,9 @@ final class ShipmentAdmin
         if ($summary !== null) {
             printf('<p>Povezano %d · promijenjeno %d · bez pripremljenog paketa %d · nepoznati GLS status %d.</p>',
                 $summary['linked'], $summary['updated'], $summary['unmatched'], $summary['unmapped']);
+            if ($summary['conflicts'] > 0) {
+                printf('<p><strong>SUKOB: %d otkazanih paketa GLS i dalje prevozi. Provjeri ih ručno.</strong></p>', $summary['conflicts']);
+            }
         }
         foreach ($preview['reported_cod_minor'] as $currency => $amount) {
             printf('<p>Iznos pouzeća iz adresnica %s %s</p>', esc_html(Money::decimal($amount)), esc_html($currency));
@@ -208,6 +247,56 @@ final class ShipmentAdmin
         if (count($preview['rows']) > 200) {
             echo '<p>Tablica prikazuje prvih 200 pronađenih paketa. Ukupni iznosi uključuju sve pronađene pakete.</p>';
         }
+    }
+
+    private static function apiTracking(): void
+    {
+        $settings = MyGlsTracker::settings();
+        $last = MyGlsTracker::last();
+        echo '<h2>Automatsko praćenje (MyGLS API)</h2>';
+        echo '<p>Hub svakih 30 minuta pita MyGLS za statuse otvorenih paketa. Povezuje ih prema Referenci klijenta <code>BL-…</code>. Lozinka ostaje samo u postavkama ovog Huba.</p>';
+        if (($_GET['bl_mygls'] ?? '') === 'saved') {
+            echo '<div class="notice notice-success"><p>MyGLS postavke su spremljene.</p></div>';
+        }
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        wp_nonce_field('barberland_poc_shipment');
+        echo '<input type="hidden" name="action" value="barberland_poc_shipment"><input type="hidden" name="operation" value="mygls_settings">';
+        printf('<p><label>ClientNumber <input name="mygls_client" inputmode="numeric" value="%s"></label> ', esc_attr((string) ($settings['client'] ?? '')));
+        printf('<label>API korisnik (e-mail) <input name="mygls_username" type="email" value="%s" autocomplete="off"></label> ', esc_attr($settings['username'] ?? ''));
+        printf('<label>Lozinka <input name="mygls_password" type="password" value="" autocomplete="new-password" placeholder="%s"></label> ',
+            esc_attr(isset($settings['password']) ? 'spremljena; prazno je zadržava' : ''));
+        echo '<label>Okruženje <select name="mygls_environment">';
+        foreach (['test' => 'MyGLS test', 'production' => 'MyGLS produkcija'] as $value => $label) {
+            printf('<option value="%s"%s>%s</option>', esc_attr($value), selected($settings['environment'] ?? 'test', $value, false), esc_html($label));
+        }
+        echo '</select></label></p><p><label><input type="checkbox" name="mygls_clear" value="1"> Obriši postavke i zaustavi praćenje</label></p>';
+        submit_button('Spremi MyGLS postavke', 'secondary', 'submit', false);
+        echo '</form>';
+        if (!MyGlsTracker::configured()) {
+            echo '<p>Praćenje je isključeno dok se ne upišu podaci API korisnika.</p>';
+            return;
+        }
+        $next = function_exists('as_next_scheduled_action') ? as_next_scheduled_action(MyGlsTracker::HOOK, [], OrderQueue::GROUP) : false;
+        printf('<p>Sljedeća provjera: %s</p>', is_int($next) ? esc_html(wp_date('j.n. H:i', $next)) : 'nije zakazana');
+        if ($last) {
+            printf('<p>Zadnja provjera %s (%s): praćeno %d paketa, %d upita prema MyGLS-u.</p>', esc_html(wp_date('j.n. H:i', $last['at'])),
+                esc_html($last['environment']), (int) ($last['watched'] ?? 0), (int) $last['requests']);
+            if (isset($last['error'])) {
+                echo '<div class="notice notice-error inline"><p>MyGLS: ' . esc_html($last['error']) . '</p></div>';
+            } elseif (isset($last['summary'])) {
+                $summary = $last['summary'];
+                printf('<p>MyGLS API: povezano %d · promijenjeno %d · nepoznati GLS status %d.</p>',
+                    $summary['linked'], $summary['updated'], $summary['unmapped']);
+                if ($summary['conflicts'] > 0) {
+                    printf('<p><strong>SUKOB: %d otkazanih paketa GLS i dalje prevozi. Provjeri ih ručno.</strong></p>', $summary['conflicts']);
+                }
+            }
+        }
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        wp_nonce_field('barberland_poc_shipment');
+        echo '<input type="hidden" name="action" value="barberland_poc_shipment"><input type="hidden" name="operation" value="mygls_poll">';
+        submit_button('Provjeri MyGLS sada', 'secondary', 'submit', false);
+        echo '</form>';
     }
 
     private static function isSearchUpload(): bool
