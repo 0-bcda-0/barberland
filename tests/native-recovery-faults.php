@@ -53,3 +53,44 @@ if (BARBERLAND_POC_ROLE === 'hub') {
         }
     });
 }
+
+if (BARBERLAND_POC_ROLE === 'hub') {
+    // Synthetic MyGLS. The isolation guard has already refused the request; only for MyGLS hosts the
+    // refusal is replaced by an answer from mygls-fake.json. Nothing leaves this machine.
+    add_filter('pre_http_request', static function ($result, array $args, string $url) {
+        $host = (string) parse_url($url, PHP_URL_HOST);
+        if (!in_array($host, ['api.test.mygls.hr', 'api.mygls.hr'], true)) {
+            return $result;
+        }
+        $directory = getenv('BARBERLAND_POC_FAULT_DIR');
+        $method = basename((string) parse_url($url, PHP_URL_PATH));
+        $request = json_decode((string) $args['body'], true) ?: [];
+        if ($directory) {
+            file_put_contents($directory . '/mygls-requests.jsonl', json_encode(['host' => $host, 'method' => $method,
+                'body' => $args['body']]) . "\n", FILE_APPEND | LOCK_EX);
+        }
+        $fake = $directory && is_file($directory . '/mygls-fake.json')
+            ? json_decode((string) file_get_contents($directory . '/mygls-fake.json'), true) : null;
+        if (!is_array($fake)) {
+            return new WP_Error('barberland_test_mygls', 'Synthetic MyGLS is not armed.');
+        }
+        $errors = isset($fake['error']) ? [['ErrorCode' => $fake['error'], 'ErrorDescription' => 'synthetic']] : [];
+        if ($method === 'GetParcelList') {
+            $body = ['GetParcelListErrors' => $errors, 'PrintDataInfoList' => $errors ? null : $fake['list']];
+        } elseif ($method === 'GetParcelListStatuses') {
+            $parcels = [];
+            foreach ($request['ParcelNumberList'] ?? [] as $number) {
+                $known = $fake['statuses'][(string) $number] ?? null;
+                if ($known !== null) {
+                    $parcels[] = ['ParcelNumber' => $number, 'ClientNumber' => $fake['client'], 'ClientReference' => $known['reference'],
+                        'ParcelStatusList' => array_map(static fn ($code) => ['StatusCode' => $code, 'StatusDate' => '/Date(1797000000000)/'], $known['codes'])];
+                }
+            }
+            $body = ['GetParcelListStatusesErrors' => $errors, 'ParcelList' => $errors ? null : $parcels];
+        } else {
+            return new WP_Error('barberland_test_mygls', 'Synthetic MyGLS has no ' . $method . '.');
+        }
+        return ['headers' => [], 'body' => wp_json_encode($body), 'response' => ['code' => 200, 'message' => 'OK'],
+            'cookies' => [], 'filename' => null];
+    }, PHP_INT_MAX, 3); // After the local isolation guard, which refuses every external request first.
+}

@@ -137,7 +137,31 @@ Prema [MyGLS API dokumentaciji](https://api.mygls.hr/docs/MyGLS_API.pdf) (verzij
 - Nema webhooka; status se dohvaća. Greška 31 javlja isti zahtjev pet puta u pet minuta, pa ponavljanje mora imati odmak.
 - Važniji kodovi: 1 predan GLS-u, 4 u dostavi danas, 5 dostavljen, 11–20 neuspjela dostava s razlogom, 23 i 40 vraćen pošiljatelju.
 
-Prijedlog za sljedeće izdanje: Hub posao u Action Scheduleru svakih 30 minuta uzima aktivne pakete s GLS brojem i šalje ih po 100 u `GetParcelListStatuses`. Paket se uparuje po broju, a ClientReference mora biti jednak našem `BL-…`. Kod 1 prvi put bilježi predaju GLS-u, 5 dostavu, a 23 i 40 povrat. Ostali kodovi spremaju se kao sirovi događaji. CSV uvoz ostaje ručni rezervni put. Za to treba zaseban MyGLS API korisnik od Hogara. Vjerodajnice idu samo u postavke Huba na poslužitelju, nikad u repozitorij.
+### Kako radi na Hubu
+
+Hub od rc.2 sam pita MyGLS (`MyGlsApiTracking`, `MyGlsTracker`):
+
+1. **Postavke:** u administraciji Huba, **Barberland → GLS simulacija → Automatsko praćenje (MyGLS API)**. Upisuju se ClientNumber, e-mail API korisnika, lozinka i okruženje (MyGLS test ili produkcija). Lozinka ostaje samo u opcijama Huba. Prazno polje zadržava spremljenu lozinku, a stranica je nikad ne ispisuje. MyGLS dobiva samo SHA-512 sažetak.
+2. **Raspored:** nakon spremanja Action Scheduler pokreće provjeru svakih 30 minuta. Gumb **Provjeri MyGLS sada** pokreće je odmah. Brisanje postavki zaustavlja raspored.
+3. **Koji se paketi prate:** pripremljeni i predani paketi. Prate se i otkazani paketi bez zabilježenog kasnog skena, jer bi ih GLS mogao ipak prevoziti. Dostavljeni i vraćeni paketi se više ne pitaju.
+4. **Povezivanje broja:** paket bez GLS broja traži se u `GetParcelList` za zadnjih 14 dana ispisa, prema Referenci klijenta `BL-…`. Reference drugih prefiksa, npr. Hogarove `N-…`, se preskaču. Dva različita broja za istu referencu zaustavljaju provjeru za ručnu provjeru.
+5. **Statusi:** `GetParcelListStatuses` se zove u serijama do 100 brojeva. Paket pod drugim ClientNumberom se preskače. Povijest statusa preslikava se ovako:
+
+   | GLS kod | Stanje paketa |
+   | --- | --- |
+   | 23 ili 40 | vraćen |
+   | 5, 54, 55 ili 58 | dostavljen |
+   | bilo koji kod osim 51 i 52 | predan GLS-u |
+   | samo 51 ili 52 (podaci uneseni, paket još nije predan) | bez promjene |
+
+6. **Upis:** isti uvoz kao za CSV (`MyGlsTrackingImport`), pod zaključavanjem poslova s otkazom u tijeku. API ne daje iznos pouzeća, pa planirano pouzeće provjerava samo CSV. Otkazani paket koji GLS prevozi broji se kao sukob za ručnu provjeru.
+7. **Greške:** greška 31 (isti upit 5 puta u 5 minuta), druga greška ili izostanak odgovora ne mijenjaju pakete. Poruka ostaje na stranici do sljedeće provjere.
+
+CSV uvoz ostaje ručni rezervni put. Lokalne kopije blokiraju svaki vanjski HTTP zahtjev (`tools/local-isolation.php`), pa ni testno okruženje MyGLS-a odande nije dostupno bez zasebnog odobrenja. Za stvarno praćenje treba zaseban MyGLS API korisnik od Hogara. Prvo se provjerava na MyGLS testnom okruženju, a produkcija se uključuje tek uz odobrenje za isporuku na barberland.hr.
+
+**Testovi:**
+- `tests/domain.php`: preslikavanje kodova, povezivanje brojeva, serije od 100, tuđi ClientNumber i `N-` reference, povrat, sukob otkazanog paketa, greške 31 i 14 te nedostatak odgovora.
+- `tests/classic-checkout.py` (`mygls_api_tracking`): na Woo kopijama Hub preko vlastite administracije sprema postavke i odgovara na grešku 31. Zatim jednom provjerom povezuje i pomiče oba paketa. Zahtjevi idu na lažni MyGLS u testnom dodatku (`pre_http_request`), pa nijedan ne napušta računalo.
 
 ## Cijena dostave
 

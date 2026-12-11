@@ -5,7 +5,10 @@ namespace Barberland\Poc;
 
 final class MyGlsTrackingImport
 {
-    /** Apply parsed SearchExport rows inside the Hub repository transaction. */
+    /**
+     * Apply parsed SearchExport rows, or MyGLS API rows, inside the Hub repository transaction.
+     * API rows carry no COD amount (cod_minor null), so only the CSV can check the planned COD.
+     */
     public static function apply(array &$state, array $rows): array
     {
         $byReference = [];
@@ -43,8 +46,8 @@ final class MyGlsTrackingImport
             $cancelled = ($job['package_cancellations'][$suffix]['status'] ?? '') === 'cancelled';
             if ($job['status'] !== 'committed' || ($shipment['status'] === 'void' && !$cancelled)
                 || ($shipment['gls_parcel_number'] ?? $number) !== $number
-                || $shipment['cod_minor'] !== $row['cod_minor']
-                || ($row['currency'] !== 'EUR' && !($row['currency'] === '' && $row['cod_minor'] === 0))) {
+                || ($row['cod_minor'] !== null && ($shipment['cod_minor'] !== $row['cod_minor']
+                    || ($row['currency'] !== 'EUR' && !($row['currency'] === '' && $row['cod_minor'] === 0))))) {
                 throw new \DomainException('Provjeri broj paketa, status i planirano pouzeće za ' . $reference . '.');
             }
             ++$summary['linked'];
@@ -55,17 +58,20 @@ final class MyGlsTrackingImport
             $status = $row['status'];
             if ($shipment['status'] === 'void') {
                 // A cancelled package that GLS still moves: keep the cancellation, flag it for review.
-                if ($status === 'Delivered' || $status === 'DeliveryInProgress') {
+                if (in_array($status, ['Delivered', 'DeliveryInProgress', 'Returned'], true)) {
                     $hadScan = isset($job['package_cancellations'][$suffix]['late_scan']);
                     ShipmentSimulation::track($job, $suffix, 'mygls-' . $number . '-after-cancel', 'in_transit');
                     $summary['conflicts'] += $hadScan ? 0 : 1;
                 }
-            } elseif ($status === 'Delivered' || $status === 'DeliveryInProgress') {
+            } elseif (in_array($status, ['Delivered', 'DeliveryInProgress', 'Returned'], true)) {
                 if ($shipment['status'] === 'prepared') {
                     ShipmentSimulation::track($job, $suffix, 'mygls-' . $number . '-handover', 'in_transit');
                 }
                 if ($status === 'Delivered' && $shipment['status'] === 'in_transit') {
                     ShipmentSimulation::track($job, $suffix, 'mygls-' . $number . '-delivered', 'delivered');
+                }
+                if ($status === 'Returned' && in_array($shipment['status'], ['in_transit', 'delivered'], true)) {
+                    ShipmentSimulation::track($job, $suffix, 'mygls-' . $number . '-returned', 'returned');
                 }
             } elseif ($status !== 'BeforeDelivery') {
                 ++$summary['unmapped'];

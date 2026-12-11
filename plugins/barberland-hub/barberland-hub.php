@@ -36,10 +36,14 @@ add_action('plugins_loaded', static function (): void {
     require_once __DIR__ . '/includes/PackageCancellation.php';
     require_once __DIR__ . '/includes/Settlement.php';
     require_once __DIR__ . '/includes/SupplierLink.php';
+    require_once __DIR__ . '/includes/OrderQueue.php';
     require_once __DIR__ . '/includes/HubApi.php';
+    require_once __DIR__ . '/includes/MyGlsApiTracking.php';
     require_once __DIR__ . '/includes/RemoteAdmin.php';
     if (Protocol::role('hub')) {
         (new RemoteAdmin())->register();
+        require_once __DIR__ . '/includes/MyGlsTracker.php';
+        MyGlsTracker::register();
         require_once __DIR__ . '/includes/ShipmentAdmin.php';
         ShipmentAdmin::register();
         require_once __DIR__ . '/includes/SettlementAdmin.php';
@@ -49,7 +53,6 @@ add_action('plugins_loaded', static function (): void {
         Checkout::register();
         if (defined('BARBERLAND_POC_WP_QUEUE') && BARBERLAND_POC_WP_QUEUE) {
             require_once __DIR__ . '/includes/LocalSupplierClient.php';
-            require_once __DIR__ . '/includes/OrderQueue.php';
             OrderQueue::register();
         }
     }

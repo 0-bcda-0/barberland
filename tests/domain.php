@@ -6,11 +6,12 @@ require __DIR__ . '/../plugins/barberland-supplier/includes/Protocol.php';
 require __DIR__ . '/../plugins/barberland-hub/includes/CodRemittance.php';
 require __DIR__ . '/../plugins/barberland-hub/includes/MyGlsSearchExport.php';
 require __DIR__ . '/../plugins/barberland-hub/includes/MyGlsTrackingImport.php';
+require __DIR__ . '/../plugins/barberland-hub/includes/MyGlsApiTracking.php';
 require __DIR__ . '/../plugins/barberland-hub/includes/ShipmentSimulation.php';
 require __DIR__ . '/../plugins/barberland-hub/includes/PackageCancellation.php';
 require __DIR__ . '/../plugins/barberland-hub/includes/Settlement.php';
 
-use Barberland\Poc\{CodRemittance, Money, Fixtures, MyGlsSearchExport, MyGlsTrackingImport, PackageCancellation, Planner, Settlement, ShipmentSimulation, SupplierEngine};
+use Barberland\Poc\{CodRemittance, Money, Fixtures, MyGlsApiTracking, MyGlsSearchExport, MyGlsTrackingImport, PackageCancellation, Planner, Settlement, ShipmentSimulation, SupplierEngine};
 
 $count = 0;
 function verify(bool $condition, string $message): void {
@@ -167,6 +168,110 @@ verify(MyGlsTrackingImport::apply($state, [array_replace($row, ['status' => 'Unv
 rejects(fn () => MyGlsTrackingImport::apply($state, [array_replace($row, ['number' => '99'])]), 'A new carrier number cannot overwrite a binding');
 rejects(fn () => MyGlsTrackingImport::apply($state, [array_replace($row, ['client_reference' => 'BL-999-1'])]), 'A carrier number cannot be moved to another reference');
 rejects(fn () => MyGlsTrackingImport::apply($original, [array_replace($row, ['currency' => 'HUF'])]), 'Non-EUR COD cannot bind to a EUR order');
+
+// Automatic MyGLS API tracking: GetParcelList binds the number, GetParcelListStatuses (≤100) moves the package.
+verify(MyGlsApiTracking::status([]) === ['BeforeDelivery', 0]
+    && MyGlsApiTracking::status([['StatusCode' => '51'], ['StatusCode' => '52']])[0] === 'BeforeDelivery'
+    && MyGlsApiTracking::status([['StatusCode' => '51'], ['StatusCode' => '1'], ['StatusCode' => '04']]) === ['DeliveryInProgress', 4]
+    && MyGlsApiTracking::status([['StatusCode' => '1'], ['StatusCode' => '55']])[0] === 'Delivered'
+    && MyGlsApiTracking::status([['StatusCode' => '1'], ['StatusCode' => '12'], ['StatusCode' => '23']]) === ['Returned', 23],
+    'GLS codes map to handed over, delivered (5, 54, 55, 58) and returned (23, 40); 51/52 is not yet handed over');
+$apiState = ['jobs' => [
+    'api' => ['status' => 'committed', 'woo_order_id' => 3201, 'shipments' => [
+        'P1' => ['number' => 'T-1', 'status' => 'prepared', 'cod_minor' => 5000, 'events' => []],
+        'P2' => ['number' => 'T-2', 'status' => 'in_transit', 'cod_minor' => 0, 'events' => [], 'gls_parcel_number' => '0000777002'],
+        'P3' => ['number' => 'T-3', 'status' => 'delivered', 'cod_minor' => 100, 'events' => []],
+        'P4' => ['number' => 'T-4', 'status' => 'void', 'cod_minor' => 900, 'events' => []],
+    ], 'package_cancellations' => ['P4' => ['status' => 'cancelled']]],
+    'draft' => ['status' => 'reserved', 'woo_order_id' => 3202, 'shipments' => []],
+]];
+$watched = MyGlsApiTracking::watched($apiState['jobs']);
+verify($watched === ['BL-3201-1' => null, 'BL-3201-2' => '0000777002', 'BL-3201-4' => null],
+    'Only open packages and cancelled ones GLS might still move are watched; delivered packages are not asked again');
+$calls = [];
+$history = ['777001' => ['51', '1', '2'], '777002' => ['1', '4', '5'], '777004' => ['51'], '9' => ['5']];
+$gls = static function (string $method, string $body) use (&$calls, &$history): ?array {
+    $request = json_decode($body, true, 32, JSON_THROW_ON_ERROR);
+    $calls[] = [$method, $request];
+    if ($method === 'GetParcelList') {
+        return ['GetParcelListErrors' => [], 'PrintDataInfoList' => [
+            ['ClientReference' => 'BL-3201-1', 'ParcelNumber' => 777001],
+            ['ClientReference' => 'BL-3201-4', 'ParcelNumber' => 777004],
+            ['ClientReference' => 'N-8321-1', 'ParcelNumber' => 9],
+        ]];
+    }
+    $parcels = [];
+    foreach ($request['ParcelNumberList'] as $number) {
+        $codes = $history[(string) $number] ?? ['1'];
+        $parcels[] = ['ParcelNumber' => $number, 'ClientNumber' => $number === 777004 ? 1 : 3311,
+            'ClientReference' => $number === 777001 ? 'BL-3201-1' : ($number === 777002 ? 'BL-3201-2' : 'BL-3201-4'),
+            'ParcelStatusList' => array_map(static fn ($code) => ['StatusCode' => $code, 'StatusDate' => '/Date(1797000000000)/'], $codes)];
+    }
+    return ['GetParcelListStatusesErrors' => [], 'ParcelList' => $parcels];
+};
+$tracker = new MyGlsApiTracking(3311, 'api@example.invalid', 'synthetic-only', $gls);
+$apiRows = $tracker->poll($watched, new DateTimeImmutable('2026-12-11 10:00', new DateTimeZone('Europe/Zagreb')));
+verify(array_column($calls, 0) === ['GetParcelList', 'GetParcelListStatuses']
+    && $calls[1][1]['ParcelNumberList'] === [777002, 777001, 777004] && $calls[1][1]['LanguageIsoCode'] === 'HR'
+    && $calls[0][1]['PrintDateFrom'] === '/Date(' . (new DateTimeImmutable('2026-11-27 00:00', new DateTimeZone('Europe/Zagreb')))->getTimestamp() . '000)/'
+    && !str_contains(json_encode($calls), 'synthetic-only') && count($calls[0][1]['Password']) === 64,
+    'Unbound references are found by print date, then one status call asks for all numbers with a SHA-512 password');
+verify(array_map(static fn ($row) => [$row['client_reference'], $row['number'], $row['status']], $apiRows) === [
+        ['BL-3201-2', '0000777002', 'Delivered'], ['BL-3201-1', '777001', 'DeliveryInProgress']]
+    && $apiRows[0]['cod_minor'] === null,
+    'Status rows keep the bound number form, skip another client number and foreign N- references, and carry no COD');
+$apiSummary = MyGlsTrackingImport::apply($apiState, $apiRows);
+$apiShipments = $apiState['jobs']['api']['shipments'];
+verify($apiSummary === ['linked' => 2, 'updated' => 2, 'unmatched' => 0, 'unmapped' => 0, 'conflicts' => 0]
+    && $apiShipments['P1']['status'] === 'in_transit' && $apiShipments['P1']['gls_parcel_number'] === '777001'
+    && $apiShipments['P2']['status'] === 'delivered' && $apiShipments['P1']['cod_minor'] === 5000,
+    'API rows hand over and deliver packages through the same import, without touching planned COD');
+$repeat = $apiState;
+verify(MyGlsTrackingImport::apply($apiState, $apiRows)['updated'] === 0 && $repeat === $apiState, 'A repeated API poll changes nothing');
+$calls = [];
+$history['777001'] = ['1', '12', '23'];
+$history['777004'] = ['1'];
+$apiState['jobs']['api']['shipments']['P4']['gls_parcel_number'] = '777004';
+$second = (new MyGlsApiTracking(3311, 'api@example.invalid', 'synthetic-only', $gls))->poll(
+    MyGlsApiTracking::watched($apiState['jobs']), new DateTimeImmutable('2026-12-12'));
+verify(array_column($calls, 0) === ['GetParcelListStatuses'] && $calls[0][1]['ParcelNumberList'] === [777001, 777004],
+    'Bound packages skip GetParcelList, and the delivered package is no longer asked about');
+verify(count($second) === 1 && $second[0]['status'] === 'Returned', 'A parcel number reported under another client number is ignored');
+MyGlsTrackingImport::apply($apiState, $second);
+verify($apiState['jobs']['api']['shipments']['P1']['status'] === 'returned', 'GLS codes 23/40 mark the package returned');
+$apiState['jobs']['api']['package_cancellations']['P4'] = ['status' => 'cancelled'];
+$late = MyGlsTrackingImport::apply($apiState, [['client_reference' => 'BL-3201-4', 'number' => '777004', 'status' => 'DeliveryInProgress',
+    'code' => 1, 'cod_minor' => null, 'currency' => null]]);
+verify($late['conflicts'] === 1 && $apiState['jobs']['api']['shipments']['P4']['status'] === 'void'
+    && isset($apiState['jobs']['api']['package_cancellations']['P4']['late_scan'])
+    && !isset(MyGlsApiTracking::watched($apiState['jobs'])['BL-3201-4']),
+    'A cancelled package GLS moves becomes one conflict for review and is not asked again');
+$many = ['jobs' => ['bulk' => ['status' => 'committed', 'woo_order_id' => 3300, 'shipments' => []]]];
+for ($i = 1; $i <= 150; ++$i) {
+    $many['jobs']['bulk']['shipments']['P' . $i] = ['status' => 'in_transit', 'gls_parcel_number' => (string) (880000 + $i)];
+}
+$calls = [];
+(new MyGlsApiTracking(3311, 'api@example.invalid', 'synthetic-only', $gls))->poll(MyGlsApiTracking::watched($many['jobs']), new DateTimeImmutable());
+verify(array_map(static fn ($call) => count($call[1]['ParcelNumberList']), $calls) === [100, 50], 'Status calls ask for at most 100 parcels each');
+foreach ([[31, 'isti upit'], [14, 'greška 14']] as [$code, $text]) {
+    try {
+        (new MyGlsApiTracking(3311, 'api@example.invalid', 'synthetic-only', static fn () => ['GetParcelListStatusesErrors' => [['ErrorCode' => $code]]]))
+            ->poll(['BL-1-1' => '1'], new DateTimeImmutable());
+        verify(false, 'MyGLS error ' . $code . ' stops the run');
+    } catch (RuntimeException $error) {
+        verify(str_contains($error->getMessage(), $text), 'MyGLS error ' . $code . ' stops the run with a readable message');
+    }
+}
+try {
+    (new MyGlsApiTracking(3311, 'api@example.invalid', 'synthetic-only', static fn () => null))->poll(['BL-1-1' => '1'], new DateTimeImmutable());
+    verify(false, 'No answer from MyGLS stops the run');
+} catch (RuntimeException $error) {
+    verify(str_contains($error->getMessage(), 'nije odgovorio'), 'No answer from MyGLS stops the run without changing packages');
+}
+rejects(fn () => (new MyGlsApiTracking(3311, 'api@example.invalid', 'synthetic-only', static fn () => ['GetParcelListErrors' => [], 'PrintDataInfoList' => [
+    ['ClientReference' => 'BL-1-1', 'ParcelNumber' => 1], ['ClientReference' => 'BL-1-1', 'ParcelNumber' => 2]]]))->poll(['BL-1-1' => null], new DateTimeImmutable()),
+    'Two GLS numbers for one Barberland reference stop for manual review');
+rejects(fn () => new MyGlsApiTracking(0, 'api@example.invalid', 'x', $gls), 'Tracking needs a ClientNumber');
 
 // Pilot candidate: one package cancelled before handover, then a monthly statement.
 $committed = static function (array $cart, int $orderId): array {

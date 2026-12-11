@@ -750,6 +750,66 @@ def hub_admin(path):
     return admin('hub').open(origins['hub'] + path, timeout=60).read().decode()
 
 
+def mygls_api_tracking(reference):
+    """Automatic MyGLS tracking from the Hub's own GLS page, against a synthetic MyGLS on this machine."""
+    fault_dir = Path(os.environ['BARBERLAND_POC_FAULT_DIR'])
+    fake, log_file = fault_dir / 'mygls-fake.json', fault_dir / 'mygls-requests.jsonl'
+    api('hub', 'jobs', {'reference': reference, 'cart': dict.fromkeys(['POC-A-WAX', 'POC-B-BRUSH', 'POC-C-DRYER'], 1)})
+    wait_job(reference, 'committed')
+    parcels = api('hub', 'shipments', {'reference': reference})
+    (first, a), (second, b) = list(parcels.items())
+    page_url = origins['hub'] + '/wp-admin/admin.php?page=barberland-gls-simulation'
+    session = admin('hub')
+    page = lambda: session.open(page_url, timeout=60).read().decode()
+    password = 'synthetic-' + secrets.token_hex(8)
+    saved = Forms.parse(page()).click(session, page_url, 'Spremi MyGLS postavke', mygls_client='3311',
+                                      mygls_username='api@example.invalid', mygls_password=password, mygls_environment='test')
+    html = saved.read().decode()
+    check('MyGLS postavke su spremljene' in html and password not in html and 'Sljedeća provjera: nije zakazana' not in html,
+          'Hub admin saves the MyGLS API user server-side, never shows the password, and schedules the 30-minute check')
+    log_file.unlink(missing_ok=True)
+    fake.write_text(json.dumps({'error': 31}))
+    html = Forms.parse(html).click(session, page_url, 'Provjeri MyGLS sada').read().decode()
+    job = api('hub', 'jobs/' + reference)
+    if 'MyGLS je odbio isti upit' not in html or any(s['status'] != 'prepared' for s in job['shipments'].values()):
+        (args.output / 'mygls-api-debug.html').write_text(html, encoding='utf-8')
+        (args.output / 'mygls-api-debug.json').write_text(json.dumps(job, indent=1, ensure_ascii=False), encoding='utf-8')
+    check('MyGLS je odbio isti upit' in html, 'A MyGLS rate-limit answer is shown in Hub admin')
+    check(all(s['status'] == 'prepared' for s in job['shipments'].values()), 'A MyGLS error leaves every package unchanged')
+    numbers = {first: 51000001, second: 51000002}
+    fake.write_text(json.dumps({'client': 3311,
+        'list': [{'ClientReference': a['client_reference'], 'ParcelNumber': numbers[first]},
+                 {'ClientReference': b['client_reference'], 'ParcelNumber': numbers[second]},
+                 {'ClientReference': 'N-8321-1', 'ParcelNumber': 51000999}],
+        'statuses': {str(numbers[first]): {'reference': a['client_reference'], 'codes': ['51', '1', '4']},
+                     str(numbers[second]): {'reference': b['client_reference'], 'codes': ['1', '2', '5']}}}))
+    log_file.unlink(missing_ok=True)
+    html = Forms.parse(html).click(session, page_url, 'Provjeri MyGLS sada').read().decode()
+    job = api('hub', 'jobs/' + reference)
+    shipments = job['shipments']
+    requests = [json.loads(line) for line in log_file.read_text().splitlines()]
+    check(shipments[first]['status'] == 'in_transit' and shipments[second]['status'] == 'delivered'
+          and shipments[first]['gls_parcel_number'] == str(numbers[first])
+          and shipments[second]['cod_minor'] == b['cod_minor'],
+          'One MyGLS check binds both BL- references to GLS numbers, hands one over and delivers the other')
+    check([r['method'] for r in requests[:2]] == ['GetParcelList', 'GetParcelListStatuses']
+          and all(r['host'] == 'api.test.mygls.hr' and password not in r['body'] for r in requests),
+          'The Hub asks the MyGLS test host by print date, then for statuses, with only the hashed password')
+    check('MyGLS API: povezano 2 · promijenjeno 2' in html, 'Hub admin shows the result of the last MyGLS check')
+    log_file.unlink(missing_ok=True)
+    Forms.parse(html).click(session, page_url, 'Provjeri MyGLS sada').read()
+    asked = [json.loads(json.loads(line)['body'])['ParcelNumberList'] for line in log_file.read_text().splitlines()
+             if json.loads(line)['method'] == 'GetParcelListStatuses']
+    check(api('hub', 'jobs/' + reference)['shipments'] == shipments and asked
+          and numbers[first] in asked[0] and numbers[second] not in asked[0],
+          'A repeated check changes nothing; the parcel in transit is asked again, the delivered one is not')
+    html = Forms.parse(page()).click(session, page_url, 'Spremi MyGLS postavke', mygls_clear='1').read().decode()
+    check('Praćenje je isključeno' in html and 'Provjeri MyGLS sada' not in html,
+          'Clearing the settings removes the API user and stops the scheduled check')
+    fake.unlink()
+    return {'reference': reference, 'in_transit': first, 'delivered': second, 'requests': len(requests), 'mygls_production_requests': 0}
+
+
 def mygls_admin_import(reference, parcels):
     admin = browser()
     origin = origins['hub']
@@ -1105,9 +1165,11 @@ def run():
     pilot = invoice_boundary(projection) if args.invoice_boundary else None
     candidate = pilot_candidate(projection) if args.pilot_rc else None
     scan_conflict = scan_during_cancellation(projection) if args.pilot_rc and os.getenv('BARBERLAND_POC_FAULT_DIR') else None
+    api_tracking = (mygls_api_tracking(ref + '-mygls-api') if args.pilot_rc and os.getenv('BARBERLAND_POC_FAULT_DIR')
+                    and os.getenv('BARBERLAND_NATIVE_ADMIN_PASSWORDS') else None)
     erp_replay = replay_stale_erp_stock(ref + '-erp-replay') if args.erp_replay else None
     erp_guard = guarded_erp_stock(ref + '-erp-guard') if args.erp_guard else None
-    report = {'pilot_candidate': candidate, 'scan_during_cancellation': scan_conflict, 'race_winner': race_winner, 'erp_replay': erp_replay, 'erp_guard': erp_guard, 'cod_remittance': args.cod_remittance, 'invoice_boundary': pilot, 'invoice_rest': invoice_rest, 'passed': checks, 'wordpress_checkout': 'classic guest checkout using loopback', 'wordpress_peers': len(origins), 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
+    report = {'pilot_candidate': candidate, 'scan_during_cancellation': scan_conflict, 'mygls_api_tracking': api_tracking, 'race_winner': race_winner, 'erp_replay': erp_replay, 'erp_guard': erp_guard, 'cod_remittance': args.cod_remittance, 'invoice_boundary': pilot, 'invoice_rest': invoice_rest, 'passed': checks, 'wordpress_checkout': 'classic guest checkout using loopback', 'wordpress_peers': len(origins), 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
     (args.output / 'classic-checkout.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report), flush=True)
 
