@@ -10,8 +10,8 @@
   },
   "artifacts": {
     "barberland-hub-poc-1.0.0-rc.2.zip": {
-      "bytes": 90276,
-      "sha256": "06f981a2e0618b243bd9f912299847e012f183b80450f2d1627faf273a7f2606"
+      "bytes": 96087,
+      "sha256": "f3906fb52232d64e4afc21360ea10dc3d7076576692b65f1e85174d41d4f789c"
     },
     "barberland-supplier-poc-1.0.0-rc.2.zip": {
       "bytes": 58228,
@@ -19,7 +19,7 @@
     }
   },
   "domain": {
-    "passed": 116,
+    "passed": 132,
     "scope": "domain: routing, COD, money, idempotency, expiry, stock compensation, GLS tracking, package cancellation, settlements"
   },
   "mygls_adapter": {
@@ -40,67 +40,27 @@
   "native_end_to_end": {
     "legacy": {
       "pilot_candidate": {
-        "reference": "checkout-8ccb319b-90a6-4412-999d-a3b2c6d080dd",
+        "reference": "checkout-18f89f8c-c947-4ccb-976b-01c0d5c09cc0",
         "cancelled_package": "P2",
         "delivered_package": "P1",
         "statement_period": "2030-01",
         "contribution_minor": 950,
         "supplier_payable_minor": 8300,
-        "closed_hash": "992882de61511a68c79c14135d312a6e7cad1ea95b22feb1d8aad28d4a0a1a61"
+        "closed_hash": "7ff1967165901389e71aaaf3a1600278c35987d2c3bed129e72c05eb74f556ce"
       },
       "scan_during_cancellation": {
-        "reference": "checkout-1742a478-115c-4f0b-806f-f43b937a6aa3",
+        "reference": "checkout-85ffc174-efb3-4a0e-8a7f-548b6ce70f91",
         "package": "P2",
         "status": "conflict",
         "supplier_order_status": "bl-poc",
         "stock_kept": true
       },
-      "race_winner": "hub",
-      "erp_replay": null,
-      "erp_guard": "unversioned_woo_stock_observation_keeps_woo_quantity_and_pauses_until_reconciled",
-      "cod_remittance": true,
-      "invoice_boundary": {
-        "verified": "Woo order records only",
-        "buyer_total_minor": 8500,
-        "supplier_work_totals_minor": {
-          "mock-a": 3570,
-          "mock-b": 2380
-        },
-        "parcel_cod_minor": [
-          3400,
-          5100
-        ]
-      },
-      "invoice_rest": {
-        "status": "on-hold",
-        "shipping": "7.00",
-        "total": "41.00",
-        "sku_prefix": "REMOTE-",
-        "excluded_by_processing_filter": true
-      },
-      "passed": 164,
-      "wordpress_checkout": "classic guest checkout using loopback",
-      "wordpress_peers": 4,
-      "native_stock": true,
-      "hpos": false,
-      "production_requests": 0
-    },
-    "hpos": {
-      "pilot_candidate": {
-        "reference": "checkout-1a24eb3b-c64c-4bbd-8e09-a4f6274618f6",
-        "cancelled_package": "P2",
-        "delivered_package": "P1",
-        "statement_period": "2030-01",
-        "contribution_minor": 950,
-        "supplier_payable_minor": 8300,
-        "closed_hash": "c65963ad39ee8ab9c46b27172dbd852335320755168411dfee7ea55db5df5b41"
-      },
-      "scan_during_cancellation": {
-        "reference": "checkout-514e3208-b397-406f-b517-4a0450042832",
-        "package": "P2",
-        "status": "conflict",
-        "supplier_order_status": "bl-poc",
-        "stock_kept": true
+      "mygls_api_tracking": {
+        "reference": "stock-test-e55e08715aeb-mygls-api",
+        "in_transit": "P1",
+        "delivered": "P2",
+        "requests": 2,
+        "mygls_production_requests": 0
       },
       "race_winner": "supplier",
       "erp_replay": null,
@@ -125,7 +85,61 @@
         "sku_prefix": "REMOTE-",
         "excluded_by_processing_filter": true
       },
-      "passed": 164,
+      "passed": 172,
+      "wordpress_checkout": "classic guest checkout using loopback",
+      "wordpress_peers": 4,
+      "native_stock": true,
+      "hpos": false,
+      "production_requests": 0
+    },
+    "hpos": {
+      "pilot_candidate": {
+        "reference": "checkout-eef01490-6dcc-48f2-8946-4300811bc296",
+        "cancelled_package": "P2",
+        "delivered_package": "P1",
+        "statement_period": "2030-01",
+        "contribution_minor": 950,
+        "supplier_payable_minor": 8300,
+        "closed_hash": "0582ac05f7cab66643dd2fd8bcb018366e7d3e6593cc3b8a41fb2741b8e61c44"
+      },
+      "scan_during_cancellation": {
+        "reference": "checkout-adb28d2e-ad8f-4d5d-8c6d-50b0a712fd2e",
+        "package": "P2",
+        "status": "conflict",
+        "supplier_order_status": "bl-poc",
+        "stock_kept": true
+      },
+      "mygls_api_tracking": {
+        "reference": "stock-test-fc406589589e-mygls-api",
+        "in_transit": "P1",
+        "delivered": "P2",
+        "requests": 2,
+        "mygls_production_requests": 0
+      },
+      "race_winner": "supplier",
+      "erp_replay": null,
+      "erp_guard": "unversioned_woo_stock_observation_keeps_woo_quantity_and_pauses_until_reconciled",
+      "cod_remittance": true,
+      "invoice_boundary": {
+        "verified": "Woo order records only",
+        "buyer_total_minor": 8500,
+        "supplier_work_totals_minor": {
+          "mock-a": 3570,
+          "mock-b": 2380
+        },
+        "parcel_cod_minor": [
+          3400,
+          5100
+        ]
+      },
+      "invoice_rest": {
+        "status": "on-hold",
+        "shipping": "7.00",
+        "total": "41.00",
+        "sku_prefix": "REMOTE-",
+        "excluded_by_processing_filter": true
+      },
+      "passed": 172,
       "wordpress_checkout": "classic guest checkout using loopback",
       "wordpress_peers": 4,
       "native_stock": true,

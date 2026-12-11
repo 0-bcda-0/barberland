@@ -114,13 +114,13 @@ Na Windowsu 11, s WordPressom 7.1.5, WooCommerceom 11.3.1, PHP-om 8.5.13 i Maria
 
 | Provjera | Rezultat |
 | --- | --- |
-| Domenska jezgra (`npm test`) | 116 prošlo |
+| Domenska jezgra (`npm test`) | 132 prošlo |
 | MyGLS adapter s injektiranim primjerima | 33 prošlo, 0 zahtjeva prema MyGLS-u |
-| Četiri Woo kopije, klasična pohrana narudžbi | 164 prošlo |
-| Četiri Woo kopije, HPOS | 164 prošlo |
+| Četiri Woo kopije, klasična pohrana narudžbi | 172 prošlo |
+| Četiri Woo kopije, HPOS | 172 prošlo |
 | Kataloški most 0.2.0 (uvoz, izmjena kod dobavljača, osvježavanje zalihe) | 22 (uvoz) + 11 (osvježavanje) prošlo |
 
-Woo prolazi obuhvaćaju utrku za zadnji komad, ponavljanje i oporavak nakon prekida, otkaz cijele narudžbe, ERP zaštitu zalihe, granicu računa, simulirane naljepnice i statuse, doznake i cijeli novi tok kandidata. Taj tok ide ovim redom: kupnja kod dva dobavljača, naljepnica i ponovni ispis kod dobavljača, otkaz jednog paketa uz Woo povrat, predaja koja blokira otkaz, dostava, doznaka, mjesečni pregled, CSV dobavljača, zaključavanje i korekcija u sljedećem mjesecu. Kroz stvarne Woo kopije prolaze i obje strane utrke s predajom. Predani paket odbija otkaz. Otkazani nalog odbija kasnu predaju i paket ostaje poništen. Provjeren je i GLS sken koji stigne dok otkaz još čeka dobavljača. Test namjerno zadrži oslobađanje kod dobavljača, Hub zabilježi sken, a otkaz završava kao vidljiv sukob, bez povrata kupcu. Nijedan zahtjev nije otišao prema produkciji. Brojke i SHA-256 sažeci ZIP-ova su u [izvještaju](../../reports/pilot-1.0.0-rc.2.json), izrađenom iz commita `5214b5a`. ZIP-ovi se ne spremaju u repozitorij (`artifacts/` je u `.gitignore`). Izrađuju se iz commita s `npm run build`; ista izrada daje iste sažetke. Nacrt izdanja `v1.0.0-rc.1` na GitHubu sadrži ZIP-ove prethodnog kandidata.
+Woo prolazi obuhvaćaju utrku za zadnji komad, ponavljanje i oporavak nakon prekida, otkaz cijele narudžbe, ERP zaštitu zalihe, granicu računa, simulirane naljepnice i statuse, doznake i cijeli novi tok kandidata. Taj tok ide ovim redom: kupnja kod dva dobavljača, naljepnica i ponovni ispis kod dobavljača, otkaz jednog paketa uz Woo povrat, predaja koja blokira otkaz, dostava, doznaka, mjesečni pregled, CSV dobavljača, zaključavanje i korekcija u sljedećem mjesecu. Kroz stvarne Woo kopije prolaze i obje strane utrke s predajom. Predani paket odbija otkaz. Otkazani nalog odbija kasnu predaju i paket ostaje poništen. Provjeren je i GLS sken koji stigne dok otkaz još čeka dobavljača. Test namjerno zadrži oslobađanje kod dobavljača, Hub zabilježi sken, a otkaz završava kao vidljiv sukob, bez povrata kupcu. Nijedan zahtjev nije otišao prema produkciji. Brojke i SHA-256 sažeci ZIP-ova su u [izvještaju](../../reports/pilot-1.0.0-rc.2.json), izrađenom iz commita `0bd455c`. ZIP-ovi se ne spremaju u repozitorij (`artifacts/` je u `.gitignore`). Izrađuju se iz commita s `npm run build`; ista izrada daje iste sažetke. Nacrt izdanja `v1.0.0-rc.1` na GitHubu sadrži ZIP-ove prethodnog kandidata.
 
 
 ### Popravci nakon neovisne provjere (rc.2)
