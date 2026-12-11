@@ -40,7 +40,8 @@ final class OrderQueue
 
     private static function active(array $job): bool
     {
-        return in_array($job['status'], ['queued', 'dispatching', 'creating', 'cancelling'], true);
+        return in_array($job['status'], ['queued', 'dispatching', 'creating', 'cancelling'], true)
+            || SupplierLink::needsWork($job);
     }
 
     public function sweep(): void
@@ -88,6 +89,8 @@ final class OrderQueue
             try {
                 if ($job['status'] === 'cancelling') {
                     self::cancel($hub, $supplier, $job);
+                } elseif ($job['status'] === 'committed') {
+                    SupplierLink::run($hub, $supplier, $job);
                 } else {
                     self::dispatch($hub, $supplier, $job);
                 }
@@ -143,8 +146,16 @@ final class OrderQueue
             self::cancel($hub, $supplier, $job);
             return;
         }
-        $hub->event(['reference' => $ref, 'event' => 'complete', 'supplier_orders' => $orders]);
+        $job = $hub->event(['reference' => $ref, 'event' => 'complete', 'supplier_orders' => $orders]);
         self::sync($hub, $supplier);
+        try {
+            // Deliver labels right away; the sweep repeats anything left unfinished.
+            SupplierLink::run($hub, $supplier, $job);
+        } catch (\Throwable $error) {
+            $hub->queueProgress($ref, static function (array &$progress): void {
+                $progress['next_at'] = time() + 1;
+            });
+        }
     }
 
     private static function cancel(HubApi $hub, LocalSupplierClient $supplier, array $job): void

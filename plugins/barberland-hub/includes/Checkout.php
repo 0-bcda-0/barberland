@@ -133,6 +133,9 @@ final class Checkout
         nocache_headers();
         $hub = new HubApi();
         $job = $hub->listing()['jobs'][$order->get_meta('_barberland_poc_reservation')] ?? [];
+        if (isset($_POST['bl_package'])) {
+            self::packageCancellation($order, $hub, $job);
+        }
         if (isset($_POST['bl_cancel'])) {
             if (!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['bl_cancel'])), self::cancelNonce($order))) {
                 wp_die('Zahtjev za otkaz nije valjan.', '', ['response' => 403]);
@@ -188,6 +191,73 @@ final class Checkout
         exit;
     }
 
+    private static function packageNonce(\WC_Order $order, string $suffix): string
+    {
+        return 'bl_package_' . $order->get_id() . '_' . $order->get_order_key() . '_' . $suffix;
+    }
+
+    /** Two steps: preview the remaining packages, then confirm. Nothing changes on the first POST. */
+    private static function packageCancellation(\WC_Order $order, HubApi $hub, array $job): void
+    {
+        $suffix = sanitize_text_field(wp_unslash($_POST['bl_package']));
+        if (!preg_match('/^P[1-9][0-9]{0,2}$/D', $suffix)
+            || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['bl_package_nonce'] ?? '')), self::packageNonce($order, $suffix))) {
+            wp_die('Zahtjev za otkaz paketa nije valjan.', '', ['response' => 403]);
+        }
+        $requestId = sanitize_text_field(wp_unslash($_POST['bl_request'] ?? ''));
+        if (isset($_POST['bl_confirm'])) {
+            try {
+                $hub->cancelPackage($job['reference'] ?? '', $suffix, $requestId);
+            } catch (\DomainException|\InvalidArgumentException $error) {
+                wp_die(esc_html($error->getMessage()), '', ['response' => 409]);
+            }
+            wp_safe_redirect(self::statusUrl($order), 303);
+            exit;
+        }
+        $reason = PackageCancellation::refusal($job, $suffix);
+        if ($reason !== null) {
+            wp_die(esc_html($reason), '', ['response' => 409]);
+        }
+        $package = PackageCancellation::package($job, $suffix);
+        $remaining = PackageCancellation::openCod($job) - $package['cod_minor'];
+        nocache_headers();
+        echo '<!doctype html><html lang="hr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Otkaz paketa</title></head>';
+        echo '<body style="font:1rem system-ui;max-width:38rem;margin:10vh auto;padding:0 1.25rem"><main><h1>Otkazati paket?</h1><ul>';
+        foreach ($package['lines'] as $line) {
+            printf('<li>%s × %d</li>', esc_html($line['name']), (int) $line['quantity']);
+        }
+        echo '</ul><p>Ovaj paket se neće poslati i nećeš ga plaćati. Ostali paketi stižu kako je dogovoreno.</p>';
+        printf('<p>Novo ukupno pouzeće: <strong>%s €</strong> (umjesto %s €). Dostava se ne mijenja.</p>',
+            esc_html(Money::decimal($remaining)), esc_html(Money::decimal(PackageCancellation::openCod($job))));
+        echo '<form method="post" action="' . esc_url(self::statusUrl($order)) . '">';
+        echo '<input type="hidden" name="bl_package" value="' . esc_attr($suffix) . '">';
+        echo '<input type="hidden" name="bl_package_nonce" value="' . esc_attr(wp_create_nonce(self::packageNonce($order, $suffix))) . '">';
+        echo '<input type="hidden" name="bl_request" value="' . esc_attr(wp_generate_uuid4()) . '">';
+        echo '<button type="submit" name="bl_confirm" value="1">Potvrdi otkaz paketa</button> <a href="' . esc_url(self::statusUrl($order)) . '">Odustani</a></form>';
+        echo '</main></body></html>';
+        exit;
+    }
+
+    private static function packageForms(\WC_Order $order, array $job): void
+    {
+        foreach ($job['plan']['packages'] ?? [] as $package) {
+            $suffix = $package['reference_suffix'];
+            $cancellation = $job['package_cancellations'][$suffix]['status'] ?? null;
+            if ($cancellation === 'cancelled') {
+                printf('<p>Paket %s je otkazan.</p>', esc_html($suffix));
+            } elseif ($cancellation === 'cancelling') {
+                printf('<p>Otkaz paketa %s je zatražen; potvrdu prikazujemo kad dobavljač zaustavi slanje.</p>', esc_html($suffix));
+            } elseif ($cancellation !== null) {
+                printf('<p>Paket %s nije bilo moguće otkazati; Barberland će se javiti.</p>', esc_html($suffix));
+            } elseif (PackageCancellation::refusal($job, $suffix) === null) {
+                echo '<form method="post" action="' . esc_url(self::statusUrl($order)) . '" style="display:inline">';
+                echo '<input type="hidden" name="bl_package" value="' . esc_attr($suffix) . '">';
+                echo '<input type="hidden" name="bl_package_nonce" value="' . esc_attr(wp_create_nonce(self::packageNonce($order, $suffix))) . '">';
+                printf('<button type="submit">Otkaži paket %s</button></form> ', esc_html($suffix));
+            }
+        }
+    }
+
     private static function cancelNonce(\WC_Order $order): string
     {
         return 'bl_cancel_' . $order->get_id() . '_' . $order->get_order_key();
@@ -216,6 +286,7 @@ final class Checkout
         if (is_array($plan)) {
             $job = (new HubApi())->listing()['jobs'][$order->get_meta('_barberland_poc_reservation')] ?? [];
             self::packages($plan, $job['shipments'] ?? []);
+            self::packageForms($order, $job);
             self::cancelForm($order, $job);
         }
     }

@@ -21,6 +21,137 @@ final class HubApi
         ]);
         Protocol::route('barberland-hub/v1', '/shipment-event', 'POST', fn($body) => $this->shipmentEvent($body));
         Protocol::route('barberland-hub/v1', '/cod-remittances', 'POST', fn($body) => $this->registerRemittance($body));
+        Protocol::route('barberland-hub/v1', '/package-cancel', 'POST', fn($body) => $this->cancelPackage(
+            Protocol::reference($body['reference'] ?? null), (string) ($body['package'] ?? ''), Protocol::reference($body['request_id'] ?? null)));
+        Protocol::route('barberland-hub/v1', '/settlement', 'POST', fn($body) => $this->settlement(
+            (string) ($body['period'] ?? ''), is_array($body['options'] ?? null) ? $body['options'] : [], ($body['close'] ?? false) === true));
+        Protocol::route('barberland-hub/v1', '/settlement-corrections', 'POST', fn($body) => $this->addSettlementCorrection($body));
+        Protocol::route('barberland-hub/v1', '/supplier-statement', 'POST', fn($body) => ['csv' => Settlement::supplierCsv(
+            $this->settlement((string) ($body['period'] ?? ''), is_array($body['options'] ?? null) ? $body['options'] : []),
+            (string) ($body['supplier_id'] ?? ''))]);
+    }
+
+    public function recordLabel(string $ref, string $part, string $clientReference): array
+    {
+        return $this->repo->transact(static function (array &$state) use ($ref, $part, $clientReference): array {
+            $job = &$state['jobs'][$ref];
+            if (!$job || !isset($job['parts'][$part])) {
+                throw new \DomainException('Unknown hub job.');
+            }
+            $job['parts'][$part]['label'] = $clientReference;
+            return $job;
+        });
+    }
+
+    public function recordHandover(string $ref, string $part, array $handover): array
+    {
+        return $this->repo->transact(static function (array &$state) use ($ref, $part, $handover): array {
+            $job = &$state['jobs'][$ref];
+            if (!$job || !isset($job['parts'][$part]) || !in_array($handover['mode'] ?? '', ['DIRECT_TO_CUSTOMER', 'HOLD_FOR_BARBERLAND_PICKUP'], true)) {
+                throw new \DomainException('Unknown supplier handover.');
+            }
+            if (!empty($job['parts'][$part]['handover'])) {
+                return $job;
+            }
+            $job['parts'][$part]['handover'] = ['at' => (int) $handover['at'], 'mode' => $handover['mode']];
+            $suffix = SupplierLink::directParts($job)[$part] ?? null;
+            if ($suffix !== null && ($job['shipments'][$suffix]['status'] ?? '') === 'prepared') {
+                ShipmentSimulation::track($job, $suffix, 'supplier-handover-' . $part, 'in_transit');
+            }
+            return $job;
+        });
+    }
+
+    public function cancelPackage(string $ref, string $suffix, string $requestId): array
+    {
+        $cancellation = $this->repo->transact(static function (array &$state) use ($ref, $suffix, $requestId): array {
+            if (!isset($state['jobs'][$ref])) {
+                throw new \DomainException('Unknown hub job.');
+            }
+            return PackageCancellation::request($state['jobs'][$ref], $suffix, $requestId);
+        });
+        do_action('barberland_poc_queue_job', $ref);
+        return $cancellation;
+    }
+
+    public function completePackageCancellation(string $ref, string $suffix, array $released): array
+    {
+        return $this->repo->transact(static function (array &$state) use ($ref, $suffix, $released): array {
+            return PackageCancellation::complete($state['jobs'][$ref], $suffix, $released);
+        });
+    }
+
+    public function refusePackageCancellation(string $ref, string $suffix, string $reason, array $released): array
+    {
+        return $this->repo->transact(static function (array &$state) use ($ref, $suffix, $reason, $released): array {
+            $job = &$state['jobs'][$ref];
+            foreach ($released as $part) {
+                // A released supplier order stays released; the rest of the package needs manual handling.
+                $job['parts'][$part]['cancelled'] = true;
+            }
+            return PackageCancellation::refuse($job, $suffix, $reason . ($released ? ' Oslobođeno: ' . implode(', ', $released) . '.' : ''));
+        });
+    }
+
+    /** Record the cancelled package as a Woo refund without money movement or restocking. */
+    public function refundPackage(string $ref, string $suffix): array
+    {
+        $job = $this->job($ref);
+        $cancellation = $job['package_cancellations'][$suffix] ?? null;
+        if (($cancellation['status'] ?? '') !== 'cancelled' || !empty($cancellation['refund_id'])) {
+            return $job;
+        }
+        $order = $this->checkoutOrder($job);
+        $existing = $order->get_meta('_bl_package_refunds');
+        $existing = is_array($existing) ? $existing : [];
+        $refundId = $existing[$suffix] ?? null;
+        if (!$refundId) {
+            $quantities = [];
+            foreach (PackageCancellation::package($job, $suffix)['lines'] as $line) {
+                $quantities[$line['sku']] = ['qty' => $line['quantity'], 'minor' => $line['price_minor'] * $line['quantity']];
+            }
+            $items = [];
+            foreach ($order->get_items() as $itemId => $item) {
+                $product = $item->get_product();
+                $sku = $product ? $product->get_meta('_bl_remote_source') : '';
+                if (isset($quantities[$sku])) {
+                    $items[$itemId] = ['qty' => $quantities[$sku]['qty'], 'refund_total' => Money::decimal($quantities[$sku]['minor']), 'refund_tax' => []];
+                    unset($quantities[$sku]);
+                }
+            }
+            if ($quantities) {
+                throw new \RuntimeException('Woo order does not contain the cancelled package.');
+            }
+            $refund = wc_create_refund([
+                'order_id' => $order->get_id(), 'amount' => Money::decimal($cancellation['goods_minor']),
+                'reason' => 'Otkazan paket ' . $suffix . ' prije predaje (pouzeće se ne naplaćuje).',
+                'line_items' => $items, 'refund_payment' => false, 'restock_items' => false,
+            ]);
+            if (is_wp_error($refund)) {
+                throw new \RuntimeException('Woo refund failed.');
+            }
+            $refundId = $refund->get_id();
+            $existing[$suffix] = $refundId;
+            $order->update_meta_data('_bl_package_refunds', $existing);
+            $order->save();
+        }
+        return $this->repo->transact(static function (array &$state) use ($ref, $suffix, $refundId): array {
+            $state['jobs'][$ref]['package_cancellations'][$suffix]['refund_id'] = $refundId;
+            return $state['jobs'][$ref];
+        });
+    }
+
+    public function settlement(string $period, array $options, bool $close = false): array
+    {
+        if ($close) {
+            return $this->repo->transact(static fn (array &$state): array => Settlement::close($state, $period, $options, time()));
+        }
+        return Settlement::statement($this->repo->read()['state'], $period, $options);
+    }
+
+    public function addSettlementCorrection(array $body): array
+    {
+        return $this->repo->transact(static fn (array &$state): array => Settlement::addCorrection($state, $body));
     }
     public function projection():array
     {

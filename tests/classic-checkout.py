@@ -27,8 +27,9 @@ parser.add_argument('--erp-replay', action='store_true', help='Model a stale abs
 parser.add_argument('--erp-guard', action='store_true', help='Exercise Woo REST stock reconciliation on a synthetic product')
 parser.add_argument('--cod-remittance', action='store_true', help='Exercise financial reconciliation separately from package tracking')
 parser.add_argument('--invoice-boundary', action='store_true', help='Inspect the stored buyer order and two operational suborders')
+parser.add_argument('--pilot-rc', action='store_true', help='Supplier label desk, handover lock, package cancellation and monthly statement')
 args = parser.parse_args()
-if (args.race_barrier or args.invoice_boundary or args.erp_guard) and not os.getenv('BARBERLAND_NATIVE_PHP'):
+if (args.race_barrier or args.invoice_boundary or args.erp_guard or args.pilot_rc) and not os.getenv('BARBERLAND_NATIVE_PHP'):
     raise SystemExit('The parallel checkout and invoice checks require native PHP and MariaDB.')
 config = json.loads(args.config.read_text())
 origins = {'hub': 'http://127.0.0.1:9447', 'supplier': 'http://127.0.0.1:9448'}
@@ -224,7 +225,7 @@ def inspect_order(role, order_id, *options):
     return json.loads(subprocess.check_output([
         os.environ['BARBERLAND_NATIVE_PHP'], repo / 'tests/pilot-order-snapshot.php',
         config[role]['site'], str(order_id), *options,
-    ], text=True, timeout=30))
+    ], text=True, encoding='utf-8', timeout=30))
 
 
 def invoice_rest_view(order_id, wax, brush):
@@ -284,6 +285,128 @@ def invoice_boundary(projection):
         'supplier_work_totals_minor': supplier_totals,
         'parcel_cod_minor': sorted(parcel['cod_minor'] for parcel in parcels.values()),
     }
+
+
+def desk(supplier, action, order_id, *extra):
+    return json.loads(subprocess.check_output([
+        os.environ['BARBERLAND_NATIVE_PHP'], repo / 'tests/supplier-desk.php',
+        config[source_peer(supplier)]['site'], action, str(order_id), *map(str, extra),
+    ], text=True, encoding='utf-8', timeout=30))
+
+
+def refused(fn, status, message):
+    try:
+        fn()
+    except urllib.error.HTTPError as error:
+        check(error.code == status, message)
+    else:
+        raise AssertionError(message)
+
+
+def pilot_candidate(projection):
+    """Two direct suppliers: labels on the supplier desk, one package cancelled, the other handed over and settled."""
+    clipper, dryer = 'POC-B-CLIPPER', 'POC-C-DRYER'
+    before = {sku: source_item(sku)['quantity'] for sku in (clipper, dryer)}
+    buyer, html, fields = prepared('hub', [projection[clipper]['id'], projection[dryer]['id']])
+    check('Izravna dostava' in html and '190.00' in html, 'Two direct packages are previewed with free shipping')
+    purchase = buy('hub', buyer, fields)
+    check(purchase.get('result') == 'success', 'Two-supplier checkout succeeds')
+    job = wait_job('checkout-' + fields['bl_attempt'], 'committed')
+    check(job['plan']['mode'] == 'multi_direct' and len(job['shipments']) == 2, 'Each supplier ships its own package')
+    by_supplier = {line['supplier_id']: package['reference_suffix']
+                   for package in job['plan']['packages'] for line in package['lines']}
+    ref = job['reference']
+    job = until(lambda: (lambda current: current if all(part.get('label') for part in current['parts'].values()) else None)(
+        api('hub', 'jobs/' + ref)))
+    check(all(job['parts'][s]['label'] == job['shipments'][by_supplier[s]]['client_reference'] for s in ('mock-b', 'mock-c')),
+          'Hub delivers each centrally created label to its supplier')
+    orders = job['supplier_orders']
+    panel = desk('mock-c', 'panel', orders['mock-c'])['html']
+    reference_c = job['shipments'][by_supplier['mock-c']]['client_reference']
+    check('Ispiši GLS naljepnicu' in panel and reference_c in panel and 'Predano GLS-u' in panel and '100.00 €' in panel,
+          'Supplier Woo order shows what to pack, the label and the handover button')
+    first = base64.b64decode(desk('mock-c', 'label', orders['mock-c'], 1)['pdf_base64'])
+    fourth = base64.b64decode(desk('mock-c', 'label', orders['mock-c'], 4)['pdf_base64'])
+    check(first.startswith(b'%PDF-') and reference_c.encode() in first and b'SIMULACIJA - NE SLATI' in first,
+          'Supplier prints the simulated GLS label with the client reference')
+    check(first != fourth and reference_c.encode() in fourth and first == base64.b64decode(desk('mock-c', 'label', orders['mock-c'], 1)['pdf_base64']),
+          'A4 start positions differ and a reprint is identical')
+    other = desk('mock-b', 'panel', orders['mock-b'])['html']
+    check(reference_c not in other and 'Pouzeće na naljepnici: <strong>90.00 €' in other, 'A supplier never sees another supplier’s label')
+    (args.output / 'sample-supplier-label.pdf').write_bytes(first)
+
+    receipt = buyer.open(purchase['redirect'], timeout=40).read().decode()
+    suffix_b = by_supplier['mock-b']
+    check(f'Otkaži paket {suffix_b}' in receipt, 'Buyer can cancel one package before handover')
+    form = receipt.split(f'name="bl_package" value="{suffix_b}"', 1)[1].split('</form>', 1)[0]
+    nonce = Inputs.parse('<input name="bl_package_nonce"' + form.split('name="bl_package_nonce"', 1)[1])['bl_package_nonce']
+    status_url = purchase['redirect']
+    refused(lambda: buyer.open(status_url, urllib.parse.urlencode({'bl_package': suffix_b, 'bl_package_nonce': 'bad'}).encode(), timeout=40),
+            403, 'Package cancellation needs a valid nonce')
+    preview = buyer.open(status_url, urllib.parse.urlencode({'bl_package': suffix_b, 'bl_package_nonce': nonce}).encode(), timeout=40).read().decode()
+    check('Potvrdi otkaz paketa' in preview and 'Novo ukupno pouzeće: <strong>100.00 €' in preview,
+          'Buyer previews the remaining COD before confirming')
+    check(api('hub', 'jobs/' + ref).get('package_cancellations') is None, 'Preview changes nothing')
+    confirm = Inputs.parse(preview)
+    buyer.open(status_url, urllib.parse.urlencode({**confirm, 'bl_confirm': '1'}).encode(), timeout=40).close()
+    done = until(lambda: (lambda current: current if current.get('package_cancellations', {}).get(suffix_b, {}).get('refund_id') else None)(
+        api('hub', 'jobs/' + ref)))
+    check(done['package_cancellations'][suffix_b]['status'] == 'cancelled' and done['shipments'][suffix_b]['status'] == 'void',
+          'Package cancellation completes after the supplier releases its order')
+    supplier_b = inspect_order(source_peer('mock-b'), orders['mock-b'])
+    check(supplier_b['status'] == 'cancelled' and source_item(clipper)['quantity'] == before[clipper],
+          'Supplier B order is cancelled and its Woo stock restored exactly')
+    check(source_item(dryer)['quantity'] == before[dryer] - 1, 'Supplier C keeps its committed stock')
+    customer = inspect_order('hub', done['woo_order_id'])
+    check(customer['total_minor'] == 19000 and customer['refunded_minor'] == 9000 and suffix_b in customer['package_refunds'],
+          'Customer Woo order keeps its original total and records the cancelled package as a refund')
+    check('refused' in desk('mock-b', 'label', orders['mock-b'], 1) and 'otkazao' in desk('mock-b', 'panel', orders['mock-b'])['html'],
+          'Cancelled supplier order can no longer print a label')
+    receipt = buyer.open(purchase['redirect'], timeout=40).read().decode()
+    check(f'Paket {suffix_b} je otkazan.' in receipt, 'Buyer sees the cancelled package')
+
+    suffix_c = by_supplier['mock-c']
+    handed = desk('mock-c', 'handover', orders['mock-c'])
+    check(handed['record']['handover']['mode'] == 'DIRECT_TO_CUSTOMER', 'Supplier confirms handover from its Woo order')
+    check(desk('mock-c', 'handover', orders['mock-c'])['record']['handover'] == handed['record']['handover'], 'Repeated handover is idempotent')
+    job = until(lambda: (lambda current: current if current['shipments'][suffix_c]['status'] == 'in_transit' else None)(api('hub', 'jobs/' + ref)))
+    check(job['parts']['mock-c']['handover']['at'] == handed['record']['handover']['at'], 'Hub reads the handover and marks the parcel in transit')
+    refused(lambda: api('hub', 'package-cancel', {'reference': ref, 'package': suffix_c, 'request_id': 'late-' + ref}), 409,
+            'A handed-over package cannot be cancelled')
+    refused(lambda: api('hub', 'event', {'reference': ref, 'event': 'cancelling'}), 409, 'The whole order cannot be cancelled after handover')
+    refused(lambda: api(source_peer('mock-c'), 'cancel', {'reference': job['parts']['mock-c']['reference']}), 409,
+            'Supplier refuses a late cancel for goods already handed over')
+    parcel = api('hub', 'shipment-event', {'reference': ref, 'package': suffix_c, 'status': 'delivered', 'event_id': ref + '-delivered'})
+    check(parcel['status'] == 'delivered', 'Carrier delivers the remaining package')
+
+    period = '2030-01'
+    deposit = {'reference': ref + '-deposit', 'received_on': period + '-15', 'net_minor': 9950,
+               'entries': [{'parcel_number': parcel['number'], 'gross_minor': 10000, 'fee_minor': 50, 'net_minor': 9950}]}
+    api('hub', 'cod-remittances', deposit)
+    options = {'common_costs': [{'label': 'Hosting', 'amount_minor': 300}], 'jan_fee_minor': 100}
+    statement = api('hub', 'settlement', {'period': period, 'options': options})
+    check([line['client_reference'] for line in statement['packages']] == [reference_c] and list(statement['suppliers']) == ['mock-c'],
+          'The statement holds only the remitted package and its supplier')
+    check(statement['suppliers']['mock-c']['payable_minor'] == 8300 and statement['totals']['contribution_minor'] == 10000 - 50 - 8300 - 700,
+          'Supplier obligation is the purchase price; the 7 EUR standard and COD fee are deducted once')
+    check(statement['totals']['distributable_minor'] == 650 and statement['shares']['ivan_minor'] == 325
+          and statement['shares']['jan_after_fee_minor'] == 225, 'Common costs come before 50/50 and the Hogar fee only from Jan')
+    csv = api('hub', 'supplier-statement', {'period': period, 'supplier_id': 'mock-c', 'options': options})['csv']
+    check(reference_c in csv and '"83.00"' in csv and 'mock-b' not in csv and 'Lokalni' not in csv, 'Supplier export lists only its own lines')
+    closed = api('hub', 'settlement', {'period': period, 'options': options, 'close': True})
+    check(closed['status'] == 'closed' and closed == api('hub', 'settlement', {'period': period, 'options': options, 'close': True}),
+          'Closing a month is repeatable and returns the same snapshot')
+    refused(lambda: api('hub', 'settlement-corrections', {'id': 'credit-' + ref, 'period': period, 'type': 'supplier_credit', 'amount_minor': 8300,
+                                                          'reason': 'Povrat', 'job': ref, 'package': suffix_c, 'supplier_id': 'mock-c'}),
+            409, 'A closed month accepts no corrections')
+    api('hub', 'settlement-corrections', {'id': 'credit-' + ref, 'period': '2030-02', 'type': 'supplier_credit', 'amount_minor': 8300,
+                                         'reason': 'Povrat neoštećene robe', 'job': ref, 'package': suffix_c, 'supplier_id': 'mock-c'})
+    february = api('hub', 'settlement', {'period': '2030-02', 'options': {}})
+    check(february['corrections'][0]['corrects'] == f"BL-{job['woo_order_id']}/{suffix_c}" and february['suppliers']['mock-c']['payable_minor'] == -8300,
+          'A later supplier credit links to the original package without changing the closed month')
+    return {'reference': ref, 'cancelled_package': suffix_b, 'delivered_package': suffix_c,
+            'statement_period': period, 'contribution_minor': statement['totals']['contribution_minor'],
+            'supplier_payable_minor': statement['suppliers']['mock-c']['payable_minor'], 'closed_hash': closed['hash']}
 
 
 def tracking_checks(reference):
@@ -634,7 +757,14 @@ def run():
     else:
         raise AssertionError('Local sites did not start')
 
-    projection = until(lambda: api('hub', 'projection')['products'])
+    def first_projection():
+        # Freshly started local PHP workers can stall briefly on Windows; only the first read retries.
+        try:
+            return api('hub', 'projection')['products']
+        except (TimeoutError, urllib.error.URLError):
+            return None
+
+    projection = until(first_projection, timeout=240)
     source = {sku: source_item(sku) for sku in projection}
     sku = 'POC-A-CLIPPER'
     admin_paths = [line for line in log if 'Probna kupnja' in line]
@@ -729,9 +859,10 @@ def run():
     race_winner = native_race(ref, source[sku]['product_id']) if args.race_barrier else None
     tracking_checks(ref + '-tracking')
     pilot = invoice_boundary(projection) if args.invoice_boundary else None
+    candidate = pilot_candidate(projection) if args.pilot_rc else None
     erp_replay = replay_stale_erp_stock(ref + '-erp-replay') if args.erp_replay else None
     erp_guard = guarded_erp_stock(ref + '-erp-guard') if args.erp_guard else None
-    report = {'race_winner': race_winner, 'erp_replay': erp_replay, 'erp_guard': erp_guard, 'cod_remittance': args.cod_remittance, 'invoice_boundary': pilot, 'invoice_rest': invoice_rest, 'passed': checks, 'wordpress_checkout': 'classic guest checkout using loopback', 'wordpress_peers': len(origins), 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
+    report = {'pilot_candidate': candidate, 'race_winner': race_winner, 'erp_replay': erp_replay, 'erp_guard': erp_guard, 'cod_remittance': args.cod_remittance, 'invoice_boundary': pilot, 'invoice_rest': invoice_rest, 'passed': checks, 'wordpress_checkout': 'classic guest checkout using loopback', 'wordpress_peers': len(origins), 'native_stock': True, 'hpos': os.getenv('BARBERLAND_NATIVE_HPOS') == '1', 'production_requests': 0}
     (args.output / 'classic-checkout.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report), flush=True)
 
@@ -739,7 +870,7 @@ def run():
 process = subprocess.Popen(
     ['node', 'tools/start-peers.mjs', str(args.config.resolve())], cwd=repo,
     env={**os.environ, **({'BARBERLAND_STOCK_BARRIER': str(args.race_barrier.resolve())} if args.race_barrier else {})},
-    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace',
 )
 def read_log():
     for line in process.stdout:
@@ -753,6 +884,9 @@ except Exception:
     print(''.join(log[-30:]), flush=True)
     raise
 finally:
+    if os.name == 'nt':
+        # Windows has no process groups for the launcher's PHP servers; end the whole tree.
+        subprocess.run(['taskkill', '/T', '/F', '/PID', str(process.pid)], capture_output=True)
     process.terminate()
     try:
         process.wait(timeout=15)

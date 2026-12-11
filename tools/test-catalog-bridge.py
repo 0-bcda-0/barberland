@@ -2,6 +2,8 @@
 import argparse
 from contextlib import ExitStack
 import json
+import urllib.error
+import urllib.request
 import os
 from pathlib import Path
 import re
@@ -9,6 +11,7 @@ import secrets
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -21,7 +24,7 @@ repo = Path(__file__).resolve().parents[1]
 source = Path(args.source).resolve()
 php = str(Path(args.php).resolve())
 root = Path(args.mariadb_base).resolve()
-subprocess.run(['python3', repo / 'tools/build-plugins.py'], check=True, stdout=subprocess.DEVNULL)
+subprocess.run([sys.executable, repo / 'tools/build-plugins.py'], check=True, stdout=subprocess.DEVNULL)
 archive = max((repo / 'artifacts').glob('barberland-catalog-bridge-*.zip'), key=lambda p: p.stat().st_mtime)
 key = secrets.token_hex(32)
 
@@ -95,9 +98,14 @@ add_filter('pre_wp_mail', '__return_false', PHP_INT_MAX);
         (site / 'wp-config.php').chmod(0o600)
 
     log = stack.enter_context((temp / 'database.log').open('w'))
-    db = subprocess.Popen([root / 'sbin/mariadbd', '--no-defaults', f'--basedir={root}', f'--datadir={data}', '--socket=',
+    server_binary = next((root / folder / name for folder in ('sbin', 'bin') for name in ('mariadbd', 'mariadbd.exe')
+                          if (root / folder / name).is_file()), None)
+    if server_binary is None:
+        raise SystemExit('MariaDB server binary not found.')
+    db = subprocess.Popen([server_binary, '--no-defaults', f'--basedir={root}', f'--datadir={data}', '--socket=',
                            '--bind-address=127.0.0.1', f'--port={port}', f'--pid-file={temp / "mariadb.pid"}',
-                           '--skip-name-resolve', '--innodb-buffer-pool-size=64M'], stdout=log, stderr=subprocess.STDOUT)
+                           '--skip-name-resolve', '--innodb-buffer-pool-size=64M', '--innodb-flush-log-at-trx-commit=2'],
+                          stdout=log, stderr=subprocess.STDOUT)
     stack.callback(stop, db)
     probe_database(port, db)
     environment = {**os.environ, 'BL_CATALOG_TEST_KEY': key}
@@ -120,6 +128,12 @@ add_filter('pre_wp_mail', '__return_false', PHP_INT_MAX);
             time.sleep(0.1)
     else:
         raise RuntimeError('Disposable supplier did not start.')
+    # The first WordPress boot of a fresh copy can exceed WordPress' 5 s HTTP timeout on Windows;
+    # warm it up so the security checks below measure the response, not the cold start.
+    try:
+        urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:9448/wp-json/', timeout=120).read()
+    except urllib.error.HTTPError:
+        pass
     for role, operation in [('hub', 'import'), ('supplier', 'update'), ('hub', 'refresh')]:
         result = subprocess.run([php, repo / 'tests/catalog-bridge.php', sites[role], operation],
                                 env={**environment, 'BL_CATALOG_TEST_ITEMS': fixture['lines']})

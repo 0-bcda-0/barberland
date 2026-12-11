@@ -252,3 +252,10 @@ SSH korisnik/račun nije identitet ciljnog webshopa. Ime računa i ovlasti ne zn
 
 - Jan je dostavio izmijenjeni MyGLS SearchExport. Sadrži broj i status paketa, podatke o isporuci, iznos i valutu pouzeća, obje reference i ime pošiljatelja. Ne sadrži identitet bankovne doznake.
 - Jan je 11.12. odabrao **Referencu klijenta** kao jedinu oznaku Barberlanda u GLS izvozu. Hub zadaje zasebnu vrijednost po paketu, poput `BL-2045-1`. Ime pošiljatelja i referenca pouzeća se zanemaruju pri identifikaciji. Povezivanje dostave i uparivanje doznake zasebni su koraci. [Upute](../operations/gls-labels-tracking.md#pregled-mygls-searchexport-csv-a)
+
+## Kandidat za pilot 1.0.0-rc.1 — 2026-12-11
+
+- Korisnik je potvrdio cilj: dva dodatka, Hub za Barberland i Supplier za dobavljača. Hub dijeli narudžbu na podnaloge po dobavljaču. Dobavljač preuzima podnalog u svoj WooCommerce i odande ispisuje gotovu GLS naljepnicu. Njegov posao je pogledati nalog, zapakirati, zalijepiti naljepnicu i potvrditi predaju. Dobavljač izdaje račun Hogaru, a Hogar kupcu.
+- Adresnicu i dalje izrađuje samo Hub, s Hogarovim GLS pristupom. Dobavljač dobiva gotov PDF za A4 pozicije 1–4 i nema GLS vjerodajnice. Potvrda predaje kod dobavljača je fizička istina: nakon nje Hub ne može otkazati taj dio, a otkazani nalog ne može se predati.
+- Kupac može samostalno otkazati jedan paket prije predaje kad to ne mijenja ostale pakete: ne nosi naplatu dostave, ostatak zadržava besplatnu dostavu i nije zadnji paket. Ostale promjene potvrđuje Barberland.
+- Mjesečni pregled računa samo doznačene pakete po datumu doznake. Zaključeni mjesec ne mijenja se; kasnije promjene su korekcije s vezom na izvorni paket. [Kandidat i provjere](../engineering/pilot-candidate.md)

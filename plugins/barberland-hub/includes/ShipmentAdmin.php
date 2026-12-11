@@ -118,6 +118,24 @@ final class ShipmentAdmin
                 if (isset($shipment['gls_parcel_number'])) {
                     printf('<p>Broj GLS paketa <code>%s</code></p>', esc_html($shipment['gls_parcel_number']));
                 }
+                $cancellation = $job['package_cancellations'][$suffix] ?? null;
+                if ($cancellation) {
+                    $labels = ['cancelling' => 'otkaz u tijeku', 'cancelled' => 'otkazan prije predaje',
+                        'refused' => 'otkaz odbijen', 'conflict' => 'SUKOB: skeniran tijekom otkaza'];
+                    printf('<p>Otkaz paketa: <strong>%s</strong>%s</p>', esc_html($labels[$cancellation['status']] ?? $cancellation['status']),
+                        isset($cancellation['reason']) ? ' — ' . esc_html($cancellation['reason']) : '');
+                }
+                foreach ($job['plan']['packages'] ?? [] as $package) {
+                    if ($package['reference_suffix'] !== $suffix) {
+                        continue;
+                    }
+                    foreach (array_unique(array_column($package['lines'], 'supplier_id')) as $supplier) {
+                        $part = $job['parts'][$supplier] ?? [];
+                        printf('<p>%s: naljepnica %s · %s</p>', esc_html($supplier),
+                            !empty($part['label']) ? 'kod dobavljača' : ($package['mode'] === 'direct' ? 'čeka slanje' : 'nije potrebna'),
+                            !empty($part['handover']) ? 'predano ' . esc_html(wp_date('j.n. H:i', $part['handover']['at'])) : 'nije predano');
+                    }
+                }
                 if (isset($shipment['remittance'])) {
                     $paid = $shipment['remittance'];
                     printf('<p>Doznačeno %s € (%s) · odbitak %s € · %s</p>', esc_html(Money::decimal($paid['net_minor'])),

@@ -7,8 +7,10 @@ require __DIR__ . '/../plugins/barberland-hub/includes/CodRemittance.php';
 require __DIR__ . '/../plugins/barberland-hub/includes/MyGlsSearchExport.php';
 require __DIR__ . '/../plugins/barberland-hub/includes/MyGlsTrackingImport.php';
 require __DIR__ . '/../plugins/barberland-hub/includes/ShipmentSimulation.php';
+require __DIR__ . '/../plugins/barberland-hub/includes/PackageCancellation.php';
+require __DIR__ . '/../plugins/barberland-hub/includes/Settlement.php';
 
-use Barberland\Poc\{CodRemittance, Money, Fixtures, MyGlsSearchExport, MyGlsTrackingImport, Planner, ShipmentSimulation, SupplierEngine};
+use Barberland\Poc\{CodRemittance, Money, Fixtures, MyGlsSearchExport, MyGlsTrackingImport, PackageCancellation, Planner, Settlement, ShipmentSimulation, SupplierEngine};
 
 $count = 0;
 function verify(bool $condition, string $message): void {
@@ -152,4 +154,98 @@ rejects(fn () => MyGlsTrackingImport::apply($state, [array_replace($row, ['numbe
 rejects(fn () => MyGlsTrackingImport::apply($state, [array_replace($row, ['client_reference' => 'BL-999-1'])]), 'A carrier number cannot be moved to another reference');
 rejects(fn () => MyGlsTrackingImport::apply($original, [array_replace($row, ['currency' => 'HUF'])]), 'Non-EUR COD cannot bind to a EUR order');
 
-echo json_encode(['passed' => $count, 'scope' => 'domain: routing, COD, money, idempotency, expiry, stock compensation, GLS tracking'], JSON_UNESCAPED_UNICODE), PHP_EOL;
+// Pilot candidate: one package cancelled before handover, then a monthly statement.
+$committed = static function (array $cart, int $orderId): array {
+    $state = Fixtures::state();
+    $reservation = SupplierEngine::reserve($state, 'pilot-' . $orderId, $cart, Fixtures::config(), 1000);
+    $job = ['reference' => 'pilot-' . $orderId, 'status' => 'committed', 'woo_order_id' => $orderId,
+        'plan' => $reservation['plan'], 'parts' => []];
+    foreach ($reservation['plan']['packages'] as $package) {
+        foreach ($package['lines'] as $line) {
+            $job['parts'][$line['supplier_id']] = ['reference' => 'pilot-' . $orderId . '--' . $line['supplier_id']];
+        }
+    }
+    ShipmentSimulation::prepare($job, $reservation['plan']['total_minor']);
+    return $job;
+};
+$multi = $committed(['POC-A-CLIPPER' => 1, 'POC-B-CLIPPER' => 1], 3001);
+verify($multi['plan']['mode'] === 'multi_direct' && $multi['plan']['customer_shipping_minor'] === 0, 'Two direct packages with free shipping');
+verify(PackageCancellation::parts($multi, 'P2') === ['mock-b'], 'Package maps to its supplier order');
+verify(PackageCancellation::refusal($multi, 'P2') === null, 'Second direct package can be cancelled before handover');
+$handedOver = $multi;
+$handedOver['parts']['mock-b']['handover'] = ['at' => 1, 'mode' => 'DIRECT_TO_CUSTOMER'];
+verify(PackageCancellation::refusal($handedOver, 'P2') !== null, 'Supplier handover locks the package');
+$scanned = $multi;
+ShipmentSimulation::track($scanned, 'P2', 'scan-1', 'in_transit');
+verify(PackageCancellation::refusal($scanned, 'P2') !== null, 'Carrier scan locks the package');
+$cancel = $multi;
+$request = PackageCancellation::request($cancel, 'P2', 'cancel-request-1');
+verify($request['parts'] === ['mock-b'] && $request['cod_minor'] === 9000, 'Cancellation records the released COD');
+verify(PackageCancellation::request($cancel, 'P2', 'cancel-request-1') === $request, 'Repeated request is idempotent');
+rejects(fn () => PackageCancellation::request($cancel, 'P2', 'cancel-request-2'), 'A second request id cannot start another cancellation');
+rejects(fn () => PackageCancellation::request($cancel, 'P1', 'cancel-request-3'), 'The last remaining package needs a full cancellation');
+rejects(fn () => PackageCancellation::complete($cancel, 'P2', []), 'Completion waits for every supplier');
+PackageCancellation::complete($cancel, 'P2', ['mock-b']);
+verify($cancel['shipments']['P2']['status'] === 'void' && PackageCancellation::openCod($cancel) === 10000, 'Remaining COD equals the remaining package');
+verify(PackageCancellation::complete($cancel, 'P2', ['mock-b'])['status'] === 'cancelled', 'Completion is idempotent');
+$race = $multi;
+PackageCancellation::request($race, 'P2', 'cancel-request-4');
+ShipmentSimulation::track($race, 'P2', 'scan-2', 'in_transit');
+verify(PackageCancellation::complete($race, 'P2', ['mock-b'])['status'] === 'conflict' && $race['shipments']['P2']['status'] === 'in_transit', 'A scan during cancellation is a conflict, not a silent void');
+verify($race['package_cancellations']['P2']['status'] === 'conflict', 'The conflict stays visible');
+$small = $committed(['POC-A-WAX' => 1, 'POC-B-BRUSH' => 1, 'POC-C-DRYER' => 1], 3002);
+verify($small['plan']['mode'] === 'hybrid', 'Hybrid fixture');
+$hybridSuffix = $small['plan']['packages'][1]['mode'] === 'consolidated' ? 'P2' : 'P1';
+verify(PackageCancellation::parts($small, $hybridSuffix) === ['mock-a', 'mock-b'], 'Consolidated package releases both suppliers');
+$cheap = $committed(['POC-A-CLIPPER' => 1, 'POC-B-BRUSH' => 2], 3003);
+if (count($cheap['plan']['packages']) === 2) {
+    $freeLoss = null;
+    foreach ($cheap['plan']['packages'] as $package) {
+        if ($package['goods_minor'] > 4000) {
+            $freeLoss = PackageCancellation::refusal($cheap, $package['reference_suffix']);
+        }
+    }
+    verify(is_string($freeLoss), 'Losing free shipping needs Barberland confirmation');
+}
+
+$state = ['jobs' => ['pilot-3001' => $cancel, 'pilot-3004' => $committed(['POC-A-CLIPPER' => 1], 3004)]];
+foreach (['pilot-3001' => 'P1', 'pilot-3004' => 'P1'] as $reference => $suffix) {
+    ShipmentSimulation::track($state['jobs'][$reference], $suffix, 'scan-' . $reference, 'in_transit');
+    ShipmentSimulation::track($state['jobs'][$reference], $suffix, 'done-' . $reference, 'delivered');
+}
+CodRemittance::post($state, CodRemittance::validate(['reference' => 'deposit-2026-12', 'received_on' => '2026-12-20',
+    'net_minor' => 9900, 'entries' => [['parcel_number' => 'TEST-BL-3001-P1', 'gross_minor' => 10000, 'fee_minor' => 100, 'net_minor' => 9900]]]));
+$options = ['common_costs' => [['label' => 'Domena i hosting', 'amount_minor' => 500]], 'jan_fee_minor' => 200];
+$december = Settlement::statement($state, '2026-12', $options);
+verify(count($december['packages']) === 1 && $december['packages'][0]['client_reference'] === 'BL-3001-1', 'Only the remitted package enters the period');
+verify($december['totals']['contribution_minor'] === 10000 - 100 - 7000 - 700, 'Contribution deducts purchase, standard and COD fee once');
+verify($december['suppliers']['mock-a']['payable_minor'] === 7000 && !isset($december['suppliers']['mock-b']), 'Cancelled supplier owes nothing');
+verify($december['totals']['distributable_minor'] === 1700 && $december['shares']['ivan_minor'] === 850
+    && $december['shares']['jan_after_fee_minor'] === 650, 'Common costs before 50/50, Hogar fee only from Jan');
+verify(count($december['open_items']) === 1 && $december['open_items'][0]['client_reference'] === 'BL-3004-1', 'Delivered but unpaid stays open');
+rejects(fn () => Settlement::addCorrection($state, ['id' => 'credit-1', 'period' => '2026-12', 'type' => 'supplier_credit',
+    'amount_minor' => 7001, 'reason' => 'Oštećenje', 'job' => 'pilot-3001', 'package' => 'P1', 'supplier_id' => 'mock-a']), 'Credit cannot exceed the original purchase');
+rejects(fn () => Settlement::addCorrection($state, ['id' => 'credit-2', 'period' => '2026-12', 'type' => 'supplier_credit',
+    'amount_minor' => 100, 'reason' => 'Krivi dobavljač', 'job' => 'pilot-3001', 'package' => 'P1', 'supplier_id' => 'mock-b']), 'Credit belongs to a supplier in the package');
+$closed = Settlement::close($state, '2026-12', $options, 1766000000);
+verify($closed['status'] === 'closed' && strlen($closed['hash']) === 64, 'Closing stores a hashed snapshot');
+verify(Settlement::close($state, '2026-12', $options, 1766000999) === $closed, 'Closing again with the same input returns the snapshot');
+rejects(fn () => Settlement::close($state, '2026-12', ['common_costs' => []], 1766000000), 'A closed period cannot be closed differently');
+rejects(fn () => Settlement::addCorrection($state, ['id' => 'refund-1', 'period' => '2026-12', 'type' => 'customer_refund',
+    'amount_minor' => 1700, 'reason' => 'Povrat', 'job' => 'pilot-3001', 'package' => 'P1']), 'Closed periods take no corrections');
+CodRemittance::post($state, CodRemittance::validate(['reference' => 'deposit-late', 'received_on' => '2026-12-30',
+    'net_minor' => 10000, 'entries' => [['parcel_number' => 'TEST-BL-3004-P1', 'gross_minor' => 10000, 'fee_minor' => 0, 'net_minor' => 10000]]]));
+verify(Settlement::statement($state, '2026-12', []) === $closed, 'A late remittance never rewrites the closed month');
+Settlement::addCorrection($state, ['id' => 'credit-3', 'period' => '2027-01', 'type' => 'supplier_credit',
+    'amount_minor' => 7000, 'reason' => 'Vraćena neoštećena roba', 'job' => 'pilot-3001', 'package' => 'P1', 'supplier_id' => 'mock-a']);
+Settlement::addCorrection($state, ['id' => 'refund-2', 'period' => '2027-01', 'type' => 'customer_refund',
+    'amount_minor' => 10000, 'reason' => 'Kupac vratio mašinicu', 'job' => 'pilot-3001', 'package' => 'P1']);
+$january = Settlement::statement($state, '2027-01', []);
+verify(count($january['packages']) === 1 && $january['packages'][0]['carried_from'] === '2026-12', 'Late remittance is carried into the open month');
+verify($january['corrections'][0]['corrects'] === 'BL-3001/P1' && $january['totals']['corrections_minor'] === -3000, 'Return corrections link to the original package');
+verify($january['suppliers']['mock-a']['purchase_minor'] === 7000 && $january['suppliers']['mock-a']['credits_minor'] === 7000 && $january['suppliers']['mock-a']['payable_minor'] === 0, 'Supplier balance nets the late purchase and the credit');
+$csv = Settlement::supplierCsv($january, 'mock-a');
+verify(str_contains($csv, '"BL-3001/P1"') && !str_contains($csv, 'mock-b') && !str_contains($csv, 'Kupac'), 'Supplier export hides customers and other partners');
+rejects(fn () => Settlement::close($state, '2026-11', [], 1766000000), 'Earlier months cannot close after a later one');
+
+echo json_encode(['passed' => $count, 'scope' => 'domain: routing, COD, money, idempotency, expiry, stock compensation, GLS tracking, package cancellation, settlements'], JSON_UNESCAPED_UNICODE), PHP_EOL;

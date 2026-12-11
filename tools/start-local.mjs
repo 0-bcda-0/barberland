@@ -36,6 +36,9 @@ const args = [
     '--php-ini', 'disable_functions', 'mail,fsockopen,pfsockopen,stream_socket_client,curl_exec,curl_multi_exec,exec,shell_exec,system,passthru,popen,proc_open',
 ];
 console.log('Barberland POC — samo lokalna kopija; port ' + port);
+if (native && process.platform === 'win32') {
+    await windowsPool();
+} else {
 const child = spawn(native || process.execPath, native ? nativeArgs : args, {
     stdio: 'inherit',
     env: { ...process.env, ...(native ? { PHP_CLI_SERVER_WORKERS: '4' } : {}) },
@@ -49,3 +52,49 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
 });
 child.on('error', (error) => { console.error(error.message); process.exitCode = 1; });
 child.on('exit', (code) => { process.exitCode = code ?? 1; });
+}
+
+/**
+ * PHP_CLI_SERVER_WORKERS is not available on Windows, so one php -S handles one request at a
+ * time. Concurrency tests need parallel PHP processes on the same origin: run four loopback
+ * servers on private ports and pass each TCP connection unchanged (Host header included) to the
+ * next one.
+ */
+async function windowsPool() {
+    const net = await import('node:net');
+    const backends = [0, 1, 2, 3].map((index) => Number(port) + 10000 + index * 100);
+    const children = backends.map((backend) => spawn(native, nativeArgs.map(
+        (value) => value === '127.0.0.1:' + port ? '127.0.0.1:' + backend : value,
+    ), { stdio: ['ignore', 'pipe', 'pipe'], env: process.env }));
+    let started = 0;
+    await new Promise((resolve, reject) => {
+        for (const child of children) {
+            let ready = false;
+            const listen = (data) => {
+                const text = data.toString();
+                if (!ready && /Development Server .* started/.test(text)) {
+                    ready = true;
+                    if (++started === children.length) resolve();
+                } else if (ready) {
+                    process.stdout.write(text);
+                }
+            };
+            child.stdout.on('data', listen);
+            child.stderr.on('data', listen);
+            child.on('exit', (code) => { if (!ready) reject(new Error('PHP server exited: ' + code)); process.exitCode = code ?? 1; });
+        }
+    });
+    let next = 0;
+    const server = net.createServer((client) => {
+        const target = backends[next++ % backends.length];
+        const upstream = net.connect(target, '127.0.0.1');
+        client.pipe(upstream).pipe(client);
+        const close = () => { client.destroy(); upstream.destroy(); };
+        client.on('error', close);
+        upstream.on('error', close);
+    });
+    await new Promise((resolve) => server.listen(Number(port), '127.0.0.1', resolve));
+    console.log(`PHP pool Development Server (http://127.0.0.1:${port}) started`);
+    const stop = () => { server.close(); for (const child of children) child.kill(); };
+    for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, stop);
+}

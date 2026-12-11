@@ -76,6 +76,11 @@ final class ShipmentSimulation
 
     public static function hasHandover(array $job): bool
     {
+        foreach ($job['parts'] ?? [] as $part) {
+            if (!empty($part['handover'])) {
+                return true;
+            }
+        }
         foreach ($job['shipments'] ?? [] as $shipment) {
             if (in_array($shipment['status'], ['in_transit', 'delivered', 'returned'], true)) {
                 return true;

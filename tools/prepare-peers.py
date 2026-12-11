@@ -7,7 +7,7 @@ args=parser.parse_args()
 if args.split_suppliers and not args.native:
  raise SystemExit('Separate suppliers require native Woo peers.')
 source=args.source.resolve();dest=args.destination.resolve();repo=Path(__file__).resolve().parent.parent
-config=(source/'wp-config.php').read_text()
+config=(source/'wp-config.php').read_text(encoding='utf-8')
 if not re.search(r"define\(\s*['\"]BARBERLAND_LOCAL_POC['\"]\s*,\s*true\s*\)",config) or not re.search(r"define\(\s*['\"]WP_ENVIRONMENT_TYPE['\"]\s*,\s*['\"]local['\"]",config):raise SystemExit('Refusing non-local source')
 if "define('WP_HOME', 'http://127.0.0.1:9447')" not in config or "define('WP_SITEURL', 'http://127.0.0.1:9447')" not in config:raise SystemExit('Use the prepared 0.1.0 local source, not another configuration')
 if any(p.is_symlink() for p in source.rglob('*')):raise SystemExit('Source must not contain symlinks outside the local copy')

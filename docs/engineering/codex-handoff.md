@@ -4,6 +4,10 @@
 
 Kreni od aktualnog `main` u repozitoriju `0-bcda-0/barberland`. Verzija 0.9.0 na commitu `70e4083` povezuje GLS pakete prema jedinstvenoj Referenci klijenta iz SearchExporta. Hub i Supplier rade na izoliranim Woo kopijama, a zasebni katalog ima svoj dodatak. Dokazi prethodnog prolaza su u [provjeri 0.9.0](verification-0.9.0.md). Prvo pročitaj [AGENTS.md](../../AGENTS.md), [odluke](../project/decisions.md) i [roadmap](../project/roadmap.md).
 
+## Stanje 11. prosinca 2026.
+
+Kandidat 1.0.0-rc.1 je na grani `pilot/kandidat-1.0`. Sadrži oba ZIP-a, okruženje iz javnih distribucija i postupak isključenja. [Opis, naredbe i granice](pilot-candidate.md) · [izvještaj](../../reports/pilot-1.0.0-rc.1.json). Otvoreni su samo vanjski dokazi iz odjeljka niže.
+
 ## Cilj i kriteriji isporuke
 
 Dovrši prvi kandidat za ograničeni Barberland pilot. Isporuči kod, instalacijske ZIP-ove Hub i Supplier dodataka, ponovljiv postupak pokretanja, izvještaj testova i postupak isključenja ili povratka prethodne verzije u jednom PR-u.
