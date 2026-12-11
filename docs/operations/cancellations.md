@@ -35,7 +35,7 @@ Kod uklanjanja artikla ne treba ručno tražiti novu kupnju. Sigurnije je verzio
 
 ## Izvedba u kandidatu 1.0.0-rc.1
 
-Kandidat provodi uži dio ovog pravila: samostalni otkaz cijelog paketa prije predaje, samo kad ne mijenja ostale pakete. Uklanjanje pojedinog artikla iz paketa i novi plan s naplatom dostave idu preko Barberlanda. Potvrda predaje kod dobavljača zaključava utrku, a GLS sken tijekom otkaza ostaje vidljiv kao sukob. [Pravila i provjere](../engineering/pilot-candidate.md#otkaz-jednog-paketa-prije-predaje)
+Kandidat provodi uži dio ovog pravila: samostalni otkaz cijelog paketa prije predaje, samo kad ne mijenja ostale pakete. Uklanjanje pojedinog artikla iz paketa i novi plan s naplatom dostave idu preko Barberlanda. Potvrda predaje kod dobavljača zaključava utrku. GLS sken prije oslobađanja robe zadržava dobavljačev podnalog i zalihu, a svaki sken tijekom ili nakon otkaza ostaje vidljiv kao sukob za ručnu provjeru. [Pravila i provjere](../engineering/pilot-candidate.md#otkaz-jednog-paketa-prije-predaje)
 
 ## Sigurnost i rizici
 

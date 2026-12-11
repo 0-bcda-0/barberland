@@ -171,7 +171,8 @@ try:
         *(['--cod-remittance'] if args.cod_remittance else []),
         *(['--invoice-boundary'] if args.invoice_boundary else []),
         *(['--pilot-rc'] if args.pilot_rc else []),
-    ], check=True, cwd=repo, env={**env, 'BARBERLAND_NATIVE_ADMIN_PASSWORD': local_admin['hub']['password']})
+    ], check=True, cwd=repo, env={**env, 'BARBERLAND_NATIVE_ADMIN_PASSWORD': local_admin['hub']['password'],
+                                  'BARBERLAND_NATIVE_ADMIN_PASSWORDS': json.dumps({role: admin['password'] for role, admin in local_admin.items()})})
     # Catalogue availability clamps at zero, so verify the persisted quantity too.
     quantities = {}
     for role in peers.keys() - {'hub'}:

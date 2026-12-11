@@ -124,6 +124,10 @@ final class ShipmentAdmin
                         'refused' => 'otkaz odbijen', 'conflict' => 'SUKOB: skeniran tijekom otkaza'];
                     printf('<p>Otkaz paketa: <strong>%s</strong>%s</p>', esc_html($labels[$cancellation['status']] ?? $cancellation['status']),
                         isset($cancellation['reason']) ? ' — ' . esc_html($cancellation['reason']) : '');
+                    if (isset($cancellation['late_scan'])) {
+                        printf('<p><strong>SUKOB: GLS je skenirao otkazani paket (%s).</strong> Roba je oslobođena i povrat kupcu upisan; provjeri ručno gdje je paket.</p>',
+                            esc_html(ShipmentSimulation::STATUS_LABELS[$cancellation['late_scan']['status']] ?? $cancellation['late_scan']['status']));
+                    }
                 }
                 foreach ($job['plan']['packages'] ?? [] as $package) {
                     if ($package['reference_suffix'] !== $suffix) {
@@ -208,6 +212,9 @@ final class ShipmentAdmin
         if ($summary !== null) {
             printf('<p>Povezano %d · promijenjeno %d · bez pripremljenog paketa %d · nepoznati GLS status %d.</p>',
                 $summary['linked'], $summary['updated'], $summary['unmatched'], $summary['unmapped']);
+            if ($summary['conflicts'] > 0) {
+                printf('<p><strong>SUKOB: %d otkazanih paketa GLS i dalje prevozi. Provjeri ih ručno.</strong></p>', $summary['conflicts']);
+            }
         }
         foreach ($preview['reported_cod_minor'] as $currency => $amount) {
             printf('<p>Iznos pouzeća iz adresnica %s %s</p>', esc_html(Money::decimal($amount)), esc_html($currency));

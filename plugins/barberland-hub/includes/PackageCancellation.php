@@ -137,15 +137,25 @@ final class PackageCancellation
         if (in_array($cancellation['status'], ['cancelled', 'conflict'], true)) {
             return $cancellation;
         }
-        if ($cancellation['status'] !== 'cancelling' || $released !== $cancellation['parts']) {
+        if ($cancellation['status'] !== 'cancelling') {
             throw new \DomainException('Svi dobavljači moraju potvrditi otkaz paketa.');
         }
         if ($job['shipments'][$suffix]['status'] !== 'prepared') {
-            // Physical truth arrived first: the label was scanned before every supplier released goods.
+            // Physical truth arrived first: GLS scanned the label while the cancellation was pending.
             // Persist the alarm instead of throwing, so the transaction keeps it for manual review.
+            // Orders released before the scan was seen stay released; the rest stay active with their stock.
             $cancellation['status'] = 'conflict';
-            $cancellation['reason'] = 'Paket je skeniran prije otkaza; potrebna je ručna provjera.';
+            $cancellation['released'] = array_values($released);
+            foreach ($released as $part) {
+                $job['parts'][$part]['cancelled'] = true;
+            }
+            $cancellation['reason'] = $released
+                ? 'GLS je skenirao paket nakon što je dobavljač oslobodio robu; provjeri zalihu i pošiljku ručno.'
+                : 'GLS je skenirao paket prije oslobađanja robe; dobavljačev nalog ostaje aktivan.';
             return $cancellation;
+        }
+        if ($released !== $cancellation['parts']) {
+            throw new \DomainException('Svi dobavljači moraju potvrditi otkaz paketa.');
         }
         $cancellation['status'] = 'cancelled';
         $job['shipments'][$suffix]['status'] = 'void';
@@ -154,6 +164,13 @@ final class PackageCancellation
         }
         self::assertCod($job);
         return $cancellation;
+    }
+
+    /** Packages that need manual review: a scan during the cancellation or after it was completed. */
+    public static function conflicts(array $job): array
+    {
+        return array_keys(array_filter($job['package_cancellations'] ?? [],
+            static fn (array $cancellation): bool => $cancellation['status'] === 'conflict' || isset($cancellation['late_scan'])));
     }
 
     /** The supplier refused because the goods were handed over meanwhile. */

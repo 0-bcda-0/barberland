@@ -119,10 +119,15 @@ final class Settlement
             return $state['settlements'][$period]['statement'];
         }
         $options = self::options($options);
-        $included = [];
+        // Every remittance and correction enters exactly one closed statement: the first one closed
+        // for its own month or any later month. A skipped or already closed month carries forward.
+        $included = $includedCorrections = [];
         foreach ($state['settlements'] ?? [] as $closed) {
             foreach ($closed['statement']['packages'] as $line) {
                 $included[$line['key']] = true;
+            }
+            foreach ($closed['statement']['corrections'] as $correction) {
+                $includedCorrections[$correction['id']] = true;
             }
         }
         $packages = $open = [];
@@ -144,10 +149,10 @@ final class Settlement
                     continue;
                 }
                 $month = substr($remittance['received_on'], 0, 7);
-                $late = $month < $period && isset($state['settlements'][$month]) && !isset($included[$key]);
-                if ($month !== $period && !$late) {
+                if ($month > $period || isset($included[$key])) {
                     continue;
                 }
+                $late = $month < $period;
                 $standard = $job['plan']['config_snapshot']['shipping_minor'];
                 $pickup = $package['mode'] === 'consolidated' ? $job['plan']['pickup_minor'] : 0;
                 $line = [
@@ -172,7 +177,7 @@ final class Settlement
         }
         $corrections = [];
         foreach ($state['settlement_corrections'] ?? [] as $correction) {
-            if ($correction['period'] !== $period) {
+            if ($correction['period'] > $period || isset($includedCorrections[$correction['id']])) {
                 continue;
             }
             $effect = $correction['type'] === 'supplier_credit' ? $correction['amount_minor'] : -$correction['amount_minor'];

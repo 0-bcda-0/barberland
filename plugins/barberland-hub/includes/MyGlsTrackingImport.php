@@ -25,7 +25,7 @@ final class MyGlsTrackingImport
             }
         }
 
-        $summary = ['linked' => 0, 'updated' => 0, 'unmatched' => 0, 'unmapped' => 0];
+        $summary = ['linked' => 0, 'updated' => 0, 'unmatched' => 0, 'unmapped' => 0, 'conflicts' => 0];
         foreach ($rows as $row) {
             $reference = $row['client_reference'];
             $number = $row['number'];
@@ -40,7 +40,8 @@ final class MyGlsTrackingImport
             [$jobReference, $suffix] = $location;
             $job = &$state['jobs'][$jobReference];
             $shipment = &$job['shipments'][$suffix];
-            if ($job['status'] !== 'committed' || $shipment['status'] === 'void'
+            $cancelled = ($job['package_cancellations'][$suffix]['status'] ?? '') === 'cancelled';
+            if ($job['status'] !== 'committed' || ($shipment['status'] === 'void' && !$cancelled)
                 || ($shipment['gls_parcel_number'] ?? $number) !== $number
                 || $shipment['cod_minor'] !== $row['cod_minor']
                 || ($row['currency'] !== 'EUR' && !($row['currency'] === '' && $row['cod_minor'] === 0))) {
@@ -52,7 +53,14 @@ final class MyGlsTrackingImport
             $shipment['gls_parcel_number'] = $number;
             $byNumber[$number] = $location;
             $status = $row['status'];
-            if ($status === 'Delivered' || $status === 'DeliveryInProgress') {
+            if ($shipment['status'] === 'void') {
+                // A cancelled package that GLS still moves: keep the cancellation, flag it for review.
+                if ($status === 'Delivered' || $status === 'DeliveryInProgress') {
+                    $hadScan = isset($job['package_cancellations'][$suffix]['late_scan']);
+                    ShipmentSimulation::track($job, $suffix, 'mygls-' . $number . '-after-cancel', 'in_transit');
+                    $summary['conflicts'] += $hadScan ? 0 : 1;
+                }
+            } elseif ($status === 'Delivered' || $status === 'DeliveryInProgress') {
                 if ($shipment['status'] === 'prepared') {
                     ShipmentSimulation::track($job, $suffix, 'mygls-' . $number . '-handover', 'in_transit');
                 }

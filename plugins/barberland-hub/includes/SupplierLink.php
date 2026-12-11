@@ -117,6 +117,12 @@ final class SupplierLink
         $job = $hub->job($ref);
         $released = [];
         foreach ($job['package_cancellations'][$suffix]['parts'] as $id) {
+            // GLS truth wins over a pending cancellation: once the parcel is scanned, the supplier keeps
+            // its order and stock. Re-read before every release so a scan recorded meanwhile stops the rest.
+            if ($hub->job($ref)['shipments'][$suffix]['status'] !== 'prepared') {
+                $hub->completePackageCancellation($ref, $suffix, $released);
+                return;
+            }
             try {
                 $result = $supplier->request('POST', 'cancel', ['reference' => $job['parts'][$id]['reference']], $id);
                 if (($result['status'] ?? '') !== 'cancelled') {

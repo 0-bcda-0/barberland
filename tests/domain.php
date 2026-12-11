@@ -156,7 +156,7 @@ $state = ['jobs' => ['a' => [
 $original = $state;
 $part = static fn (array $state): array => $state['jobs']['a']['shipments']['P1'];
 $summary = MyGlsTrackingImport::apply($state, [$row, array_replace($row, ['client_reference' => 'BL-999-1', 'number' => '0012'])]);
-verify($summary === ['linked' => 1, 'updated' => 1, 'unmatched' => 1, 'unmapped' => 0], 'Existing parcels are paired by exact reference and unknown references are counted');
+verify($summary === ['linked' => 1, 'updated' => 1, 'unmatched' => 1, 'unmapped' => 0, 'conflicts' => 0], 'Existing parcels are paired by exact reference and unknown references are counted');
 verify($part($state)['status'] === 'delivered' && $part($state)['gls_parcel_number'] === '0000004210'
     && !isset($part($state)['remittance']), 'Carrier tracking links a legacy shipment directly to delivery without posting money');
 $linked = $state;
@@ -207,6 +207,31 @@ PackageCancellation::request($race, 'P2', 'cancel-request-4');
 ShipmentSimulation::track($race, 'P2', 'scan-2', 'in_transit');
 verify(PackageCancellation::complete($race, 'P2', ['mock-b'])['status'] === 'conflict' && $race['shipments']['P2']['status'] === 'in_transit', 'A scan during cancellation is a conflict, not a silent void');
 verify($race['package_cancellations']['P2']['status'] === 'conflict', 'The conflict stays visible');
+verify(!empty($race['parts']['mock-b']['cancelled']) && $race['package_cancellations']['P2']['released'] === ['mock-b'],
+    'A conflict after the supplier release records the released order for manual stock review');
+$early = $multi;
+PackageCancellation::request($early, 'P2', 'cancel-request-6');
+ShipmentSimulation::track($early, 'P2', 'scan-6', 'in_transit');
+$held = PackageCancellation::complete($early, 'P2', []);
+verify($held['status'] === 'conflict' && $held['released'] === [] && empty($early['parts']['mock-b']['cancelled'])
+    && $early['shipments']['P2']['status'] === 'in_transit', 'A scan before the release keeps the supplier order active');
+$late = $cancel;
+$lateScan = ShipmentSimulation::track($late, 'P2', 'scan-after-void', 'in_transit');
+verify($lateScan['status'] === 'void' && $late['package_cancellations']['P2']['status'] === 'cancelled'
+    && $late['package_cancellations']['P2']['late_scan']['status'] === 'in_transit',
+    'A scan after a completed cancellation is recorded as a conflict for manual review');
+verify(ShipmentSimulation::track($late, 'P2', 'scan-after-void', 'in_transit') === $lateScan, 'A repeated late scan is idempotent');
+verify(PackageCancellation::conflicts($late) === ['P2'] && PackageCancellation::conflicts($cancel) === [], 'Conflicts list both kinds for review');
+$imported = ['jobs' => ['pilot-3001' => $cancel]];
+$voidRow = ['number' => '0000077001', 'status' => 'Delivered', 'delivered_on' => '', 'currency' => 'EUR', 'cod_reference' => '',
+    'client_reference' => 'BL-3001-2', 'cod_minor' => 9000];
+$conflictSummary = MyGlsTrackingImport::apply($imported, [$voidRow]);
+verify($conflictSummary['conflicts'] === 1 && $imported['jobs']['pilot-3001']['shipments']['P2']['status'] === 'void'
+    && isset($imported['jobs']['pilot-3001']['package_cancellations']['P2']['late_scan'])
+    && MyGlsTrackingImport::apply($imported, [$voidRow])['conflicts'] === 0,
+    'A MyGLS export that shows a cancelled package moving flags one conflict instead of failing the import');
+$pdf = ShipmentSimulation::labelPdf(ShipmentSimulation::printable($cancel), 1);
+verify(str_contains($pdf, 'TEST-BL-3001-P1') && !str_contains($pdf, 'TEST-BL-3001-P2'), 'The A4 PDF leaves out the cancelled label');
 $small = $committed(['POC-A-WAX' => 1, 'POC-B-BRUSH' => 1, 'POC-C-DRYER' => 1], 3002);
 verify($small['plan']['mode'] === 'hybrid', 'Hybrid fixture');
 $hybridSuffix = $small['plan']['packages'][1]['mode'] === 'consolidated' ? 'P2' : 'P1';
@@ -261,5 +286,42 @@ verify($january['suppliers']['mock-a']['purchase_minor'] === 7000 && $january['s
 $csv = Settlement::supplierCsv($january, 'mock-a');
 verify(str_contains($csv, '"BL-3001/P1"') && !str_contains($csv, 'mock-b') && !str_contains($csv, 'Kupac'), 'Supplier export hides customers and other partners');
 rejects(fn () => Settlement::close($state, '2026-11', [], 1766000000), 'Earlier months cannot close after a later one');
+
+// Preskočeni raniji mjesec: prosinac se zaključa prije studenoga, a studeni ima potvrđenu doznaku.
+$skip = ['jobs' => ['pilot-3101' => $committed(['POC-A-CLIPPER' => 1], 3101), 'pilot-3102' => $committed(['POC-A-CLIPPER' => 1], 3102)]];
+foreach (['pilot-3101', 'pilot-3102'] as $reference) {
+    ShipmentSimulation::track($skip['jobs'][$reference], 'P1', 'scan-' . $reference, 'in_transit');
+    ShipmentSimulation::track($skip['jobs'][$reference], 'P1', 'done-' . $reference, 'delivered');
+}
+CodRemittance::post($skip, CodRemittance::validate(['reference' => 'deposit-2027-11', 'received_on' => '2027-11-14',
+    'net_minor' => 10000, 'entries' => [['parcel_number' => 'TEST-BL-3101-P1', 'gross_minor' => 10000, 'fee_minor' => 0, 'net_minor' => 10000]]]));
+Settlement::addCorrection($skip, ['id' => 'skip-refund', 'period' => '2027-11', 'type' => 'customer_refund',
+    'amount_minor' => 300, 'reason' => 'Oštećena kutija', 'job' => 'pilot-3101', 'package' => 'P1']);
+$skippedDecember = Settlement::close($skip, '2027-12', [], 1767000000);
+verify(count($skippedDecember['packages']) === 1 && $skippedDecember['packages'][0]['carried_from'] === '2027-11'
+    && $skippedDecember['totals']['gross_minor'] === 10000, 'Closing December first carries the skipped November remittance');
+verify(array_column($skippedDecember['corrections'], 'id') === ['skip-refund'], 'Closing December also carries the open November correction');
+$decemberSnapshot = $skip['settlements']['2027-12'];
+rejects(fn () => Settlement::close($skip, '2027-11', [], 1767000000), 'The skipped month stays skipped after a later close');
+CodRemittance::post($skip, CodRemittance::validate(['reference' => 'deposit-late-12', 'received_on' => '2027-12-30',
+    'net_minor' => 10000, 'entries' => [['parcel_number' => 'TEST-BL-3102-P1', 'gross_minor' => 10000, 'fee_minor' => 0, 'net_minor' => 10000]]]));
+Settlement::addCorrection($skip, ['id' => 'skip-late', 'period' => '2027-11', 'type' => 'customer_refund',
+    'amount_minor' => 200, 'reason' => 'Kasna reklamacija', 'job' => 'pilot-3102', 'package' => 'P1']);
+$skippedJanuary = Settlement::close($skip, '2028-01', [], 1768000000);
+verify(array_column($skippedJanuary['packages'], 'key') === ['pilot-3102/P1'] && $skippedJanuary['packages'][0]['carried_from'] === '2027-12',
+    'A late remittance for the closed December enters January, and November is not counted again');
+verify(array_column($skippedJanuary['corrections'], 'id') === ['skip-late'], 'A later correction dated in the skipped month enters January once');
+$remitted = [];
+foreach ($skip['settlements'] as $closedStatement) {
+    foreach ($closedStatement['statement']['packages'] as $line) {
+        $remitted[] = $line['key'] . '@' . $line['remittance'];
+    }
+}
+sort($remitted);
+verify($remitted === ['pilot-3101/P1@deposit-2027-11', 'pilot-3102/P1@deposit-late-12'], 'Every confirmed remittance is in exactly one closed statement');
+verify($skip['settlements']['2027-12'] === $decemberSnapshot && Settlement::statement($skip, '2027-12', []) === $skippedDecember,
+    'Earlier closed statements keep their content and hash');
+$february = Settlement::statement($skip, '2028-02', []);
+verify($february['packages'] === [] && $february['corrections'] === [], 'Nothing is carried twice into a later month');
 
 echo json_encode(['passed' => $count, 'scope' => 'domain: routing, COD, money, idempotency, expiry, stock compensation, GLS tracking, package cancellation, settlements'], JSON_UNESCAPED_UNICODE), PHP_EOL;

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Barberland Hub — lokalni POC
  * Description: Testne Woo narudžbe, lokalne rezervacije, plan dostave i podjela zarade. Radi samo na lokalnoj kopiji.
- * Version: 1.0.0-rc.1
+ * Version: 1.0.0-rc.2
  * Requires PHP: 8.1
  * Requires Plugins: woocommerce, barberland-supplier
  */

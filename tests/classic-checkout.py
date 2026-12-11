@@ -62,6 +62,97 @@ class Inputs(HTMLParser):
         return p.fields
 
 
+class Forms(HTMLParser):
+    """Form ownership as an HTML5 browser builds it.
+
+    A <form> start tag inside an open form is dropped, and the next </form> closes the outer form.
+    Controls belong to the form named by their form attribute, otherwise to the open form.
+    """
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.forms, self.controls, self.open, self.select, self.button = [], [], None, None, None
+
+    def handle_starttag(self, tag, attributes):
+        a = {key: value if value is not None else '' for key, value in attributes}
+        if tag == 'form':
+            if self.open is None:
+                self.open = {'attrs': a, 'index': len(self.forms)}
+                self.forms.append(self.open)
+            return
+        if tag in ('input', 'select', 'textarea', 'button'):
+            control = {'tag': tag, 'attrs': a, 'owner': self.open, 'text': '', 'options': []}
+            self.controls.append(control)
+            if tag == 'select':
+                self.select = control
+            if tag in ('button', 'textarea'):
+                self.button = control
+        elif tag == 'option' and self.select is not None:
+            self.select['options'].append(a)
+
+    def handle_endtag(self, tag):
+        if tag == 'form':
+            self.open = None
+        elif tag == 'select':
+            self.select = None
+        elif tag in ('button', 'textarea'):
+            self.button = None
+
+    def handle_data(self, data):
+        if self.button is not None:
+            self.button['text'] += data
+
+    def owner(self, control):
+        name = control['attrs'].get('form')
+        if name is not None:
+            return next((form for form in self.forms if form['attrs'].get('id') == name), None)
+        return control['owner']
+
+    def submission(self, clicked):
+        form = self.owner(clicked)
+        if form is None:
+            raise AssertionError('The button belongs to no form')
+        fields = []
+        for control in self.controls:
+            a = control['attrs']
+            if self.owner(control) is not form or not a.get('name') or 'disabled' in a:
+                continue
+            kind = a.get('type', 'submit' if control['tag'] == 'button' else 'text').lower()
+            if control['tag'] == 'button' or kind in ('submit', 'image', 'reset'):
+                if control is clicked:
+                    fields.append((a['name'], a.get('value', '')))
+                continue
+            if kind in ('checkbox', 'radio') and 'checked' not in a or kind == 'file':
+                continue
+            if control['tag'] == 'select':
+                options = control['options']
+                chosen = next((o for o in options if 'selected' in o), options[0] if options else None)
+                if chosen is not None:
+                    fields.append((a['name'], chosen.get('value', '')))
+            elif control['tag'] == 'textarea':
+                fields.append((a['name'], control['text']))
+            else:
+                fields.append((a['name'], a.get('value', '')))
+        return form, fields
+
+    def click(self, session, page_url, text, **overrides):
+        """Submit the form a browser would submit when the button with this text is clicked."""
+        clicked = next(c for c in self.controls if c['tag'] in ('button', 'input')
+                       and (c['text'].strip() == text or c['attrs'].get('value') == text
+                            or text.startswith('name=') and c['attrs'].get('name') == text[5:]))
+        form, fields = self.submission(clicked)
+        fields = [(k, overrides.pop(k)) if k in overrides else (k, v) for k, v in fields] + list(overrides.items())
+        action = urllib.parse.urljoin(page_url, form['attrs'].get('action') or page_url)
+        return session.open(urllib.request.Request(action, urllib.parse.urlencode(fields).encode(), method='POST'), timeout=60)
+
+    @classmethod
+    def parse(cls, html):
+        p = cls()
+        p.feed(html)
+        p.close()
+        return p
+
+
 class LocalRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if urllib.parse.urlsplit(newurl).netloc not in {urllib.parse.urlsplit(url).netloc for url in origins.values()}:
@@ -334,6 +425,7 @@ def pilot_candidate(projection):
     other = desk('mock-b', 'panel', orders['mock-b'])['html']
     check(reference_c not in other and 'Pouzeće na naljepnici: <strong>90.00 €' in other, 'A supplier never sees another supplier’s label')
     (args.output / 'sample-supplier-label.pdf').write_bytes(first)
+    browser_desk = os.environ.get('BARBERLAND_NATIVE_ADMIN_PASSWORDS')
 
     receipt = buyer.open(purchase['redirect'], timeout=40).read().decode()
     suffix_b = by_supplier['mock-b']
@@ -348,9 +440,20 @@ def pilot_candidate(projection):
           'Buyer previews the remaining COD before confirming')
     check(api('hub', 'jobs/' + ref).get('package_cancellations') is None, 'Preview changes nothing')
     confirm = Inputs.parse(preview)
+    fault_dir = os.getenv('BARBERLAND_POC_FAULT_DIR')
+    refund_fault = Path(fault_dir) / 'refund.armed' if fault_dir else None
+    if refund_fault:
+        refund_fault.touch()
     buyer.open(status_url, urllib.parse.urlencode({**confirm, 'bl_confirm': '1'}).encode(), timeout=40).close()
     done = until(lambda: (lambda current: current if current.get('package_cancellations', {}).get(suffix_b, {}).get('refund_id') else None)(
         api('hub', 'jobs/' + ref)))
+    if refund_fault:
+        check(Path(fault_dir, 'refund.armed.fired').exists(), 'The Hub was interrupted after Woo saved the package refund')
+        time.sleep(3)
+        refunds = inspect_order('hub', done['woo_order_id'])['refunds']
+        check(len(refunds) == 1 and refunds[0]['amount_minor'] == 9000 and refunds[0]['package'] == f'{ref}/{suffix_b}'
+              and refunds[0]['id'] == done['package_cancellations'][suffix_b]['refund_id'],
+              'The retry finds the saved Woo refund and records it, so the package is refunded once')
     check(done['package_cancellations'][suffix_b]['status'] == 'cancelled' and done['shipments'][suffix_b]['status'] == 'void',
           'Package cancellation completes after the supplier releases its order')
     supplier_b = inspect_order(source_peer('mock-b'), orders['mock-b'])
@@ -370,8 +473,23 @@ def pilot_candidate(projection):
           'Hub keeps the package cancelled without a handover')
     receipt = buyer.open(purchase['redirect'], timeout=40).read().decode()
     check(f'Paket {suffix_b} je otkazan.' in receipt, 'Buyer sees the cancelled package')
+    reference_b = after_race['shipments'][suffix_b]['client_reference']
+    sheet = base64.b64decode(api('hub', 'shipment-labels', {'reference': ref, 'position': 1})['pdf_base64'])
+    check(reference_c.encode() in sheet and reference_b.encode() not in sheet
+          and after_race['shipments'][suffix_b]['number'].encode() not in sheet,
+          'The Hub A4 PDF leaves out the cancelled package label')
+    stock_b = source_item(clipper)['quantity']
+    late = api('hub', 'shipment-event', {'reference': ref, 'package': suffix_b, 'status': 'in_transit', 'event_id': ref + '-late-scan'})
+    flagged = api('hub', 'jobs/' + ref)['package_cancellations'][suffix_b]
+    check(late['status'] == 'void' and flagged['status'] == 'cancelled' and flagged['late_scan']['status'] == 'in_transit'
+          and source_item(clipper)['quantity'] == stock_b,
+          'A GLS scan after the completed cancellation is kept as a conflict for manual review')
+    page = hub_admin('/wp-admin/admin.php?page=barberland-gls-simulation')
+    check('SUKOB: GLS je skenirao otkazani paket' in page, 'Hub administration shows the late-scan conflict')
 
     suffix_c = by_supplier['mock-c']
+    if browser_desk:
+        supplier_desk_in_browser('mock-c', orders['mock-c'], fourth)
     handed = desk('mock-c', 'handover', orders['mock-c'])
     check(handed['record']['handover']['mode'] == 'DIRECT_TO_CUSTOMER', 'Supplier confirms handover from its Woo order')
     check(desk('mock-c', 'handover', orders['mock-c'])['record']['handover'] == handed['record']['handover'], 'Repeated handover is idempotent')
@@ -419,6 +537,7 @@ def scan_during_cancellation(projection):
     """A GLS scan that lands while the supplier release is still pending becomes a visible conflict."""
     hold = Path(os.environ['BARBERLAND_POC_FAULT_DIR']) / 'cancel-hold.armed'
     clipper, dryer = 'POC-B-CLIPPER', 'POC-C-DRYER'
+    before = source_item(clipper)['quantity']
     buyer, _, fields = prepared('hub', [projection[clipper]['id'], projection[dryer]['id']])
     check(buy('hub', buyer, fields).get('result') == 'success', 'Second two-supplier checkout succeeds')
     job = wait_job('checkout-' + fields['bl_attempt'], 'committed')
@@ -442,11 +561,20 @@ def scan_during_cancellation(projection):
     cancellation = job['package_cancellations'][suffix]
     check(cancellation['status'] == 'conflict' and job['shipments'][suffix]['status'] == 'in_transit',
           'The scanned package becomes a visible conflict instead of a silent void')
+    check(cancellation['released'] == [] and not job['parts']['mock-b'].get('cancelled'),
+          'Hub does not release the supplier order once the scan is confirmed')
     time.sleep(3)
+    supplier_order = inspect_order(source_peer('mock-b'), job['supplier_orders']['mock-b'])
+    check(supplier_order['status'] != 'cancelled' and source_item(clipper)['quantity'] == before - 1,
+          'Supplier Woo order stays active and its stock stays deducted after the scan')
     customer = inspect_order('hub', job['woo_order_id'])
-    check(customer['refunded_minor'] == 0 and not customer['package_refunds'],
+    check(customer['refunded_minor'] == 0 and not customer['package_refunds'] and customer['refunds'] == [],
           'No customer refund is written for a package in conflict')
-    return {'reference': ref, 'package': suffix, 'status': cancellation['status']}
+    page = hub_admin('/wp-admin/admin.php?page=barberland-gls-simulation')
+    check('SUKOB: skeniran tijekom otkaza' in page and 'dobavljačev nalog ostaje aktivan' in page,
+          'Hub administration shows the conflict for manual review')
+    return {'reference': ref, 'package': suffix, 'status': cancellation['status'],
+            'supplier_order_status': supplier_order['status'], 'stock_kept': True}
 
 
 def tracking_checks(reference):
@@ -544,6 +672,72 @@ def reconcile_cod(reference, parcels):
                                              'event_id': reference + '-other-returned'})
     check(returned['status'] == 'returned' and returned['remittance']['reference'] == payload['reference'],
           'A return preserves original remittance evidence for a later correction')
+
+
+def admin_session(role):
+    """Sign in to a local peer's wp-admin as its local administrator."""
+    passwords = json.loads(os.environ.get('BARBERLAND_NATIVE_ADMIN_PASSWORDS') or '{}')
+    password = passwords.get(role) or (os.environ['BARBERLAND_NATIVE_ADMIN_PASSWORD'] if role == 'hub' else None)
+    if not password:
+        raise AssertionError('No local administrator password for ' + role)
+    session = browser()
+    login = origins[role] + '/wp-login.php'
+    with session.open(login, timeout=40):
+        pass
+    fields = {'log': 'barberland_poc', 'pwd': password, 'redirect_to': origins[role] + '/wp-admin/', 'testcookie': '1'}
+    html = session.open(login, urllib.parse.urlencode(fields).encode(), timeout=40).read().decode()
+    if 'wp-admin-bar' not in html and 'adminmenu' not in html:
+        raise AssertionError('Local administrator could not sign in to ' + role)
+    return session
+
+
+_sessions = {}
+
+
+def admin(role):
+    return _sessions.get(role) or _sessions.setdefault(role, admin_session(role))
+
+
+def order_edit_url(role, order_id):
+    if os.environ.get('BARBERLAND_NATIVE_HPOS') == '1':
+        return f'{origins[role]}/wp-admin/admin.php?page=wc-orders&action=edit&id={order_id}'
+    return f'{origins[role]}/wp-admin/post.php?post={order_id}&action=edit'
+
+
+def supplier_desk_in_browser(supplier, order_id, expected_pdf):
+    """Click the real buttons of the supplier's Woo order screen, as a browser builds its forms."""
+    role = source_peer(supplier)
+    session = admin(role)
+    url = order_edit_url(role, order_id)
+    forms = Forms.parse(session.open(url, timeout=60).read().decode())
+    label = next(c for c in forms.controls if c['text'].strip() == 'Ispiši GLS naljepnicu')
+    owner = forms.owner(label)
+    check(owner is not None and owner['attrs'].get('action', '').endswith('/wp-admin/admin-post.php')
+          and sum(1 for c in forms.controls if forms.owner(c) is owner and c['attrs'].get('name') == 'action') == 1,
+          'The print button belongs to its own admin-post form, not to the Woo order form')
+    response = forms.click(session, url, 'Ispiši GLS naljepnicu', position='4')
+    body = response.read()
+    check(urllib.parse.urlsplit(response.url).path.endswith('/wp-admin/admin-post.php')
+          and response.headers.get_content_type() == 'application/pdf' and body == expected_pdf,
+          'Clicking „Ispiši GLS naljepnicu” in the Woo order screen downloads the label PDF from admin-post.php')
+    before = inspect_order(role, order_id)
+    note = 'BL provjera spremanja ' + secrets.token_hex(4)
+    forms = Forms.parse(session.open(url, timeout=60).read().decode())
+    saved = forms.click(session, url, 'name=save', excerpt=note)
+    saved.read()
+    after = inspect_order(role, order_id)
+    check(after['customer_note'] == note and after['status'] == before['status'] and after['lines'] == before['lines']
+          and after['total_minor'] == before['total_minor'],
+          'Woo still saves the supplier order from the same screen, with status and lines unchanged')
+    forms = Forms.parse(session.open(url, timeout=60).read().decode())
+    handed = forms.click(session, url, 'Predano GLS-u')
+    page = handed.read().decode()
+    check('Predano ' in page and 'Predano GLS-u</button>' not in page,
+          'Clicking „Predano GLS-u” in the Woo order screen confirms the handover and returns to the order')
+
+
+def hub_admin(path):
+    return admin('hub').open(origins['hub'] + path, timeout=60).read().decode()
 
 
 def mygls_admin_import(reference, parcels):

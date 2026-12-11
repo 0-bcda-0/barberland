@@ -9,9 +9,13 @@ namespace Barberland\Poc;
  */
 final class SupplierDesk
 {
+    /** Standalone forms printed in the admin footer, outside Woo's own order form. */
+    private static array $forms = [];
+
     public static function register(): void
     {
         add_action('woocommerce_admin_order_data_after_order_details', [self::class, 'panel']);
+        add_action('admin_footer', [self::class, 'printForms']);
         add_action('admin_post_barberland_supplier_label', [self::class, 'download']);
         add_action('admin_post_barberland_supplier_handover', [self::class, 'confirmHandover']);
     }
@@ -47,27 +51,46 @@ final class SupplierDesk
             return;
         }
         $labels = $order->get_meta('_bl_gls_labels');
+        // The panel sits inside Woo's order form, and HTML does not allow nested forms: a nested
+        // <form> tag is dropped and its button would save the Woo order instead. The controls below
+        // point to standalone forms printed in the admin footer through the form attribute.
         if ($direct && is_array($labels) && $labels) {
-            echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin:.5em 0">';
-            wp_nonce_field('barberland_supplier_label_' . $order->get_id());
-            echo '<input type="hidden" name="action" value="barberland_supplier_label"><input type="hidden" name="order_id" value="' . (int) $order->get_id() . '">';
-            echo 'GLS ' . esc_html($order->get_meta('_bl_gls_client_reference')) . ' · A4 početna pozicija <select name="position">';
+            $form = self::form('barberland_supplier_label', $order);
+            echo '<p style="margin:.5em 0">GLS ' . esc_html($order->get_meta('_bl_gls_client_reference'))
+                . ' · A4 početna pozicija <select name="position" form="' . esc_attr($form) . '">';
             foreach ([1, 2, 3, 4] as $position) {
                 echo '<option value="' . $position . '">' . $position . '</option>';
             }
-            echo '</select> <button class="button">Ispiši GLS naljepnicu</button></form>';
+            echo '</select> <button type="submit" class="button" form="' . esc_attr($form) . '">Ispiši GLS naljepnicu</button></p>';
         } elseif ($direct) {
             echo '<p>GLS naljepnica još se izrađuje. Osvježi stranicu za minutu.</p>';
         }
         if ($order->get_meta('_bl_handover_at') !== '') {
             echo '<p><strong>Predano ' . esc_html(wp_date('j.n.Y. H:i', (int) $order->get_meta('_bl_handover_at'))) . '.</strong></p>';
         } elseif (!$direct || (is_array($labels) && $labels)) {
-            echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-            wp_nonce_field('barberland_supplier_handover_' . $order->get_id());
-            echo '<input type="hidden" name="action" value="barberland_supplier_handover"><input type="hidden" name="order_id" value="' . (int) $order->get_id() . '">';
-            echo '<button class="button button-primary">' . ($direct ? 'Predano GLS-u' : 'Predano Barberlandu') . '</button></form>';
+            $form = self::form('barberland_supplier_handover', $order);
+            echo '<p><button type="submit" class="button button-primary" form="' . esc_attr($form) . '">'
+                . ($direct ? 'Predano GLS-u' : 'Predano Barberlandu') . '</button></p>';
         }
         echo '</div>';
+    }
+
+    private static function form(string $action, \WC_Order $order): string
+    {
+        $id = 'bl-' . str_replace('_', '-', $action) . '-' . $order->get_id();
+        self::$forms[$id] = [$action, $order->get_id()];
+        return $id;
+    }
+
+    public static function printForms(): void
+    {
+        foreach (self::$forms as $id => [$action, $orderId]) {
+            printf('<form id="%s" method="post" action="%s" hidden><input type="hidden" name="action" value="%s">'
+                . '<input type="hidden" name="order_id" value="%d"><input type="hidden" name="bl_desk_nonce" value="%s"></form>',
+                esc_attr($id), esc_url(admin_url('admin-post.php')), esc_attr($action), $orderId,
+                esc_attr(wp_create_nonce($action . '_' . $orderId)));
+        }
+        self::$forms = [];
     }
 
     private static function authorizedOrder(string $action): \WC_Order
@@ -76,7 +99,7 @@ final class SupplierDesk
         if (!Protocol::role('supplier') || !current_user_can('edit_shop_orders')) {
             wp_die('Nemaš pristup Barberlandovim nalozima.', '', ['response' => 403]);
         }
-        check_admin_referer($action . '_' . $id);
+        check_admin_referer($action . '_' . $id, 'bl_desk_nonce');
         $order = self::remote(wc_get_order($id));
         if (!$order) {
             wp_die('Nalog nije Barberlandov.', '', ['response' => 404]);

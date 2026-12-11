@@ -66,6 +66,14 @@ final class ShipmentSimulation
             }
             return $shipment;
         }
+        if ($shipment['status'] === 'void' && ($job['package_cancellations'][$suffix]['status'] ?? '') === 'cancelled'
+            && in_array($status, ['in_transit', 'delivered', 'returned'], true)) {
+            // GLS saw a package that was already cancelled and released. Keep the cancellation and the
+            // refund as they are, record the scan and show the conflict for manual review.
+            $shipment['events'][$eventId] = $status;
+            $job['package_cancellations'][$suffix]['late_scan'] ??= ['event_id' => $eventId, 'status' => $status];
+            return $shipment;
+        }
         if (!in_array($status, self::NEXT[$shipment['status']] ?? [], true)) {
             throw new \DomainException('Nedopušten prijelaz statusa paketa.');
         }
@@ -87,6 +95,19 @@ final class ShipmentSimulation
             }
         }
         return false;
+    }
+
+    /** Labels that can still go on a box: cancelled (void) packages are left out of every A4 sheet. */
+    public static function printable(array $job): array
+    {
+        $printable = [];
+        foreach ($job['shipments'] ?? [] as $suffix => $shipment) {
+            if ($shipment['status'] !== 'void') {
+                $shipment['client_reference'] ??= self::clientReference($job['woo_order_id'], $suffix);
+                $printable[$suffix] = $shipment;
+            }
+        }
+        return $printable;
     }
 
     public static function labelPdf(array $shipments, int $position): string

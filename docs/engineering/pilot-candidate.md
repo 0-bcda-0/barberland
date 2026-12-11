@@ -1,4 +1,4 @@
-# Kandidat za pilot 1.0.0-rc.1
+# Kandidat za pilot 1.0.0-rc.2
 
 Kandidat dovršava tok od kupnje do obračuna na izoliranim Woo kopijama. Hub prima narudžbu i dijeli je na podnaloge po dobavljaču. Hub centralno izrađuje GLS adresnicu i šalje je dobavljaču. Dobavljač u svom WooCommerceu vidi nalog, ispisuje naljepnicu i potvrđuje predaju. Hub vodi pakete, doznake i mjesečni obračun. Ništa od toga ne radi na produkcijskim stranicama: oba dodatka i dalje se aktiviraju samo na lokalnoj kopiji.
 
@@ -8,7 +8,7 @@ Kandidat dovršava tok od kupnje do obračuna na izoliranim Woo kopijama. Hub pr
 
 Nakon potvrde narudžbe Hub za svaki izravni paket izrađuje simuliranu adresnicu s Referencom klijenta. Šalje je dobavljaču potpisanim zahtjevom. Svaka adresnica ide u četiri PDF-a, za A4 početne pozicije 1–4. Dobavljač na standardnom ekranu Woo narudžbe vidi tri koraka: uzmi artikle, zalijepi naljepnicu, potvrdi predaju.
 
-- **Ispiši GLS naljepnicu** preuzima postojeći PDF za odabranu poziciju. Ponovni ispis daje isti dokument i ne izrađuje novu pošiljku.
+- **Ispiši GLS naljepnicu** preuzima postojeći PDF za odabranu poziciju. Ponovni ispis daje isti dokument i ne izrađuje novu pošiljku. Gumbi Barberlandova bloka vezani su atributom `form` na vlastite obrasce izvan Woo obrasca narudžbe, pa klik ide na `admin-post.php`, a Woo i dalje sprema narudžbu svojim gumbom.
 - **Predano GLS-u** ili **Predano Barberlandu** (kod objedinjavanja) bilježi fizičku predaju kod dobavljača. Izravni paket bez naljepnice ne može se označiti predanim.
 - Hub pri sljedećem prolazu reda poslova pročita predaju. Izravni paket prelazi u stanje „U dostavi”.
 - Dobavljač vidi samo svoj nalog, nabavnu vrijednost i pouzeće svog paketa. Kupčev e-mail i tuđe naljepnice ne dobiva.
@@ -28,7 +28,15 @@ Samostalni djelomični otkaz dopušten je samo kad ne mijenja ostale pakete:
 
 U ostalim slučajevima kupac dobiva poruku da promjenu potvrđuje Barberland. To odgovara [pravilu](../operations/cancellations.md) da se kupcu ne dodaje nova naplata bez jasne potvrde.
 
-Utrka s predajom rješava se kod dobavljača. Njegov zapis je jedini izvor fizičke istine. Predani nalog odbija otkaz, a otkazani nalog odbija predaju. Ako GLS skenira paket dok otkaz traje, Hub zapisuje sukob za ručnu provjeru umjesto da paket tiho poništi.
+Utrka s predajom rješava se kod dobavljača. Njegov zapis je jedini izvor fizičke istine. Predani nalog odbija otkaz, a otkazani nalog odbija predaju.
+
+GLS sken ima prednost pred otkazom u tijeku:
+
+- **Sken prije oslobađanja robe:** Hub prije svakog zahtjeva dobavljaču ponovno provjeri paket. Kad je sken već zabilježen, dobavljaču ne šalje otkaz. Podnalog ostaje aktivan, roba ostaje skinuta sa zalihe, kupcu se ne upisuje povrat, a otkaz prelazi u **sukob** za ručnu provjeru.
+- **Sken nakon što je dobavljač oslobodio robu:** otkaz također prelazi u sukob. Uz njega se bilježi koji su podnalozi oslobođeni, da se zaliha i pošiljka provjere ručno.
+- **Sken nakon dovršenog otkaza:** otkaz i Woo povrat ostaju kakvi jesu. Hub uz paket bilježi kasni sken i u **GLS simulaciji** prikazuje sukob za ručnu provjeru. Isto vrijedi kad MyGLS izvoz pokaže otkazani paket u dostavi.
+
+Hubov A4 PDF uključuje samo aktivne pakete; poništene naljepnice izostavlja. Povrat otkazanog paketa nosi oznaku paketa u istom Woo upisu. Ako se obrada prekine nakon što je Woo spremio povrat, ponovni pokušaj pronađe taj povrat i samo dovrši evidenciju.
 
 ### Mjesečni obračun
 
@@ -43,7 +51,7 @@ Utrka s predajom rješava se kod dobavljača. Njegov zapis je jedini izvor fizi�
 | Zajednički troškovi | Unos za razdoblje |
 | Podjela | 50/50 nakon zajedničkih troškova; naknada Hogaru samo iz Janova dijela |
 
-Paket ulazi u razdoblje datuma doznake. Dostavljen paket bez doznake i vraćen paket ostaju otvorene stavke i ne ulaze u rezultat. Zaključeno razdoblje sprema se sa SHA-256 sažetkom i više se ne mijenja. Kasna doznaka za zaključeni mjesec prenosi se u prvo otvoreno razdoblje s oznakom izvornog mjeseca. Odobrenje nabave, trošak povrata i povrat kupcu upisuju se kao korekcije u otvoreno razdoblje. Svaka korekcija pokazuje na izvorni paket (`BL-<Woo ID>/P<n>`). Odobrenje ne smije premašiti nabavu iz tog paketa.
+Paket ulazi u razdoblje datuma doznake. Dostavljen paket bez doznake i vraćen paket ostaju otvorene stavke i ne ulaze u rezultat. Zaključeno razdoblje sprema se sa SHA-256 sažetkom i više se ne mijenja. Svaka potvrđena doznaka i svaka korekcija ulaze u točno jedan zaključeni obračun: u prvi koji se zaključi za njihov mjesec ili bilo koji kasniji. Kasna doznaka za zaključeni mjesec i doznaka iz preskočenog ranijeg mjeseca zato prelaze u sljedeći zaključeni obračun, s oznakom izvornog mjeseca. Raniji mjesec ne može se zaključati nakon kasnijeg; njegove stavke već su prenesene. Odobrenje nabave, trošak povrata i povrat kupcu upisuju se kao korekcije u otvoreno razdoblje. Svaka korekcija pokazuje na izvorni paket (`BL-<Woo ID>/P<n>`). Odobrenje ne smije premašiti nabavu iz tog paketa.
 
 Svaki dobavljač dobiva zaseban CSV sa svojim stavkama i saldom, bez kupaca, drugih partnera i Barberlandova rezultata. Pregled je upravljački. Nije račun, eRačun ni nalog za isplatu ([obračuni](../business/settlements.md)).
 
@@ -51,8 +59,8 @@ Svaki dobavljač dobiva zaseban CSV sa svojim stavkama i saldom, bez kupaca, dru
 
 `npm run build` (na Windowsu `py tools/build-plugins.py`) izrađuje u `artifacts/`:
 
-- `barberland-hub-poc-1.0.0-rc.1.zip`
-- `barberland-supplier-poc-1.0.0-rc.1.zip`
+- `barberland-hub-poc-1.0.0-rc.2.zip`
+- `barberland-supplier-poc-1.0.0-rc.2.zip`
 
 Supplier se instalira na svaku dobavljačevu kopiju, a Hub i Supplier na Barberlandovu. Oba zahtijevaju WooCommerce, `BARBERLAND_LOCAL_POC`, lokalno okruženje i adresu `127.0.0.1`. Na javnoj stranici odbijaju aktivaciju. Ključeve i adrese dobavljača postavlja `tools/prepare-peers.py`, a postupak u nastavku ih izrađuje automatski.
 
@@ -127,9 +135,9 @@ Prije svake promjene napravi kopiju baze **samo te instalacije**. Za stvarni Bar
 **Povratak na 0.9.0:**
 
 1. Prvo završi ili ručno riješi svaki otkaz paketa u tijeku. Na Hubu u stanju posla ne smije biti `package_cancellations` sa statusom `cancelling`.
-2. Izradi ZIP-ove 0.9.0 iz zadnjeg commita te verzije: `git worktree add ../bl-0.9.0 1b57307`, zatim u toj mapi `npm run build`. Isključi i obriši oba dodatka 1.0.0-rc.1, pa instaliraj i uključi ZIP-ove 0.9.0.
+2. Izradi ZIP-ove 0.9.0 iz zadnjeg commita te verzije: `git worktree add ../bl-0.9.0 1b57307`, zatim u toj mapi `npm run build`. Isključi i obriši oba dodatka 1.0.0-rc.2, pa instaliraj i uključi ZIP-ove 0.9.0.
 3. Verzija 0.9.0 čita isti zapis i ignorira nova polja: naljepnice, predaje, otkaze paketa i obračune. Ne zna za blokadu predaje. Nakon povratka ne otkazuj narudžbe čiji je dobavljač već potvrdio predaju. Woo povrati za otkazane pakete ostaju zabilježeni na kupčevim narudžbama.
-4. Zaključeni obračuni ostaju u zapisu. Vraćaju se ponovnom instalacijom 1.0.0-rc.1, bez ponovnog izračuna.
+4. Zaključeni obračuni ostaju u zapisu. Vraćaju se ponovnom instalacijom 1.0.0-rc.2, bez ponovnog izračuna.
 
 ## Što ostaje vanjska provjera
 

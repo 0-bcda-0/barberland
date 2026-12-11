@@ -6,11 +6,11 @@ Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proiz
 
 Ažurirano: **11. prosinca 2026.**, Europe/Zagreb.
 
-## 1.0.0-rc.1 — kandidat za ograničeni pilot
+## 1.0.0-rc.2 — kandidat za ograničeni pilot
 
 Hub dijeli narudžbu na podnaloge po dobavljaču i centralno izrađuje GLS naljepnicu. Dobavljač je u svom WooCommerceu ispisuje na A4 (pozicije 1–4) i potvrđuje predaju. Kupac može prije predaje otkazati pojedini paket. Hub iz potvrđenih doznaka izrađuje mjesečni obračun: obvezu po dobavljaču, podjelu 50/50 nakon zajedničkih troškova i korekcije s vezom na izvorni paket. Testno okruženje sada se gradi iz javnog WordPressa i WooCommercea, na Linuxu, macOS-u i Windowsu.
 
-[Kandidat, pokretanje, isključenje i povratak](docs/engineering/pilot-candidate.md) · [Izvještaj](reports/pilot-1.0.0-rc.1.json)
+[Kandidat, pokretanje, isključenje i povratak](docs/engineering/pilot-candidate.md) · [Izvještaj](reports/pilot-1.0.0-rc.2.json)
 
 ## 0.9.0 — referenca klijenta i uvoz GLS statusa
 

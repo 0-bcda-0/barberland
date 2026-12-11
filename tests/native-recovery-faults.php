@@ -42,3 +42,14 @@ if (BARBERLAND_POC_ROLE === 'supplier') {
         return $result;
     }, 10, 3);
 }
+
+if (BARBERLAND_POC_ROLE === 'hub') {
+    // Stop once after Woo saved the package refund and before the Hub recorded its ID.
+    add_action('barberland_poc_package_refund_saved', static function (): void {
+        $directory = getenv('BARBERLAND_POC_FAULT_DIR');
+        $file = $directory ? $directory . '/refund.armed' : null;
+        if ($file && is_file($file) && rename($file, $file . '.fired')) {
+            throw new RuntimeException('Deliberate local interruption after the Woo refund write.');
+        }
+    });
+}

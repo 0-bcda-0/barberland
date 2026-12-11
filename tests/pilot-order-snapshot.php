@@ -73,6 +73,11 @@ echo json_encode([
     'total_minor' => Money::parse((string) $order->get_total()),
     'refunded_minor' => array_sum(array_map(static fn ($refund): int => Money::parse((string) $refund->get_amount()), $order->get_refunds())),
     'package_refunds' => $order->get_meta('_bl_package_refunds'),
+    'customer_note' => $order->get_customer_note(),
+    'refunds' => array_map(static fn ($refund): array => [
+        'id' => $refund->get_id(), 'amount_minor' => Money::parse((string) $refund->get_amount()),
+        'package' => $refund->get_meta('_bl_package_refund'),
+    ], $order->get_refunds()),
     'label_reference' => $order->get_meta('_bl_gls_client_reference'),
     'handover_at' => $order->get_meta('_bl_handover_at'),
     'supplier_orders' => $order->get_meta('_bl_remote_supplier_orders'),

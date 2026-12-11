@@ -104,7 +104,10 @@ final class HubApi
         $order = $this->checkoutOrder($job);
         $existing = $order->get_meta('_bl_package_refunds');
         $existing = is_array($existing) ? $existing : [];
-        $refundId = $existing[$suffix] ?? null;
+        $marker = $ref . '/' . $suffix;
+        // The refund carries its own package marker, written in the same Woo save. A retry after an
+        // interruption between that save and the bookkeeping below finds it instead of refunding twice.
+        $refundId = $existing[$suffix] ?? self::packageRefund($order, $marker);
         if (!$refundId) {
             $quantities = [];
             foreach (PackageCancellation::package($job, $suffix)['lines'] as $line) {
@@ -122,15 +125,30 @@ final class HubApi
             if ($quantities) {
                 throw new \RuntimeException('Woo order does not contain the cancelled package.');
             }
-            $refund = wc_create_refund([
-                'order_id' => $order->get_id(), 'amount' => Money::decimal($cancellation['goods_minor']),
-                'reason' => 'Otkazan paket ' . $suffix . ' prije predaje (pouzeće se ne naplaćuje).',
-                'line_items' => $items, 'refund_payment' => false, 'restock_items' => false,
-            ]);
+            $orderId = $order->get_id();
+            $tag = static function ($refund, array $args) use ($marker, $orderId): void {
+                if ((int) $args['order_id'] === $orderId) {
+                    $refund->update_meta_data('_bl_package_refund', $marker);
+                }
+            };
+            add_action('woocommerce_create_refund', $tag, 10, 2);
+            try {
+                $refund = wc_create_refund([
+                    'order_id' => $orderId, 'amount' => Money::decimal($cancellation['goods_minor']),
+                    'reason' => 'Otkazan paket ' . $suffix . ' prije predaje (pouzeće se ne naplaćuje).',
+                    'line_items' => $items, 'refund_payment' => false, 'restock_items' => false,
+                ]);
+            } finally {
+                remove_action('woocommerce_create_refund', $tag, 10);
+            }
             if (is_wp_error($refund)) {
                 throw new \RuntimeException('Woo refund failed.');
             }
             $refundId = $refund->get_id();
+            do_action('barberland_poc_package_refund_saved', $refundId, $marker);
+            $order = wc_get_order($orderId);
+        }
+        if (($existing[$suffix] ?? null) !== $refundId) {
             $existing[$suffix] = $refundId;
             $order->update_meta_data('_bl_package_refunds', $existing);
             $order->save();
@@ -139,6 +157,21 @@ final class HubApi
             $state['jobs'][$ref]['package_cancellations'][$suffix]['refund_id'] = $refundId;
             return $state['jobs'][$ref];
         });
+    }
+
+    private static function packageRefund(\WC_Order $order, string $marker): ?int
+    {
+        $refunds = wc_get_orders(['type' => 'shop_order_refund', 'parent' => $order->get_id(), 'limit' => -1]);
+        $found = [];
+        foreach ($refunds as $refund) {
+            if ($refund->get_meta('_bl_package_refund') === $marker) {
+                $found[] = $refund->get_id();
+            }
+        }
+        if (count($found) > 1) {
+            throw new \LogicException('Paket ima više Woo povrata; potrebna je ručna provjera.');
+        }
+        return $found[0] ?? null;
     }
 
     public function settlement(string $period, array $options, bool $close = false): array
@@ -237,11 +270,10 @@ final class HubApi
         if ($job['status'] !== 'committed') {
             throw new \DomainException('Poništena naljepnica više se ne može preuzeti.');
         }
-        $shipments = $job['shipments'] ?? [];
-        foreach ($shipments as $suffix => &$shipment) {
-            $shipment['client_reference'] ??= ShipmentSimulation::clientReference($job['woo_order_id'], $suffix);
+        $shipments = ShipmentSimulation::printable($job);
+        if (!$shipments) {
+            throw new \DomainException('Narudžba nema aktivnih naljepnica.');
         }
-        unset($shipment);
         return ShipmentSimulation::labelPdf($shipments, $position);
     }
 
