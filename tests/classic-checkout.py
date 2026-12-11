@@ -723,9 +723,13 @@ def supplier_desk_in_browser(supplier, order_id, expected_pdf):
     before = inspect_order(role, order_id)
     note = 'BL provjera spremanja ' + secrets.token_hex(4)
     forms = Forms.parse(session.open(url, timeout=60).read().decode())
-    saved = forms.click(session, url, 'name=save', excerpt=note)
-    saved.read()
+    saved = forms.click(session, url, 'name=save', customer_note=note)
+    saved_page = saved.read().decode(errors='replace')
     after = inspect_order(role, order_id)
+    if after['customer_note'] != note or after['status'] != before['status']:
+        (args.output / 'woo-save-debug.json').write_text(json.dumps(
+            {'url': saved.url, 'before': before, 'after': after}, ensure_ascii=False, indent=1, default=str))
+        (args.output / 'woo-save-response.html').write_text(saved_page, encoding='utf-8')
     check(after['customer_note'] == note and after['status'] == before['status'] and after['lines'] == before['lines']
           and after['total_minor'] == before['total_minor'],
           'Woo still saves the supplier order from the same screen, with status and lines unchanged')
