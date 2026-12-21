@@ -18,9 +18,11 @@ require_once __DIR__ . '/includes/ErpStockGuard.php';
 require_once __DIR__ . '/includes/SupplierApi.php';
 require_once __DIR__ . '/includes/Shop.php';
 require_once __DIR__ . '/includes/SupplierDesk.php';
+require_once __DIR__ . '/includes/SelectedCatalogueAdmin.php';
 add_action('plugins_loaded', static function (): void {
     if (Protocol::role('hub') || Protocol::role('supplier')) Shop::register();
     ErpStockGuard::register();
+    SelectedCatalogueAdmin::register();
 }, 25);
 add_action('rest_api_init', static function (): void { if (Protocol::role('supplier')) (new SupplierApi())->register(); });
 

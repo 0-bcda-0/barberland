@@ -1058,7 +1058,16 @@ def selected_catalogue():
         result = subprocess.check_output([php, repo / 'tests/selected-native.php', config[role]['site'], phase],
                                          env={**os.environ, 'BL_SELECTED_KEY': key, **extra}, text=True)
         return json.loads(result.splitlines()[-1])
+    def configure(role, seed):
+        session = admin(role)
+        url = origins[role] + '/wp-admin/admin.php?page=barberland-selected-catalogue'
+        page = session.open(url,timeout=60).read().decode()
+        invalid = Forms.parse(page).click(session,url,'Spremi odabir',bl_selected_items='0;INVALID;63.00;zg;yes').read().decode()
+        check('notice-error' in invalid and not api(role,'catalog')['items'], 'Invalid selection leaves source catalogue empty')
+        saved = Forms.parse(invalid).click(session,url,'Spremi odabir',bl_selected_items=seed['selection']).read().decode()
+        check('Odabir spremljen.' in saved and len(api(role,'catalog')['items'])==2, 'Woo administrator approves explicit products and costs with a protected form')
     seed = phase('supplier', 'seed')
+    configure('supplier',seed)
     imported = phase('hub', 'import', BL_SELECTED_ITEMS=seed['lines'])
     keys = ['BLITEM-mock-a-' + str(id) for id in seed['ids']]
     projection = until(lambda: (p if all(k in p for k in keys) else None)
@@ -1084,6 +1093,7 @@ def selected_catalogue():
     wait_job(job['reference'],'cancelled')
     check([api('supplier','catalog')['items'][k]['quantity'] for k in keys] == [8,4], 'Cancelling restores both actual source stocks')
     seed_b = phase('supplier_b', 'seed')
+    configure('supplier_b',seed_b)
     imported_b = phase('hub', 'import', BL_SELECTED_ITEMS=seed_b['lines'], BL_SELECTED_ORIGIN=origins['supplier_b'])
     key_b = 'BLITEM-mock-b-' + str(seed_b['ids'][0])
     projection = until(lambda: (p if key_b in p else None) if (p := api('hub','projection')['products']) else None)
@@ -1104,6 +1114,21 @@ def selected_catalogue():
     wait_job(job['reference'],'cancelled')
     check(api('supplier','catalog')['items'][keys[0]]['quantity']==8 and api('supplier_b','catalog')['items'][key_b]['quantity']==8,
           'Cancellation restores stock on both separate suppliers')
+    phase('supplier','sku',BL_SELECTED_ID=str(seed['ids'][0]),BL_SELECTED_SKU='SEL-CHANGED')
+    until(lambda: api('hub','jobs').get('source_sync_failed'))
+    check(True, 'A source identity change makes the selected catalogue fail closed')
+    refused(lambda: api('hub','jobs',{'reference':'stale-catalogue-'+secrets.token_hex(5),'cart':{keys[0]:1}}),409,
+            'No new reservation is queued from a failed catalogue snapshot')
+    phase('supplier','sku',BL_SELECTED_ID=str(seed['ids'][0]),BL_SELECTED_SKU='SEL-WAX')
+    until(lambda: api('hub','jobs').get('source_sync_failed') is None)
+    check(True, 'A fresh verified snapshot reopens the catalogue')
+    session = admin('supplier_b')
+    url = origins['supplier_b'] + '/wp-admin/admin.php?page=barberland-selected-catalogue'
+    html = session.open(url,timeout=60).read().decode()
+    Forms.parse(html).click(session,url,'Spremi odabir',bl_selected_items='').read()
+    until(lambda: key_b not in api('hub','jobs')['catalogue'])
+    check(api('hub','projection')['products'][key_b]['quantity']==0 and api('hub','jobs/'+job['reference'])['status']=='cancelled',
+          'Delisting removes the product from sale, sets local stock zero, and retains order history')
     report={'passed':checks,'selected_catalogue':True,'hpos':os.getenv('BARBERLAND_NATIVE_HPOS')=='1','production_requests':0}
     (args.output/'selected-catalogue.json').write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report),flush=True)

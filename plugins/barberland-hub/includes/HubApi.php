@@ -189,7 +189,7 @@ final class HubApi
     public function projection():array
     {
         $s=$this->repo->read()['state'];$result=[];
-        foreach($s['products'] as $sku=>$id){$p=wc_get_product($id);$result[$sku]=['id'=>$id,'name'=>$p->get_name(),'description'=>$p->get_description(),'price'=>$p->get_price(),'quantity'=>$p->get_stock_quantity(),'image_id'=>$p->get_image_id(),'image_url'=>wp_get_attachment_url($p->get_image_id())];}
+        foreach($s['products'] as $sku=>$id){$p=wc_get_product($id);if(!$p)continue;$result[$sku]=['id'=>$id,'name'=>$p->get_name(),'description'=>$p->get_description(),'price'=>$p->get_price(),'quantity'=>$p->get_stock_quantity(),'image_id'=>$p->get_image_id(),'image_url'=>wp_get_attachment_url($p->get_image_id())];}
         return ['revision'=>$s['source_revision'],'products'=>$result];
     }
     public function sync(array $b):array
@@ -278,8 +278,21 @@ final class HubApi
                 $catalogue[$sku]['location_id'] = $entry['supplier_id'] . ':' . $entry['location_id'];
                 $products[$sku] = $target->get_id();
             }
+            // Delisted sources are no longer available on the storefront. Keep the order journal.
+            foreach (array_diff_key($current['catalogue'], $catalogue) as $sku => $old) {
+                $product = wc_get_product($old['hub_product_id'] ?? 0);
+                if ($product && $product->get_meta('_bl_remote_source') === $sku) {
+                    $product->set_stock_quantity(0);
+                    $product->set_stock_status('outofstock');
+                    $product->save();
+                }
+            }
             // Keep historical product pointers so an in-flight job can still complete after delisting.
             $this->repo->transact(static function (array &$state) use ($snapshot, $hash, $catalogue, $products): void {
+                if ($snapshot['revision'] > $state['source_revision']) {
+                    $state['source_synced_at'] = time();
+                    unset($state['source_sync_failed']);
+                }
                 $state['source_revision'] = $snapshot['revision'];
                 $state['source_revisions'] = $snapshot['source_revisions'];
                 $state['source_hash'] = $hash;
@@ -288,6 +301,13 @@ final class HubApi
             });
             return ['revision'=>$snapshot['revision'], 'products'=>$products];
         });
+    }
+
+    public function selectedSyncFailed(): void
+    {
+        if (CatalogueContract::enabled()) {
+            $this->repo->transact(static function (array &$state): void { $state['source_sync_failed'] = true; });
+        }
     }
 
     private function checkSourceRevisions(array $snapshot, array $state): void
@@ -409,6 +429,9 @@ final class HubApi
         $ref=Protocol::reference($b['reference']??null);$cart=Protocol::cart($b['cart']??null);if(strlen($ref)>80)throw new \InvalidArgumentException('Hub reference is too long.');$hash=hash('sha256',wp_json_encode($cart));$expected=$b['expected_plan_hash']??null;if($expected!==null&&(!is_string($expected)||!preg_match('/^[a-f0-9]{64}$/D',$expected)))throw new \InvalidArgumentException('Invalid plan hash.');
         $job = $this->repo->transact(static function(array &$s)use($ref,$cart,$hash,$expected,$checkout){
             if(isset($s['jobs'][$ref])){if($s['jobs'][$ref]['hash']!==$hash || ($expected!==null && $expected!==hash('sha256',wp_json_encode($s['jobs'][$ref]['plan']))))throw new \DomainException('Cart reference conflict.');if($checkout && ($s['jobs'][$ref]['checkout_order_id'] ?? null)!==$checkout->get_id())throw new \DomainException('Ova potvrda kupnje već je poslana.');return $s['jobs'][$ref];}
+            if (CatalogueContract::enabled() && !CatalogueContract::fresh($s,time())) {
+                throw new \DomainException('Dobavljačka raspoloživost nije svježe potvrđena. Pokušajte kasnije.');
+            }
             $plan=self::quote($s['catalogue'],$cart);$parts=[];if($expected!==null&&!hash_equals($expected,hash('sha256',wp_json_encode($plan))))throw new \DomainException('Offer changed; preview again.');
             foreach ($plan['packages'] as $package) {
                 $direct = $package['mode'] === 'direct';

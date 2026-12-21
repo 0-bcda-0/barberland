@@ -52,7 +52,7 @@ def last_json(command, key=None):
 node = shutil.which('node') or 'node'
 domain = last_json([node, 'tools/run-php.mjs', 'tests/domain.php'], 'passed')
 mygls = last_json([node, 'tools/run-php.mjs', 'tests/mygls-pilot.php'], 'passed')
-for test in ['catalogue-contract', 'selected-catalogue', 'selected-transport', 'tracking-safety']:
+for test in ['catalogue-contract', 'selected-catalogue', 'selected-transport', 'selected-admin', 'tracking-safety']:
     last_json([node, 'tools/run-php.mjs', 'tests/' + test + '.php'], 'passed')
 last_json([sys.executable, 'tests/reproducible-build.py'], 'passed')
 source = work / 'src'

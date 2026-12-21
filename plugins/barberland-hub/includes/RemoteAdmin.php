@@ -15,7 +15,11 @@ final class RemoteAdmin
     }
     private function preview(array $cart):array
     {
-        return HubApi::quote((new HubApi())->listing()['catalogue'], $cart);
+        $state=(new HubApi())->listing();
+        if (CatalogueContract::enabled() && !CatalogueContract::fresh($state,time())) {
+            throw new \DomainException('Dobavljačka raspoloživost nije svježe potvrđena.');
+        }
+        return HubApi::quote($state['catalogue'], $cart);
     }
     public function handle():void
     {

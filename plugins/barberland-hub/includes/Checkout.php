@@ -40,7 +40,9 @@ final class Checkout
     {
         $key = $product->get_meta('_bl_remote_source');
         if (!is_string($key) || !CatalogueContract::validKey($key)) return false;
-        $entry = (new HubApi())->listing()['catalogue'][$key] ?? null;
+        $state = (new HubApi())->listing();
+        if (!CatalogueContract::fresh($state,time())) return false;
+        $entry = $state['catalogue'][$key] ?? null;
         return $entry && ($entry['hub_product_id'] ?? null) === $product->get_id()
             && $entry['quantity'] > 0 && $product->get_status() === 'publish'
             && CatalogueContract::matches((array) $product->get_meta('_bl_catalog_source'), $entry['origin'], $entry);

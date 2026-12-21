@@ -33,4 +33,8 @@ $source = ['origin'=>'http://127.0.0.1:9448','id'=>42,'sku'=>'SKU1','ean'=>'EAN1
 check(CatalogueContract::matches($source,'http://127.0.0.1:9448',$entry), 'Exact source matches imported article');
 check(!CatalogueContract::matches($source,'http://127.0.0.1:9449',$entry), 'Wrong supplier origin rejected');
 check(!CatalogueContract::matches($source,'http://127.0.0.1:9448',array_replace($entry,['identifier'=>'OTHER'])), 'Changed source identifier rejected');
+check(CatalogueContract::fresh(['source_synced_at'=>1000],1060), 'Recent selected snapshot usable');
+check(!CatalogueContract::fresh(['source_synced_at'=>1000],1121), 'Expired snapshot blocked');
+check(!CatalogueContract::fresh(['source_synced_at'=>1000,'source_sync_failed'=>true],1001), 'Failed source verification blocks checkout');
+check(!CatalogueContract::fresh([],1000) && !CatalogueContract::fresh(['source_synced_at'=>1001],1000), 'Missing or future timestamp unavailable');
 echo json_encode(['passed'=>$count,'scope'=>'catalogue contract']).PHP_EOL;

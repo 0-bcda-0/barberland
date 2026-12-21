@@ -266,7 +266,7 @@ final class ShipmentAdmin
         printf('<label>Lozinka <input name="mygls_password" type="password" value="" autocomplete="new-password" placeholder="%s"></label> ',
             esc_attr(isset($settings['password']) ? 'spremljena; prazno je zadržava' : ''));
         echo '<label>Okruženje <select name="mygls_environment">';
-        foreach (['test' => 'MyGLS test', 'production' => 'MyGLS produkcija'] as $value => $label) {
+        foreach (['test' => 'MyGLS test'] as $value => $label) {
             printf('<option value="%s"%s>%s</option>', esc_attr($value), selected($settings['environment'] ?? 'test', $value, false), esc_html($label));
         }
         echo '</select></label></p><p><label><input type="checkbox" name="mygls_clear" value="1"> Obriši postavke i zaustavi praćenje</label></p>';

@@ -15,7 +15,6 @@ final class MyGlsTracker
     private const LAST = 'barberland_hub_mygls_api_last';
     public const ENDPOINTS = [
         'test' => 'https://api.test.mygls.hr/ParcelService.svc/json/',
-        'production' => 'https://api.mygls.hr/ParcelService.svc/json/',
     ];
 
     public static function register(): void
@@ -33,7 +32,7 @@ final class MyGlsTracker
     public static function configured(): bool
     {
         $settings = self::settings();
-        return ($settings['client'] ?? 0) > 0 && ($settings['username'] ?? '') !== '' && ($settings['password'] ?? '') !== '';
+        return ($settings['environment'] ?? '') === 'test' && ($settings['client'] ?? 0) > 0 && ($settings['username'] ?? '') !== '' && ($settings['password'] ?? '') !== '';
     }
 
     public static function schedule(): void
@@ -101,7 +100,7 @@ final class MyGlsTracker
                     static function (string $method, string $body) use ($endpoint, &$requests): ?array {
                         ++$requests;
                         $response = wp_remote_post($endpoint . $method, [
-                            'headers' => ['Content-Type' => 'application/json'], 'body' => $body, 'timeout' => 30,
+                            'headers' => ['Content-Type' => 'application/json'], 'body' => $body, 'timeout' => 30, 'redirection' => 0, 'sslverify' => true,
                         ]);
                         if (is_wp_error($response)) {
                             throw new \RuntimeException('MyGLS nije dostupan: ' . $response->get_error_message());

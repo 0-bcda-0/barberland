@@ -65,7 +65,9 @@ final class OrderQueue
             }
             $hub->sync($snapshot);
         } catch (\Exception $error) {
-            // Next sweep retries; catalogue downtime must not prevent cancellation.
+            // Fail closed for new selected purchases, without blocking existing cancellations.
+            try { $hub->selectedSyncFailed(); } catch (\Exception $ignored) {}
+            // Next sweep retries.
         }
     }
 

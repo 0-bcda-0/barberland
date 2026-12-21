@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node tools/run-php.mjs tests/domain.php",
     "test:mygls": "node tools/run-php.mjs tests/mygls-pilot.php",
-    "test:rc3": "node tools/run-php.mjs tests/catalogue-contract.php && node tools/run-php.mjs tests/selected-catalogue.php && node tools/run-php.mjs tests/selected-transport.php && node tools/run-php.mjs tests/tracking-safety.php && python3 tests/reproducible-build.py",
+    "test:rc3": "node tools/run-php.mjs tests/catalogue-contract.php && node tools/run-php.mjs tests/selected-catalogue.php && node tools/run-php.mjs tests/selected-transport.php && node tools/run-php.mjs tests/selected-admin.php && node tools/run-php.mjs tests/tracking-safety.php && python3 tests/reproducible-build.py",
     "build": "python3 tools/build-plugins.py",
     "local": "node tools/start-local.mjs",
     "peers": "node tools/start-peers.mjs"

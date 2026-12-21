@@ -55,6 +55,13 @@ final class CatalogueContract
         return defined('BARBERLAND_POC_SELECTED_CATALOGUE') && BARBERLAND_POC_SELECTED_CATALOGUE === true;
     }
 
+    /** Local queue sweeps every five seconds; do not sell from an unverified stale snapshot. */
+    public static function fresh(array $state, int $now): bool
+    {
+        $at = $state['source_synced_at'] ?? null;
+        return is_int($at) && $at <= $now && $now - $at <= 120 && empty($state['source_sync_failed']);
+    }
+
     public static function key(string $supplier, int $id): string
     {
         if (!preg_match('/^[a-z][a-z0-9-]{0,23}$/D', $supplier) || $id < 1) {
