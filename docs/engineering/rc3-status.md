@@ -41,4 +41,19 @@ Nemoj kopirati lokalne konfiguracije, MU pluginove ili sintetičke profile na st
 4. Pohrana: razdvojiti posao/rezervacije/pakete i obračune od jedne rastuće JSON evidencije; migracija i povratak, konkurentni rad, opterećenje, audit/retencija i kontrola pristupa.
 5. Dokazi: stvarna GLS referenca, izvještaj doznake, zbirni bankovni priljev, Synesis i dogovoreni troškovi partnera traže korisnikove anonimizirane uzorke ili zasebno dopuštenje za testni račun. Produkcijsku spremnost ne proglašavati na osnovi simulacija.
 
-Prolazi u izvještaju razlikuju regresijsku bazu od provjera novog koda. CI definicija je dodana; pokretanje i rezultat na GitHubu zasebno se provjeravaju.
+[Lokalni izvještaj provjera RC.3](../../reports/pilot-1.0.0-rc.3.json). Prolazi u izvještaju razlikuju regresijsku bazu od provjera novog koda. CI definicija je dodana; pokretanje i rezultat na GitHubu zasebno se provjeravaju.
+
+### Sljedeći tehnički redoslijed i kriteriji prolaza
+
+| Gate | Kriterij koji mora biti dokazan lokalno prije stvarnog pilota |
+| --- | --- |
+| Profili i transport | Sintetički HTTPS peerovi s različitim ključevima, odbijanje krivog ključa/origina/preusmjeravanja, rotacija s ograničenim preklapanjem, replay i nedostupan partner; nijedan automatski poziv stvarnom partneru. |
+| Odabrani inventar | Autoritativni Woo model uključuje zasebnu zalihu izabrane varijacije, lokalnu prodaju na izvoru, konkurenciju za posljednji komad i ERP neslaganje; nijedna rezervacija na zastarjeloj ili neautoriziranoj robi. |
+| GLS | Povezati potvrđeni Hub paket i profil polazišta s trajnim MyGLS zapisom; jedan prepare, isti parcel ID za sva četiri A4 ispisa, nepoznati ishod zaustavlja ponovno kreiranje; poništavanje adresnice potvrđeno prije oslobađanja paketa. Kupcu i dobavljaču ne prikazivati simulaciju kao stvarnu adresnicu. |
+| Pohrana | Verzijska migracija postojećeg dnevnika u transakcijske tablice uz jedinstvene reference i audit. Usporediti zbrojeve i statuse prije/poslije migracije i povrata; obuhvatiti paralelne poslove, parcijalne kvarove i više tisuća sintetičkih narudžbi. |
+| Operativa | Uočljiva greška sinkronizacije, starost reda, zastoji naljepnica, konflikt nakon otkaza, neusklađeni COD; dokumentirani postupci oporavka, bez spremanja tajni ili osobnih podataka u testni izvještaj. |
+| Vanjske provjere | Anonimizirani GLS/Synesis/bankovni uzorci ili zasebno odobren testni partner i račun. Dokazi o stvarnom toku, bez dodira živih webshopova u ovoj sesiji. |
+
+Dodatne poznate granice: Bridge i dalje ima ograničeni izbor do tri artikla po profilu, POC košarica najviše pet različitih artikala i pet komada po artiklu. Odabrani način ne pokriva još istodobnu gostujuću prodaju na dobavljačevoj Woo blagajni, varijacije koje dijele roditeljevu zalihu, ni automatsko poništavanje svih prethodno rezerviranih dijelova pri svakoj vrsti novog konflikta. Postojeće regresije s fixture artiklima nisu dokaz za te scenarije. Prije produkcije treba i strukturirane kodove grešaka, umjesto zaključivanja o ishodu rezervacije prema tekstu poruke.
+
+Ne zaobilaziti lokalni zaštitni uvjet samo zato što je kandidat preimenovan u RC.3. Konfiguracijski primjer izoliranih peerova nije konfiguracija stvarnih dobavljača.
