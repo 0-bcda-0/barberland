@@ -49,7 +49,7 @@ final class Protocol
     public static function cart(mixed $value): array
     {
         if (!is_array($value)||!$value||count($value)>5) throw new \InvalidArgumentException('Invalid cart.');
-        foreach($value as $sku=>$qty) if(!is_string($sku)||!isset(Fixtures::catalogue()[$sku])||!is_int($qty)||$qty<1||$qty>5) throw new \InvalidArgumentException('Invalid fixture or quantity.');
+        foreach($value as $sku=>$qty) if(!is_string($sku)||(!isset(Fixtures::catalogue()[$sku])&&!CatalogueContract::validKey($sku))||!is_int($qty)||$qty<1||$qty>5) throw new \InvalidArgumentException('Invalid fixture or quantity.');
         ksort($value);return $value;
     }
 

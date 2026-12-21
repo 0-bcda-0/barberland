@@ -17,8 +17,37 @@ final class LocalSupplierClient
         'mock-c' => 'http://127.0.0.1:9450',
     ];
 
+    public static function origins(): array
+    {
+        if (!CatalogueContract::enabled()) return self::ORIGINS;
+        $origins = defined('BARBERLAND_POC_SUPPLIER_ORIGINS') ? BARBERLAND_POC_SUPPLIER_ORIGINS : [];
+        $keys = defined('BARBERLAND_POC_SUPPLIER_KEYS') ? BARBERLAND_POC_SUPPLIER_KEYS : [];
+        return self::validateOrigins($origins, $keys);
+    }
+
+    /** Explicitly configured local peers must have independent origins and authentication keys. */
+    public static function validateOrigins(mixed $origins, mixed $keys): array
+    {
+        if (!is_array($origins) || !$origins || !is_array($keys)
+            || array_diff_key($origins, $keys) || array_diff_key($keys, $origins)) {
+            throw new \InvalidArgumentException('Local supplier profiles and keys must match.');
+        }
+        foreach ($origins as $id=>$origin) {
+            CatalogueContract::key($id, 1);
+            if (!is_string($origin) || !preg_match('~^http://127[.]0[.]0[.]1:([1-9][0-9]{0,4})$~D', $origin, $match)
+                || (int)$match[1] > 65535 || !is_string($keys[$id]) || strlen($keys[$id]) < 32) {
+                throw new \InvalidArgumentException('Only isolated loopback supplier profiles are supported.');
+            }
+        }
+        if (count(array_unique($origins)) !== count($origins) || count(array_unique($keys)) !== count($keys)) {
+            throw new \InvalidArgumentException('Supplier origins and keys must be distinct.');
+        }
+        return $origins;
+    }
+
     public static function origin(string $supplier): string
     {
+        if (CatalogueContract::enabled()) return self::origins()[$supplier] ?? throw new \InvalidArgumentException('Unknown local supplier.');
         return defined('BARBERLAND_POC_SUPPLIER_KEYS')
             ? self::ORIGINS[$supplier] ?? throw new \InvalidArgumentException('Unknown local supplier.')
             : self::ORIGIN;
@@ -26,12 +55,27 @@ final class LocalSupplierClient
 
     public function catalogue(): array
     {
-        if (!defined('BARBERLAND_POC_SUPPLIER_KEYS')) {
+        if (!CatalogueContract::enabled() && !defined('BARBERLAND_POC_SUPPLIER_KEYS')) {
             return $this->request('GET', 'catalog');
         }
         $items = $revisions = [];
-        foreach (self::ORIGINS as $supplier => $origin) {
+        foreach (self::origins() as $supplier => $origin) {
             $snapshot = $this->request('GET', 'catalog', null, $supplier);
+            if (CatalogueContract::enabled()) {
+                if (($snapshot['source_id'] ?? null) !== $supplier || ($snapshot['origin'] ?? null) !== $origin
+                    || !is_int($snapshot['revision'] ?? null) || $snapshot['revision'] < 0 || !is_array($snapshot['items'] ?? null)) {
+                    throw new \RuntimeException('Supplier snapshot identity mismatch.');
+                }
+                foreach ($snapshot['items'] as $sku=>$entry) {
+                    if (!is_array($entry) || !is_int($entry['id'] ?? null) || $sku !== CatalogueContract::key($supplier, $entry['id'])
+                        || ($entry['supplier_id'] ?? null) !== $supplier || isset($items[$sku])) {
+                        throw new \RuntimeException('Supplier item identity mismatch.');
+                    }
+                    $items[$sku] = $entry;
+                }
+                $revisions[$supplier] = $snapshot['revision'];
+                continue;
+            }
             $expected = array_filter(Fixtures::catalogue(), static fn ($item) => $item['supplier_id'] === $supplier);
             if (($snapshot['source_id'] ?? null) !== $supplier || !is_int($snapshot['revision'] ?? null)
                 || $snapshot['revision'] < 0 || !is_array($snapshot['items'] ?? null)

@@ -28,6 +28,7 @@ parser.add_argument('--erp-guard', action='store_true', help='Exercise Woo REST 
 parser.add_argument('--cod-remittance', action='store_true', help='Exercise financial reconciliation separately from package tracking')
 parser.add_argument('--invoice-boundary', action='store_true', help='Inspect the stored buyer order and two operational suborders')
 parser.add_argument('--pilot-rc', action='store_true', help='Supplier label desk, handover lock, package cancellation and monthly statement')
+parser.add_argument('--selected-catalogue', action='store_true')
 args = parser.parse_args()
 if (args.race_barrier or args.invoice_boundary or args.erp_guard or args.pilot_rc) and not os.getenv('BARBERLAND_NATIVE_PHP'):
     raise SystemExit('The parallel checkout and invoice checks require native PHP and MariaDB.')
@@ -801,8 +802,8 @@ def mygls_api_tracking(reference):
     asked = [json.loads(json.loads(line)['body'])['ParcelNumberList'] for line in log_file.read_text().splitlines()
              if json.loads(line)['method'] == 'GetParcelListStatuses']
     check(api('hub', 'jobs/' + reference)['shipments'] == shipments and asked
-          and numbers[first] in asked[0] and numbers[second] not in asked[0],
-          'A repeated check changes nothing; the parcel in transit is asked again, the delivered one is not')
+          and numbers[first] in asked[0] and numbers[second] in asked[0],
+          'A repeated check changes nothing; the parcel in transit is asked again, the delivered one remains observable for returns')
     html = Forms.parse(page()).click(session, page_url, 'Spremi MyGLS postavke', mygls_clear='1').read().decode()
     check('Praćenje je isključeno' in html and 'Provjeri MyGLS sada' not in html,
           'Clearing the settings removes the API user and stops the scheduled check')
@@ -1050,6 +1051,64 @@ def native_race(ref, product_id):
         args.race_barrier.unlink(missing_ok=True)
 
 
+def selected_catalogue():
+    key = secrets.token_hex(32)
+    php = os.environ['BARBERLAND_NATIVE_PHP']
+    def phase(role, phase, **extra):
+        result = subprocess.check_output([php, repo / 'tests/selected-native.php', config[role]['site'], phase],
+                                         env={**os.environ, 'BL_SELECTED_KEY': key, **extra}, text=True)
+        return json.loads(result.splitlines()[-1])
+    seed = phase('supplier', 'seed')
+    imported = phase('hub', 'import', BL_SELECTED_ITEMS=seed['lines'])
+    keys = ['BLITEM-mock-a-' + str(id) for id in seed['ids']]
+    projection = until(lambda: (p if all(k in p for k in keys) else None)
+                       if (p := api('hub','projection')['products']) else None, timeout=180)
+    check(all(projection[k]['id'] == imported['ids'][str(id)] for k, id in zip(keys,seed['ids'])), 'Hub binds the actual imported Woo products, not duplicate fixtures')
+    check(all(projection[k]['price'] in ('90','90.00') and projection[k]['description']=='Barberland editable description' for k in keys),
+          'Selected catalogue preserves local sale price and description')
+    source = api('supplier','catalog')['items']
+    check(all(k in source for k in keys) and [source[k]['quantity'] for k in keys] == [8,4], 'Supplier exports managed simple and variation stock')
+    refused(lambda: api('supplier_b','reserve',{'reference':'wrong-peer-' + secrets.token_hex(5),'cart':{keys[0]:1},'expected_costs':{keys[0]:6300}}), 400, 'Other peer cannot reserve selected product')
+    refused(lambda: api('supplier','reserve',{'reference':'wrong-cost-' + secrets.token_hex(5),'cart':{keys[0]:1},'expected_costs':{keys[0]:1}}), 409, 'Changed wholesale price rejected')
+    client, html, fields = prepared('hub',[projection[keys[0]]['id'],projection[keys[1]]['id']])
+    check('bl_offer' in fields and '180.00' in html, 'Actual Woo guest checkout previews imported articles')
+    result = buy('hub',client,fields)
+    check(result.get('result')=='success', 'Selected guest purchase accepted: ' + json.dumps(result))
+    job = wait_job('checkout-'+fields['bl_attempt'],'committed')
+    check(job['woo_order_id']==result['order_id'] and job['plan']['total_minor']==18000 and len(job['supplier_orders'])==1,
+          'Selected products commit on correct supplier and customer order')
+    check([api('supplier','catalog')['items'][k]['quantity'] for k in keys] == [7,3], 'Both actual source Woo stocks reduce once')
+    response = client.open(result['redirect'],timeout=40)
+    nonce = Inputs.parse(response.read().decode())['bl_cancel']
+    client.open(result['redirect'],urllib.parse.urlencode({'bl_cancel':nonce}).encode(),timeout=40).close()
+    wait_job(job['reference'],'cancelled')
+    check([api('supplier','catalog')['items'][k]['quantity'] for k in keys] == [8,4], 'Cancelling restores both actual source stocks')
+    seed_b = phase('supplier_b', 'seed')
+    imported_b = phase('hub', 'import', BL_SELECTED_ITEMS=seed_b['lines'], BL_SELECTED_ORIGIN=origins['supplier_b'])
+    key_b = 'BLITEM-mock-b-' + str(seed_b['ids'][0])
+    projection = until(lambda: (p if key_b in p else None) if (p := api('hub','projection')['products']) else None)
+    check(projection[key_b]['id'] == imported_b['ids'][str(seed_b['ids'][0])] and projection[key_b]['id'] != projection[keys[0]]['id'],
+          'Equal source IDs and SKU on different peers remain distinct Woo products')
+    client, html, fields = prepared('hub',[projection[keys[0]]['id'],projection[key_b]['id']])
+    result = buy('hub',client,fields)
+    check(result.get('result')=='success', 'Selected products from two peers can be purchased together')
+    job = wait_job('checkout-'+fields['bl_attempt'],'committed')
+    check(set(job['supplier_orders'])=={'mock-a','mock-b'} and len(job['plan']['packages'])==2
+          and sum(p['cod_minor'] for p in job['plan']['packages'])==18000,
+          'Equal location names never merge independent suppliers or duplicate COD')
+    check(api('supplier','catalog')['items'][keys[0]]['quantity']==7 and api('supplier_b','catalog')['items'][key_b]['quantity']==7,
+          'Both different source databases deduct exactly one unit')
+    receipt = client.open(result['redirect'],timeout=40).read().decode()
+    nonce = Inputs.parse(receipt)['bl_cancel']
+    client.open(result['redirect'],urllib.parse.urlencode({'bl_cancel':nonce}).encode(),timeout=40).close()
+    wait_job(job['reference'],'cancelled')
+    check(api('supplier','catalog')['items'][keys[0]]['quantity']==8 and api('supplier_b','catalog')['items'][key_b]['quantity']==8,
+          'Cancellation restores stock on both separate suppliers')
+    report={'passed':checks,'selected_catalogue':True,'hpos':os.getenv('BARBERLAND_NATIVE_HPOS')=='1','production_requests':0}
+    (args.output/'selected-catalogue.json').write_text(json.dumps(report,indent=2)+'\n')
+    print(json.dumps(report),flush=True)
+
+
 def run():
     deadline = time.monotonic() + 80
     while time.monotonic() < deadline:
@@ -1060,6 +1119,10 @@ def run():
             pass
     else:
         raise AssertionError('Local sites did not start')
+
+    if args.selected_catalogue:
+        selected_catalogue()
+        return
 
     def first_projection():
         # Freshly started local PHP workers can stall briefly on Windows; only the first read retries.

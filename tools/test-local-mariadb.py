@@ -24,7 +24,10 @@ parser.add_argument('--cod-remittance', action='store_true', help='Validate a sy
 parser.add_argument('--invoice-boundary', action='store_true', help='Compare the buyer and supplier orders in the five-unit pilot')
 parser.add_argument('--split-suppliers', action='store_true', help='Use a separate Woo database and HTTP endpoint per supplier')
 parser.add_argument('--pilot-rc', action='store_true', help='Run the pilot candidate supplier desk, package cancellation and settlement flow')
+parser.add_argument('--selected-catalogue', action='store_true', help='Test actual imported Woo products and variations on separate peers')
 args = parser.parse_args()
+if args.selected_catalogue and (not args.split_suppliers or args.serve):
+    parser.error('Selected catalogue tests require --split-suppliers and automated mode.')
 # Woo, PHP and the tests print Croatian text; keep every child Python in UTF-8 mode on Windows too.
 os.environ['PYTHONUTF8'] = '1'
 if args.erp_replay and args.erp_guard:
@@ -123,6 +126,13 @@ try:
         if source.count(marker) != 1:
             raise RuntimeError('Unexpected local WordPress bootstrap.')
         queue_settings = "define('BARBERLAND_POC_WP_QUEUE', true);\n"
+        if args.selected_catalogue:
+            queue_settings += "define('BARBERLAND_POC_SELECTED_CATALOGUE', true);\n"
+            queue_settings += f"define('BARBERLAND_CATALOG_ROLE', '{'import' if role == 'hub' else 'export'}');\n"
+            shutil.copytree(repo / 'plugins/barberland-catalog-bridge', site / 'wp-content/plugins/barberland-catalog-bridge')
+            if role == 'hub':
+                queue_settings += "define('BARBERLAND_POC_SUPPLIER_ORIGINS', ['mock-a'=>'http://127.0.0.1:9448','mock-b'=>'http://127.0.0.1:9449','mock-c'=>'http://127.0.0.1:9450']);\n"
+
         if args.erp_guard and role == ('supplier_b' if args.split_suppliers else 'supplier'):
             queue_settings += "define('BARBERLAND_POC_ERP_SKU', 'POC-B-CLIPPER');\n"
         if role == 'hub':
@@ -171,8 +181,11 @@ try:
         *(['--cod-remittance'] if args.cod_remittance else []),
         *(['--invoice-boundary'] if args.invoice_boundary else []),
         *(['--pilot-rc'] if args.pilot_rc else []),
+        *(['--selected-catalogue'] if args.selected_catalogue else []),
     ], check=True, cwd=repo, env={**env, 'BARBERLAND_NATIVE_ADMIN_PASSWORD': local_admin['hub']['password'],
                                   'BARBERLAND_NATIVE_ADMIN_PASSWORDS': json.dumps({role: admin['password'] for role, admin in local_admin.items()})})
+    if args.selected_catalogue:
+        sys.exit(0)
     # Catalogue availability clamps at zero, so verify the persisted quantity too.
     quantities = {}
     for role in peers.keys() - {'hub'}:

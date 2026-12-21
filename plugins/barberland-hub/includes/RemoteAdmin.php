@@ -15,9 +15,7 @@ final class RemoteAdmin
     }
     private function preview(array $cart):array
     {
-        $s=(new HubApi())->listing();$lines=[];
-        foreach($cart as $sku=>$qty){$item=$s['catalogue'][$sku]??null;if(!$item||$item['quantity']<$qty)throw new \DomainException('Osvježite dobavljačku raspoloživost.');$lines[]=array_merge($item,['sku'=>$sku,'quantity'=>$qty]);}
-        return Planner::quote($lines,get_option('barberland_poc_config',Fixtures::config()));
+        return HubApi::quote((new HubApi())->listing()['catalogue'], $cart);
     }
     public function handle():void
     {

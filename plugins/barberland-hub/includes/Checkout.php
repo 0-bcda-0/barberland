@@ -12,8 +12,16 @@ final class Checkout
             return $gateways;
         });
         add_filter('woocommerce_available_payment_gateways', static fn(array $gateways) => array_intersect_key($gateways, ['barberland_poc_cod' => true]));
+        // The bridge is fail-closed unless this selected-catalogue Hub verifies the mapping.
+        add_filter('barberland_catalog_checkout_authorized', static function (bool $allowed, \WC_Product $product): bool {
+            return CatalogueContract::enabled() && self::selectedPurchasable($product);
+        }, 10, 2);
         add_filter('woocommerce_is_purchasable', static function (bool $allowed, \WC_Product $product): bool {
-            return $product->get_meta('_bl_remote_source') !== '' && $product->get_status() === 'publish' && $product->get_price() !== '';
+            $key = $product->get_meta('_bl_remote_source');
+            if (CatalogueContract::enabled()) {
+                return $allowed && self::selectedPurchasable($product);
+            }
+            return $key !== '' && $product->get_status() === 'publish' && $product->get_price() !== '';
         }, 100, 2);
         add_filter('woocommerce_payment_complete_reduce_order_stock', static function (bool $allow, int $id): bool {
             $order = wc_get_order($id);
@@ -28,6 +36,16 @@ final class Checkout
         add_action('woocommerce_thankyou_barberland_poc_cod', [self::class, 'receipt']);
     }
 
+    private static function selectedPurchasable(\WC_Product $product): bool
+    {
+        $key = $product->get_meta('_bl_remote_source');
+        if (!is_string($key) || !CatalogueContract::validKey($key)) return false;
+        $entry = (new HubApi())->listing()['catalogue'][$key] ?? null;
+        return $entry && ($entry['hub_product_id'] ?? null) === $product->get_id()
+            && $entry['quantity'] > 0 && $product->get_status() === 'publish'
+            && CatalogueContract::matches((array) $product->get_meta('_bl_catalog_source'), $entry['origin'], $entry);
+    }
+
     private static function cart(iterable $items): array
     {
         $cart = [];
@@ -35,6 +53,12 @@ final class Checkout
             $product = $item instanceof \WC_Order_Item_Product ? $item->get_product() : $item['data'];
             $quantity = $item instanceof \WC_Order_Item_Product ? $item->get_quantity() : $item['quantity'];
             $sku = $product ? $product->get_meta('_bl_remote_source') : '';
+            if (CatalogueContract::enabled()) {
+                $entry = (new HubApi())->listing()['catalogue'][$sku] ?? null;
+                if (!$product || !$entry || !self::selectedPurchasable($product)) {
+                    throw new \DomainException('Artikl nije povezan s odobrenim dobavljačem.');
+                }
+            }
             $cart[$sku] = ($cart[$sku] ?? 0) + $quantity;
         }
         return Protocol::cart($cart);

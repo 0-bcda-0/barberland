@@ -194,6 +194,7 @@ final class HubApi
     }
     public function sync(array $b):array
     {
+        if (CatalogueContract::enabled()) return $this->syncSelected($b);
         if(($b['source_id']??'')!=='local-supplier'||!is_int($b['revision']??null)||!is_array($b['items']??null)||count($b['items'])!==5)throw new \InvalidArgumentException('Invalid source snapshot.');
         $current=$this->repo->read()['state'];
         $this->checkSourceRevisions($b, $current);
@@ -228,6 +229,65 @@ final class HubApi
         }
         $this->repo->transact(static function(array &$s)use($b,$hash,$catalogue,$ids){if($b['revision']<$s['source_revision'])throw new \DomainException('Concurrent stale sync.');unset($s['sync_claim'],$s['sync_snapshot']);$s['source_revision']=$b['revision'];$s['source_revisions']=$b['source_revisions']??[];$s['source_hash']=$hash;$s['catalogue']=$catalogue;$s['products']=$ids;});
         return ['revision'=>$b['revision'],'products'=>$ids];
+    }
+
+    private function syncSelected(array $snapshot): array
+    {
+        if (($snapshot['source_id'] ?? '') !== 'local-supplier' || !is_int($snapshot['revision'] ?? null)
+            || !is_array($snapshot['items'] ?? null)) {
+            throw new \InvalidArgumentException('Invalid selected catalogue snapshot.');
+        }
+        return $this->repo->exclusive(function () use ($snapshot): array {
+            $current = $this->repo->read()['state'];
+            $this->checkSourceRevisions($snapshot, $current);
+            $hash = hash('sha256', wp_json_encode($snapshot, JSON_THROW_ON_ERROR));
+            if ($snapshot['revision'] < $current['source_revision']) throw new \DomainException('Stale inventory revision.');
+            if ($snapshot['revision'] === $current['source_revision'] && ($current['source_hash'] ?? '') !== $hash) {
+                throw new \DomainException('Revision payload conflict.');
+            }
+
+            // Authenticate and validate the entire selection; never allow a remote snapshot to publish products.
+            $prepared = [];
+            $ids = [];
+            $locations = [];
+            foreach ($snapshot['items'] as $sku => $raw) {
+                if (!is_array($raw) || !is_string($raw['supplier_id'] ?? null)
+                    || !is_int($raw['quantity'] ?? null) || $raw['quantity'] < 0
+                    || !is_int($raw['product_id'] ?? null) || $raw['product_id'] !== ($raw['id'] ?? null)
+                    || !is_string($raw['name'] ?? null) || trim($raw['name']) === '') {
+                    throw new \InvalidArgumentException('Invalid selected item.');
+                }
+                $entry = CatalogueContract::selection($raw['supplier_id'], [$raw])[$sku] ?? null;
+                if (!$entry || ($raw['sku'] ?? null) !== $sku) throw new \DomainException('Selected item identity mismatch.');
+                if (isset($locations[$entry['supplier_id']]) && $locations[$entry['supplier_id']] !== $entry['location_id']) {
+                    throw new \DomainException('One supplier order cannot carry two pickup locations.');
+                }
+                $locations[$entry['supplier_id']] = $entry['location_id'];
+                $entry += ['quantity'=>$raw['quantity'], 'product_id'=>$raw['product_id'], 'name'=>$raw['name']];
+                $origin = LocalSupplierClient::origin($entry['supplier_id']);
+                $target = SelectedCatalogue::target($origin, $entry);
+                if (!$target) continue; // An approved source is not automatically a Barberland product.
+                if (isset($ids[$target->get_id()])) throw new \DomainException('Duplicate catalogue target.');
+                Money::parse((string) $target->get_price());
+                $ids[$target->get_id()] = true;
+                $prepared[$sku] = [$origin, $entry, $target];
+            }
+            $catalogue = []; $products = [];
+            foreach ($prepared as $sku => [$origin, $entry, $target]) {
+                $catalogue[$sku] = SelectedCatalogue::bind($origin, $entry, $target);
+                $catalogue[$sku]['location_id'] = $entry['supplier_id'] . ':' . $entry['location_id'];
+                $products[$sku] = $target->get_id();
+            }
+            // Keep historical product pointers so an in-flight job can still complete after delisting.
+            $this->repo->transact(static function (array &$state) use ($snapshot, $hash, $catalogue, $products): void {
+                $state['source_revision'] = $snapshot['revision'];
+                $state['source_revisions'] = $snapshot['source_revisions'];
+                $state['source_hash'] = $hash;
+                $state['catalogue'] = $catalogue;
+                $state['products'] = $products + $state['products'];
+            });
+            return ['revision'=>$snapshot['revision'], 'products'=>$products];
+        });
     }
 
     private function checkSourceRevisions(array $snapshot, array $state): void
@@ -335,6 +395,9 @@ final class HubApi
             }
             if (!$item || $item['quantity'] < $quantity) {
                 throw new \DomainException('Raspoloživa količina se promijenila. Osvježite košaricu.');
+            }
+            if (isset($item['hub_product_id'])) {
+                $item['price_minor'] = SelectedCatalogue::salePrice($item);
             }
             $lines[] = array_merge($item, ['sku' => $sku, 'quantity' => $quantity]);
         }
@@ -452,7 +515,7 @@ final class HubApi
             }
 
             $state=$this->repo->read()['state'];$o=new \WC_Order();$o->set_status('bl-poc');$o->set_created_via('barberland-remote-poc');$o->set_currency('EUR');$o->set_payment_method('cod');$o->set_billing_first_name('POC');$o->set_billing_last_name('Remote kupac');$o->set_billing_email('remote@example.invalid');
-            foreach($j['cart'] as $sku=>$qty){$p=wc_get_product($state['products'][$sku]);$item=new \WC_Order_Item_Product();$item->set_product($p);$item->set_quantity($qty);$unit=$state['catalogue'][$sku]['price_minor'];foreach($j['plan']['packages'] as $pkg)foreach($pkg['lines'] as $l)if($l['sku']===$sku)$unit=$l['price_minor'];$item->set_subtotal(Money::decimal($unit*$qty));$item->set_total($item->get_subtotal());$o->add_item($item);}
+            foreach($j['cart'] as $sku=>$qty){$p=wc_get_product($state['products'][$sku]);$item=new \WC_Order_Item_Product();$item->set_product($p);$item->set_quantity($qty);$unit=null;foreach($j['plan']['packages'] as $pkg)foreach($pkg['lines'] as $l)if($l['sku']===$sku)$unit=$l['price_minor'];if($unit===null)throw new \DomainException('Missing original quoted price.');$item->set_subtotal(Money::decimal($unit*$qty));$item->set_total($item->get_subtotal());$o->add_item($item);}
             if($j['plan']['customer_shipping_minor']){$item=new \WC_Order_Item_Shipping();$item->set_method_title('POC dostava');$item->set_total(Money::decimal($j['plan']['customer_shipping_minor']));$o->add_item($item);}
             foreach(['_barberland_poc'=>'1','_barberland_poc_role'=>'customer','_barberland_origin'=>'barberland','_barberland_poc_reservation'=>$ref,'_barberland_poc_plan'=>$j['plan'],'_bl_remote_supplier_orders'=>$orders,'_barberland_remote'=>'1']as$k=>$v)$o->update_meta_data($k,$v);
             $o->calculate_totals(false);$oid=$o->save();if(Money::parse((string)$o->get_total())!==$j['plan']['total_minor'])throw new \RuntimeException('COD total mismatch.');

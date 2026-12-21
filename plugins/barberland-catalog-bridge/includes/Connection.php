@@ -22,18 +22,35 @@ final class Connection
         return 'export';
     }
 
+    public static function selectedLocal(): bool
+    {
+        return defined('BARBERLAND_LOCAL_POC') && BARBERLAND_LOCAL_POC === true
+            && defined('BARBERLAND_POC_SELECTED_CATALOGUE') && BARBERLAND_POC_SELECTED_CATALOGUE === true
+            && wp_get_environment_type() === 'local';
+    }
+
+    private function localOrigins(): array
+    {
+        return self::selectedLocal()
+            ? ['http://127.0.0.1:9447','http://127.0.0.1:9448','http://127.0.0.1:9449','http://127.0.0.1:9450']
+            : ['http://127.0.0.1:9447','http://127.0.0.1:9448'];
+    }
+
     private function local(): bool
     {
         return defined('BARBERLAND_LOCAL_POC') && BARBERLAND_LOCAL_POC === true
             && wp_get_environment_type() === 'local'
-            && in_array(untrailingslashit(home_url('/')), ['http://127.0.0.1:9447', 'http://127.0.0.1:9448'], true);
+            && in_array(untrailingslashit(home_url('/')), $this->localOrigins(), true);
     }
 
     public function origin(string $value): string
     {
         $origin = rtrim(trim($value), '/');
-        if ($this->local() && in_array($origin, ['http://127.0.0.1:9447', 'http://127.0.0.1:9448'], true)) {
+        if ($this->local() && in_array($origin, $this->localOrigins(), true)) {
             return $origin;
+        }
+        if (self::selectedLocal()) {
+            throw new \InvalidArgumentException('Odabrani lokalni katalog podržava samo izolirane Woo instance.');
         }
         if (!preg_match('~^https://[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,63}$~D', $origin)
             || !filter_var($origin, FILTER_VALIDATE_URL)) {

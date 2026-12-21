@@ -6,7 +6,11 @@ Kreni od aktualnog `main` u repozitoriju `0-bcda-0/barberland`. Verzija 0.9.0 na
 
 ## Stanje 11. prosinca 2026.
 
-Kandidat 1.0.0-rc.2 je na grani `pilot/kandidat-1.0`. Sadrži oba ZIP-a, okruženje iz javnih distribucija i postupak isključenja. [Opis, naredbe i granice](pilot-candidate.md) · [izvještaj](../../reports/pilot-1.0.0-rc.1.json). Otvoreni su samo vanjski dokazi iz odjeljka niže.
+Kandidat 1.0.0-rc.2 je na grani `pilot/kandidat-1.0`. Sadrži oba ZIP-a, okruženje iz javnih distribucija i postupak isključenja. [Opis, naredbe i granice](pilot-candidate.md) · [izvještaj](../../reports/pilot-1.0.0-rc.2.json). Tadašnji izvještaj je polazište; naknadni review identificirao je i tehničke gateove.
+
+## Stanje 21. prosinca 2026.
+
+RC.3 radna grana polazi od kandidata 8048070. [Aktualne promjene i otvoreni gateovi](rc3-status.md). Nastavi s te grane; nemoj pretpostaviti da je kandidat spreman za produkciju.
 
 ## Cilj i kriteriji isporuke
 

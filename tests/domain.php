@@ -187,7 +187,7 @@ $apiState = ['jobs' => [
 ]];
 $watched = MyGlsApiTracking::watched($apiState['jobs']);
 verify($watched === ['BL-3201-1' => null, 'BL-3201-2' => '0000777002', 'BL-3201-4' => null],
-    'Only open packages and cancelled ones GLS might still move are watched; delivered packages are not asked again');
+    'Only open packages and cancelled ones GLS might still move are watched; delivered packages without a carrier number are excluded');
 $calls = [];
 $history = ['777001' => ['51', '1', '2'], '777002' => ['1', '4', '5'], '777004' => ['51'], '9' => ['5']];
 $gls = static function (string $method, string $body) use (&$calls, &$history): ?array {
@@ -231,14 +231,15 @@ verify(MyGlsTrackingImport::apply($apiState, $apiRows)['updated'] === 0 && $repe
 $calls = [];
 $history['777001'] = ['1', '12', '23'];
 $history['777004'] = ['1'];
+$history['777002'] = ['1', '5', '23'];
 $apiState['jobs']['api']['shipments']['P4']['gls_parcel_number'] = '777004';
 $second = (new MyGlsApiTracking(3311, 'api@example.invalid', 'synthetic-only', $gls))->poll(
     MyGlsApiTracking::watched($apiState['jobs']), new DateTimeImmutable('2026-12-12'));
-verify(array_column($calls, 0) === ['GetParcelListStatuses'] && $calls[0][1]['ParcelNumberList'] === [777001, 777004],
-    'Bound packages skip GetParcelList, and the delivered package is no longer asked about');
-verify(count($second) === 1 && $second[0]['status'] === 'Returned', 'A parcel number reported under another client number is ignored');
+verify(array_column($calls, 0) === ['GetParcelListStatuses'] && $calls[0][1]['ParcelNumberList'] === [777001, 777002, 777004],
+    'Bound packages skip GetParcelList, including delivered packages that may return');
+verify(count($second) === 2 && $second[0]['status'] === 'Returned' && $second[1]['status'] === 'Returned', 'A parcel number reported under another client number is ignored');
 MyGlsTrackingImport::apply($apiState, $second);
-verify($apiState['jobs']['api']['shipments']['P1']['status'] === 'returned', 'GLS codes 23/40 mark the package returned');
+verify($apiState['jobs']['api']['shipments']['P1']['status'] === 'returned' && $apiState['jobs']['api']['shipments']['P2']['status'] === 'returned', 'GLS codes 23/40 mark the package returned');
 $apiState['jobs']['api']['package_cancellations']['P4'] = ['status' => 'cancelled'];
 $late = MyGlsTrackingImport::apply($apiState, [['client_reference' => 'BL-3201-4', 'number' => '777004', 'status' => 'DeliveryInProgress',
     'code' => 1, 'cod_minor' => null, 'currency' => null]]);
