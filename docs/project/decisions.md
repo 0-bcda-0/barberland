@@ -4,6 +4,8 @@
 
 Jan je za pripremu izdanja odobrio Barberland kao Hub, `staging.nishman.hr` kao testni Supplier i izolirane lokalne WooCommerce instalacije. Prije izmjena na stagingu treba dokazati zasebnu bazu, datoteke i konfiguraciju te potvrditi da su stvarne Synesis zalihe, GLS dostave, plaćanja i automatizirana e-pošta isključeni. Kopija i povrat ograničeni su na testiranu instalaciju. Javna prodaja i stvarne vanjske integracije traže Janovu izričitu završnu potvrdu. Produkcijski Nishman, Echosline i postavke zajedničkog hostinga i dalje su izvan opsega.
 
+Nakon pregleda Jan je odredio da staging ostane što sličniji originalu. Postojeće integracije i ovlasti zadržavaju se. Barberlandovi testovi koriste sintetičke kupce i ne šalju poruke stvarnim kupcima. Jan smatra postojeći Synesis postupak prihvatljivim za staging i dopušta izradu i brisanje probne GLS naljepnice. To nije odobrenje stvarnog prikupa ili otvaranja javne prodaje. Jan je za staging odabrao ponovni klon kao postupak povrata i zatražio da se preskoči dodatna kopija.
+
 > **MASTER RULE — 2026-12-09:** operativni rad dopušten je samo na Barberlandu. Ostale produkcijske stranice i zajedničke hosting postavke ne dirati. Raniji Echosline/Nishman POC koraci u ovom dokumentu nisu aktualna dozvola za izvođenje; vrijedi [AGENTS.md](../../AGENTS.md).
 
 Datum: 2026-12-08. Sve stavke opisuju ovu raspravu; ne pretpostavljaju potpisane ugovore ili postojeći kod.

@@ -2,9 +2,11 @@
 declare(strict_types=1);
 require __DIR__.'/../plugins/barberland-supplier/includes/Domain.php';
 require __DIR__.'/../plugins/barberland-supplier/includes/Protocol.php';
+require __DIR__.'/../plugins/barberland-supplier/includes/StagingLink.php';
 require __DIR__.'/../plugins/barberland-hub/includes/LocalSupplierClient.php';
 use Barberland\Poc\LocalSupplierClient;
 use Barberland\Poc\Protocol;
+use Barberland\Poc\StagingLink;
 define('BARBERLAND_POC_SELECTED_CATALOGUE',true);
 define('BARBERLAND_POC_SUPPLIER_KEYS',[
     'supplier-a' => ['key_id' => 'current-a', 'secret' => str_repeat('a', 64)],
@@ -62,4 +64,44 @@ foreach ([
         throw new RuntimeException('Unexpected acceptance of a configured incoming key.');
     }
 }
-echo json_encode(['passed'=>13,'scope'=>'selected supplier profiles and key rotation']).PHP_EOL;
+function home_url(string $path): string { return $GLOBALS['home'] . $path; }
+function site_url(string $path): string { return $GLOBALS['site'] . $path; }
+function is_ssl(): bool { return $GLOBALS['tls']; }
+function wp_safe_remote_request(string $url, array $args): array {
+    if ($url !== StagingLink::SUPPLIER . '/wp-json/barberland-supplier/v1/health' || $args['method'] !== 'GET'
+        || $args['redirection'] !== 0 || $args['sslverify'] !== true || $args['limit_response_size'] !== 4096
+        || $args['headers']['X-BL-Key-Id'] !== 'hub-staging') {
+        throw new LogicException('Staging did not use the bounded HTTPS transport.');
+    }
+    return $GLOBALS['stagingResponse'];
+}
+function stagingRejected(callable $fn): void {
+    try { $fn(); } catch (RuntimeException $error) { return; }
+    throw new LogicException('An invalid staging configuration or response was accepted.');
+}
+
+$home = $site = StagingLink::HUB;
+$tls = true;
+$stagingResponse = ['status'=>200, 'body'=>json_encode(['role'=>'supplier', 'origin'=>StagingLink::SUPPLIER, 'mode'=>'staging-health'])];
+$client = new LocalSupplierClient();
+stagingRejected(fn() => $client->stagingHealth());
+define('BARBERLAND_STAGING_LINK', true);
+define('BARBERLAND_STAGING_LINK_KEY', ['key_id'=>'hub-staging', 'secret'=>str_repeat('h', 64)]);
+if ($client->stagingHealth()['origin'] !== StagingLink::SUPPLIER) {
+    throw new LogicException('Expected an authenticated staging health result.');
+}
+$tls = false;
+stagingRejected(fn() => $client->stagingHealth());
+$tls = true;
+$site = 'https://other.invalid';
+stagingRejected(fn() => $client->stagingHealth());
+$site = $home;
+$stagingResponse['status'] = 302;
+stagingRejected(fn() => $client->stagingHealth());
+$stagingResponse = ['status'=>200, 'body'=>'{"role":"supplier","origin":"https://other.invalid","mode":"staging-health"}'];
+stagingRejected(fn() => $client->stagingHealth());
+$site = $home = StagingLink::SUPPLIER;
+if (!StagingLink::role('supplier') || StagingLink::role('hub')) {
+    throw new LogicException('Supplier staging identity must be distinct from Hub.');
+}
+echo json_encode(['passed'=>20,'scope'=>'supplier profiles, key rotation and staged HTTPS transport']).PHP_EOL;

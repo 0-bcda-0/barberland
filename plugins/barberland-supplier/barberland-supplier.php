@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Barberland Supplier — lokalni POC
- * Description: Dobavljački lokalni POC: potpisani API, probna zaliha i Woo radni nalozi. Bez produkcijskih veza.
- * Version: 1.0.0-rc.3
+ * Description: Dobavljački lokalni POC i potpisana HTTPS provjera Nishman staginga.
+ * Version: 1.0.0-rc.4
  * Requires PHP: 8.1
  * Requires Plugins: woocommerce
  */
@@ -14,6 +14,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__ . '/includes/Domain.php';
 require_once __DIR__ . '/includes/Repository.php';
 require_once __DIR__ . '/includes/Protocol.php';
+require_once __DIR__ . '/includes/StagingLink.php';
 require_once __DIR__ . '/includes/ErpStockGuard.php';
 require_once __DIR__ . '/includes/SupplierApi.php';
 require_once __DIR__ . '/includes/Shop.php';
@@ -24,7 +25,13 @@ add_action('plugins_loaded', static function (): void {
     ErpStockGuard::register();
     SelectedCatalogueAdmin::register();
 }, 25);
-add_action('rest_api_init', static function (): void { if (Protocol::role('supplier')) (new SupplierApi())->register(); });
+add_action('rest_api_init', static function (): void {
+    if (Protocol::role('supplier')) {
+        (new SupplierApi())->register();
+    } elseif (StagingLink::role('supplier')) {
+        StagingLink::registerSupplier();
+    }
+});
 
 add_action('before_woocommerce_init', static function (): void {
     if (class_exists('\\Automattic\\WooCommerce\\Utilities\\FeaturesUtil')) {
@@ -40,7 +47,10 @@ function local_only(): bool
 }
 
 register_activation_hook(__FILE__, static function (): void {
-    if (!local_only()) {
+    if (StagingLink::role('supplier') || StagingLink::role('hub')) {
+        return;
+    }
+    if (!local_only() && !StagingLink::role('supplier') && !StagingLink::role('hub')) {
         wp_die('Barberland POC smije se aktivirati samo na izoliranoj lokalnoj kopiji.');
     }
     (new Repository())->install();

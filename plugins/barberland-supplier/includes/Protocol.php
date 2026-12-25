@@ -38,10 +38,24 @@ final class Protocol
         }
         $now = time();
         $keyId = $r->get_header('x-bl-key-id') ?? '';
+        return self::authenticate($r, $keyId, self::incomingSecret($role, $keyId, $now), $now);
+    }
+
+    public static function stagingPermission(\WP_REST_Request $r): bool|\WP_Error
+    {
+        if (!StagingLink::role('supplier') || !is_ssl() || !defined('BARBERLAND_STAGING_LINK_KEYS')) {
+            return new \WP_Error('bl_offline', 'Staging transport unavailable.', ['status' => 403]);
+        }
+        $now = time();
+        $keyId = $r->get_header('x-bl-key-id') ?? '';
+        return self::authenticate($r, $keyId, self::keyFromRing(BARBERLAND_STAGING_LINK_KEYS, $keyId, $now), $now);
+    }
+
+    private static function authenticate(\WP_REST_Request $r, string $keyId, ?string $secret, int $now): bool|\WP_Error
+    {
         $time = $r->get_header('x-bl-timestamp') ?? '';
         $nonce = $r->get_header('x-bl-nonce') ?? '';
         $sig = $r->get_header('x-bl-signature') ?? '';
-        $secret = self::incomingSecret($role, $keyId, $now);
         if ($secret === null || !preg_match('/^\d{10}$/D', $time) || abs($now - (int)$time) > self::CLOCK_SKEW
             || !preg_match('/^[a-f0-9]{32}$/D', $nonce) || !preg_match('/^[a-f0-9]{64}$/D', $sig)) {
             return new \WP_Error('bl_auth', 'Invalid authentication.', ['status' => 401]);
@@ -81,7 +95,11 @@ final class Protocol
         if ($role !== 'supplier' || !defined('BARBERLAND_POC_INCOMING_KEYS')) {
             return $keyId === 'local-peer' ? BARBERLAND_POC_SHARED_SECRET : null;
         }
-        $entries = BARBERLAND_POC_INCOMING_KEYS;
+        return self::keyFromRing(BARBERLAND_POC_INCOMING_KEYS, $keyId, $now);
+    }
+
+    private static function keyFromRing(mixed $entries, string $keyId, int $now): ?string
+    {
         if (!is_array($entries) || count($entries) < 1 || count($entries) > 2) {
             return null;
         }
@@ -123,9 +141,9 @@ final class Protocol
         return hash_hmac('sha256', $canonical, $secret);
     }
 
-    public static function route(string $namespace,string $path,string $methods,callable $handler): void
+    public static function route(string $namespace,string $path,string $methods,callable $handler,?callable $permission = null): void
     {
-        register_rest_route($namespace,$path,['methods'=>$methods,'permission_callback'=>[self::class,'permission'],'callback'=>static function(\WP_REST_Request $r) use($handler) {
+        register_rest_route($namespace,$path,['methods'=>$methods,'permission_callback'=>$permission ?? [self::class,'permission'],'callback'=>static function(\WP_REST_Request $r) use($handler) {
             try {
                 $body=$r->get_body()===''?[]:json_decode($r->get_body(),true,32,JSON_THROW_ON_ERROR);
                 if (!is_array($body)) throw new \InvalidArgumentException('JSON object required.');

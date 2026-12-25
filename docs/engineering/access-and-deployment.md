@@ -10,7 +10,11 @@ WordPress administracija na `staging.nishman.hr` potvrđuje staging domenu za Ho
 
 Na stagingu su aktivni GoSMTP, MailPoet, Nishman Order Copy i Google for WooCommerce. WordPressov Woo red ima zakazane poslove, uključujući MailPoet daemon. WooCommerce ne prikazuje aktivne webhookove. Pronađen je ERP REST ključ s pravom čitanja i pisanja kojemu je posljednja uporaba nepoznata. WooPayments i PayPal ponuđeni su za instalaciju, a pouzeće i bankovni prijenos već su konfigurirani za upravljanje. Aktivnu GLS vezu i konfiguraciju odredišta za kopiranje narudžbi nije bilo moguće potvrditi iz pregledanih stranica.
 
-Staging je **NO-GO za pokuse s narudžbama** dok se ne utvrdi izolacija vanjskih integracija. Za nastavak je potreban staging-only postupak povrata, onemogućavanje kopiranih integracija u granicama ovlasti i provjera konfiguracije na sintetičkim zapisima. Pregled nije mijenjao staging postavke niti je ručno pokretao poslove.
+Jan je odabrao zadržavanje postojećih integracija i ponovni klon kao postupak povrata za staging. Zato testni tok narudžbe mora posebno spriječiti slanje poruka stvarnim kupcima iz Barberlandove probe. Postavke staginga nisu mijenjane, poslovi nisu ručno pokretani, a dodatna sigurnosna kopija je prema korisnikovoj uputi preskočena. [Odluka](../project/decisions.md#odobreni-staging-za-pripremu-izdanja-100)
+
+### Potpisana provjera HTTPS veze
+
+Provjera zdravlja radi samo između potvrđenih URL-ova Barberland i Nishman staging. Instaliraj Supplier na obje strane i Hub na Barberlandu. Koristi zaseban novi ključ za tu provjeru, pohranjen u konfiguraciji svake instalacije izvan repozitorija. Na obje strane postavi `BARBERLAND_STAGING_LINK` na `true`. Na Hubu postavi `BARBERLAND_STAGING_LINK_KEY` kao mapu s `key_id` i `secret`. Na Supplieru postavi `BARBERLAND_STAGING_LINK_KEYS` kao mapu indeksiranu istim `key_id`; unos ima `secret` i `expires_at` postavljen na `null`. Provedi provjeru kroz **Alati → Barberland staging veza** s WooCommerce administratorskim ovlastima. Provjera potvrđuje TLS, potpis i identitet odgovora. Ne pokreće checkout, katalog, automatski red, GLS ni Synesis. Za isključivanje ukloni `BARBERLAND_STAGING_LINK` ili ga postavi na `false`.
 
 ## Preporučena radna kombinacija
 

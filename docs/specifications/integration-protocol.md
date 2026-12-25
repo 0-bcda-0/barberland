@@ -103,7 +103,7 @@ HMAC kanonski niz ima šest redaka: metoda, REST route bez `/wp-json`, SHA256 si
 
 Lokalni Supplier može primati jedan aktivni i jedan odlazeći ključ preko `BARBERLAND_POC_INCOMING_KEYS`. Mapa je indeksirana identifikatorom ključa, a svaki unos ima `secret` i `expires_at`. Vrijednost `null` označava aktivni ključ, a odlazeći se prihvaća do zadanog Unix timestampa. Na Hubu profil u `BARBERLAND_POC_SUPPLIER_KEYS` može sadržavati `key_id` i `secret`. Prvo postavi novi i odlazeći ključ na Supplieru, zatim prebaci Hub na novi ključ i na kraju ukloni stari unos. Za prelazak sa starog formata odlazeći ključ ima identifikator `local-peer`. Stari formati na instalacijama bez novih postavki i dalje koriste `local-peer`. Ponovna uporaba noncea odbija se i preko dvaju ključeva.
 
-Radnik dopušta isključivo konfigurirane lokalne adrese i portove. Potpisani zahtjev ne slijedi preusmjeravanja. Ovaj tok koristi loopback HTTP. Odobreni staging zahtijeva zasebnu provjeru izolacije i HTTPS izvedbu. Produkcijska rotacija, tenant ovlasti, paginacija i limitiranje još nisu dovršeni. `fixture-adjust` služi za lokalnu simulaciju promjene odvojene zalihe.
+Radnik dopušta isključivo konfigurirane lokalne adrese i portove. Ovaj tok koristi loopback HTTP. Zasebna administratorska provjera na odobrenom paru koristi isti potpisani format i točno jednu HTTPS rutu `GET /barberland-supplier/v1/health`. Potpisani zahtjevi ne slijede preusmjeravanja. HTTPS katalog, rezervacije, produkcijska rotacija po partneru, tenant ovlasti i paginacija još nisu dovršeni. `fixture-adjust` služi za lokalnu simulaciju promjene odvojene zalihe. [Postavke HTTPS provjere](../engineering/access-and-deployment.md#potpisana-provjera-https-veze)
 
 
 ### Lokalna GLS simulacija 0.4.0

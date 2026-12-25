@@ -99,13 +99,31 @@ final class LocalSupplierClient
         $configuration = defined('BARBERLAND_POC_SUPPLIER_KEYS')
             ? BARBERLAND_POC_SUPPLIER_KEYS[$supplier] ?? null
             : (defined('BARBERLAND_POC_SUPPLIER_SECRET') ? BARBERLAND_POC_SUPPLIER_SECRET : null);
+        return $this->send(self::origin($supplier), $method, self::PREFIX . $endpoint, $payload, $configuration);
+    }
+
+    public function stagingHealth(): array
+    {
+        if (!StagingLink::role('hub') || !is_ssl() || !defined('BARBERLAND_STAGING_LINK_KEY')
+            || !is_array(BARBERLAND_STAGING_LINK_KEY)) {
+            throw new \RuntimeException('Staging transport unavailable.');
+        }
+        $health = $this->send(StagingLink::SUPPLIER, 'GET', self::PREFIX . 'health', null, BARBERLAND_STAGING_LINK_KEY, true);
+        if (($health['role'] ?? '') !== 'supplier' || ($health['origin'] ?? '') !== StagingLink::SUPPLIER
+            || ($health['mode'] ?? '') !== 'staging-health') {
+            throw new \RuntimeException('Staging supplier identity mismatch.');
+        }
+        return $health;
+    }
+
+    private function send(string $origin, string $method, string $route, ?array $payload, mixed $configuration, bool $https = false): array
+    {
         ['key_id' => $keyId, 'secret' => $secret] = self::credentials($configuration);
-        $route = self::PREFIX . $endpoint;
         $body = $payload === null ? '' : wp_json_encode($payload, JSON_THROW_ON_ERROR);
         $timestamp = (string) time();
         $nonce = bin2hex(random_bytes(16));
         $signature = Protocol::signature($method, $route, $body, $timestamp, $nonce, $keyId, $secret);
-        $response = wp_remote_request(self::origin($supplier) . '/wp-json' . $route, [
+        $args = [
             'method' => $method, 'body' => $body, 'redirection' => 0, 'timeout' => 12,
             'headers' => [
                 'Content-Type' => 'application/json',
@@ -114,7 +132,11 @@ final class LocalSupplierClient
                 'X-BL-Nonce' => $nonce,
                 'X-BL-Signature' => $signature,
             ],
-        ]);
+        ];
+        $url = $origin . '/wp-json' . $route;
+        $response = $https
+            ? wp_safe_remote_request($url, $args + ['sslverify' => true, 'limit_response_size' => 4096])
+            : wp_remote_request($url, $args);
         if (is_wp_error($response)) {
             throw new \RuntimeException('Local supplier transport failed.');
         }
