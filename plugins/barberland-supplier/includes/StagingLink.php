@@ -9,6 +9,8 @@ final class StagingLink
     public const HUB = 'https://barberland.hr';
     public const SUPPLIER = 'https://staging.nishman.hr';
     public const NAMESPACE = 'barberland-supplier/v1';
+    public const SOURCE = 'nishman-staging';
+    public const CATALOGUE_OPTION = 'barberland_staging_selected_items';
 
     public static function role(string $role): bool
     {
@@ -28,5 +30,16 @@ final class StagingLink
             'origin' => self::SUPPLIER,
             'mode' => 'staging-health',
         ], [Protocol::class, 'stagingPermission']);
+        Protocol::route(self::NAMESPACE, '/catalog', 'GET', [self::class, 'catalogue'], [Protocol::class, 'stagingPermission']);
+    }
+
+    public static function catalogue(): array
+    {
+        $selected = CatalogueContract::selection(self::SOURCE, get_option(self::CATALOGUE_OPTION, []));
+        return [
+            'origin' => self::SUPPLIER,
+            'source_id' => self::SOURCE,
+            'items' => array_map([SelectedCatalogue::class, 'snapshot'], $selected),
+        ];
     }
 }

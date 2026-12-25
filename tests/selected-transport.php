@@ -68,8 +68,13 @@ function home_url(string $path): string { return $GLOBALS['home'] . $path; }
 function site_url(string $path): string { return $GLOBALS['site'] . $path; }
 function is_ssl(): bool { return $GLOBALS['tls']; }
 function wp_safe_remote_request(string $url, array $args): array {
-    if ($url !== StagingLink::SUPPLIER . '/wp-json/barberland-supplier/v1/health' || $args['method'] !== 'GET'
-        || $args['redirection'] !== 0 || $args['sslverify'] !== true || $args['limit_response_size'] !== 4096
+    $base = StagingLink::SUPPLIER . '/wp-json/barberland-supplier/v1/';
+    $expectedLimit = [
+        $base . 'health' => 4096,
+        $base . 'catalog' => 1048576,
+    ][$url] ?? null;
+    if ($expectedLimit === null || $args['method'] !== 'GET'
+        || $args['redirection'] !== 0 || $args['sslverify'] !== true || $args['limit_response_size'] !== $expectedLimit
         || $args['headers']['X-BL-Key-Id'] !== 'hub-staging') {
         throw new LogicException('Staging did not use the bounded HTTPS transport.');
     }
@@ -100,8 +105,21 @@ $stagingResponse['status'] = 302;
 stagingRejected(fn() => $client->stagingHealth());
 $stagingResponse = ['status'=>200, 'body'=>'{"role":"supplier","origin":"https://other.invalid","mode":"staging-health"}'];
 stagingRejected(fn() => $client->stagingHealth());
+$item = ['id'=>42, 'product_id'=>42, 'supplier_id'=>StagingLink::SOURCE, 'quantity'=>3, 'cost_minor'=>7900, 'name'=>'Stage fixture'];
+$catalogue = ['origin'=>StagingLink::SUPPLIER, 'source_id'=>StagingLink::SOURCE, 'items'=>['BLITEM-nishman-staging-42'=>$item]];
+$stagingResponse['body'] = json_encode($catalogue, JSON_THROW_ON_ERROR);
+if ($client->stagingCatalogue() !== $catalogue['items']) {
+    throw new LogicException('Expected approved staging catalogue.');
+}
+$catalogue['source_id'] = 'another-supplier';
+$stagingResponse['body'] = json_encode($catalogue, JSON_THROW_ON_ERROR);
+stagingRejected(fn() => $client->stagingCatalogue());
+$catalogue['source_id'] = StagingLink::SOURCE;
+$catalogue['items']['BLITEM-nishman-staging-42']['id'] = 1;
+$stagingResponse['body'] = json_encode($catalogue, JSON_THROW_ON_ERROR);
+stagingRejected(fn() => $client->stagingCatalogue());
 $site = $home = StagingLink::SUPPLIER;
 if (!StagingLink::role('supplier') || StagingLink::role('hub')) {
     throw new LogicException('Supplier staging identity must be distinct from Hub.');
 }
-echo json_encode(['passed'=>20,'scope'=>'supplier profiles, key rotation and staged HTTPS transport']).PHP_EOL;
+echo json_encode(['passed'=>23,'scope'=>'supplier profiles, key rotation and staged HTTPS transport']).PHP_EOL;

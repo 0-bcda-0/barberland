@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Barberland Hub — lokalni POC
- * Description: Lokalni Woo POC i administratorska HTTPS provjera Nishman staginga.
- * Version: 1.0.0-rc.4
+ * Description: Lokalni Woo POC i administratorska HTTPS provjera i pregled kataloga Nishman staginga.
+ * Version: 1.0.0-rc.5
  * Requires PHP: 8.1
  * Requires Plugins: woocommerce, barberland-supplier
  */

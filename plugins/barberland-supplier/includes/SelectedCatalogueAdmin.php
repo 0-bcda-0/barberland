@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Barberland\Poc;
 
-/** Local-only operator entry for explicit source selection and purchase-price agreement. */
+/** Explicit source selection and purchase-price agreement. */
 final class SelectedCatalogueAdmin
 {
     private const PAGE = 'barberland-selected-catalogue';
@@ -31,17 +31,30 @@ final class SelectedCatalogueAdmin
 
     private static function allowed(): bool
     {
-        return CatalogueContract::enabled() && Protocol::role('supplier') && current_user_can('manage_woocommerce');
+        return self::enabled() && current_user_can('manage_woocommerce');
+    }
+
+    private static function enabled(): bool
+    {
+        return StagingLink::role('supplier') || (CatalogueContract::enabled() && Protocol::role('supplier'));
+    }
+
+    private static function option(): string
+    {
+        return StagingLink::role('supplier') ? StagingLink::CATALOGUE_OPTION : self::OPTION;
     }
 
     private static function supplier(): string
     {
+        if (StagingLink::role('supplier')) {
+            return StagingLink::SOURCE;
+        }
         return defined('BARBERLAND_POC_SUPPLIER_ID') ? BARBERLAND_POC_SUPPLIER_ID : 'local-supplier';
     }
 
     public static function register(): void
     {
-        if (!CatalogueContract::enabled() || !Protocol::role('supplier')) return;
+        if (!self::enabled()) return;
         add_action('admin_menu', static function (): void {
             add_submenu_page('woocommerce', 'Barberland odabir artikala', 'Barberland odabir artikala',
                 'manage_woocommerce', self::PAGE, [self::class,'page']);
@@ -50,7 +63,7 @@ final class SelectedCatalogueAdmin
 
     public static function page(): void
     {
-        if (!self::allowed()) wp_die('Nemate pristup lokalnom katalogu.', '', ['response'=>403]);
+        if (!self::allowed()) wp_die('Nemate pristup odabiru kataloga.', '', ['response'=>403]);
         $notice = ''; $error = '';
         if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             check_admin_referer(self::PAGE);
@@ -62,18 +75,19 @@ final class SelectedCatalogueAdmin
                 foreach (CatalogueContract::selection(self::supplier(), $entries) as $entry) {
                     SelectedCatalogue::snapshot($entry);
                 }
-                update_option(self::OPTION, $entries, false);
-                $notice = 'Odabir spremljen. Hub sljedećom sinkronizacijom osvježava raspoloživost.';
+                update_option(self::option(), $entries, false);
+                $notice = StagingLink::role('supplier') ? 'Odabir spremljen za ručni pregled s Huba.'
+                    : 'Odabir spremljen. Hub sljedećom sinkronizacijom osvježava raspoloživost.';
             } catch (\DomainException|\InvalidArgumentException $exception) {
                 $error = $exception->getMessage();
             }
         }
         $lines = [];
-        foreach (get_option(self::OPTION, []) as $entry) {
+        foreach (get_option(self::option(), []) as $entry) {
             $lines[] = implode(';', [$entry['id'],$entry['identifier'],Money::decimal($entry['cost_minor']),
                 $entry['location_id'],$entry['collectable']?'yes':'no']);
         }
-        echo '<div class="wrap"><h1>Barberland — odobreni lokalni artikli</h1>';
+        echo '<div class="wrap"><h1>Barberland — odobreni artikli</h1>';
         echo '<p>Svaki red predstavlja jedan Woo artikl ili varijaciju. Nabavna cijena u EUR mora biti izričito dogovorena. Ovaj odabir ne mijenja Woo zalihe ni cijene.</p>';
         if ($notice) echo '<div class="notice notice-success"><p>'.esc_html($notice).'</p></div>';
         if ($error) echo '<div class="notice notice-error"><p>'.esc_html($error).'</p></div>';

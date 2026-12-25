@@ -104,11 +104,7 @@ final class LocalSupplierClient
 
     public function stagingHealth(): array
     {
-        if (!StagingLink::role('hub') || !is_ssl() || !defined('BARBERLAND_STAGING_LINK_KEY')
-            || !is_array(BARBERLAND_STAGING_LINK_KEY)) {
-            throw new \RuntimeException('Staging transport unavailable.');
-        }
-        $health = $this->send(StagingLink::SUPPLIER, 'GET', self::PREFIX . 'health', null, BARBERLAND_STAGING_LINK_KEY, true);
+        $health = $this->stagingRequest('health', 4096);
         if (($health['role'] ?? '') !== 'supplier' || ($health['origin'] ?? '') !== StagingLink::SUPPLIER
             || ($health['mode'] ?? '') !== 'staging-health') {
             throw new \RuntimeException('Staging supplier identity mismatch.');
@@ -116,7 +112,35 @@ final class LocalSupplierClient
         return $health;
     }
 
-    private function send(string $origin, string $method, string $route, ?array $payload, mixed $configuration, bool $https = false): array
+    public function stagingCatalogue(): array
+    {
+        $catalogue = $this->stagingRequest('catalog', 1048576);
+        if (($catalogue['origin'] ?? null) !== StagingLink::SUPPLIER || ($catalogue['source_id'] ?? null) !== StagingLink::SOURCE
+            || !is_array($catalogue['items'] ?? null)) {
+            throw new \RuntimeException('Staging catalogue identity mismatch.');
+        }
+        foreach ($catalogue['items'] as $key => $item) {
+            if (!is_array($item) || !is_int($item['id'] ?? null) || ($item['product_id'] ?? null) !== $item['id']
+                || $key !== CatalogueContract::key(StagingLink::SOURCE, $item['id'])
+                || ($item['supplier_id'] ?? null) !== StagingLink::SOURCE
+                || !is_int($item['quantity'] ?? null) || $item['quantity'] < 0
+                || !is_int($item['cost_minor'] ?? null) || $item['cost_minor'] < 0 || !is_string($item['name'] ?? null)) {
+                throw new \RuntimeException('Staging catalogue item is invalid.');
+            }
+        }
+        return $catalogue['items'];
+    }
+
+    private function stagingRequest(string $endpoint, int $responseLimit): array
+    {
+        if (!StagingLink::role('hub') || !is_ssl() || !defined('BARBERLAND_STAGING_LINK_KEY')
+            || !is_array(BARBERLAND_STAGING_LINK_KEY)) {
+            throw new \RuntimeException('Staging transport unavailable.');
+        }
+        return $this->send(StagingLink::SUPPLIER, 'GET', self::PREFIX . $endpoint, null, BARBERLAND_STAGING_LINK_KEY, $responseLimit);
+    }
+
+    private function send(string $origin, string $method, string $route, ?array $payload, mixed $configuration, ?int $httpsResponseLimit = null): array
     {
         ['key_id' => $keyId, 'secret' => $secret] = self::credentials($configuration);
         $body = $payload === null ? '' : wp_json_encode($payload, JSON_THROW_ON_ERROR);
@@ -134,8 +158,8 @@ final class LocalSupplierClient
             ],
         ];
         $url = $origin . '/wp-json' . $route;
-        $response = $https
-            ? wp_safe_remote_request($url, $args + ['sslverify' => true, 'limit_response_size' => 4096])
+        $response = $httpsResponseLimit !== null
+            ? wp_safe_remote_request($url, $args + ['sslverify' => true, 'limit_response_size' => $httpsResponseLimit])
             : wp_remote_request($url, $args);
         if (is_wp_error($response)) {
             throw new \RuntimeException('Local supplier transport failed.');

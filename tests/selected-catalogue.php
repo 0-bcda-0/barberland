@@ -2,7 +2,9 @@
 declare(strict_types=1);
 // Boundary doubles model Woo CRUD calls; real Woo concurrency still requires native E2E.
 require __DIR__.'/../plugins/barberland-supplier/includes/Domain.php';
+require __DIR__.'/../plugins/barberland-supplier/includes/StagingLink.php';
 use Barberland\Poc\{CatalogueContract,SelectedCatalogue};
+use Barberland\Poc\StagingLink;
 class WC_Product {
     public function __construct(public int $id, public string $sku, public string $type='simple', public int $parent=0,
         public string $status='publish', public int $stock=8, public bool $managed=true, public bool $backorders=false,
@@ -20,6 +22,7 @@ class WC_Product {
 function wc_get_product($id){return $GLOBALS['products'][$id]??null;}
 function wc_get_held_stock_quantity($product){return 2;}
 function get_woocommerce_currency(){return 'EUR';}
+function get_option($name, $default){return $GLOBALS['options'][$name] ?? $default;}
 function get_posts($args){return $GLOBALS['matches'];}
 function check($ok,$msg){global $count;if(!$ok)throw new RuntimeException($msg);$count++;}
 function reject($fn,$msg){try{$fn();}catch(DomainException|InvalidArgumentException $e){check(true,$msg);return;}throw new RuntimeException($msg);}
@@ -38,4 +41,11 @@ $matches=[90,91];reject(fn()=>SelectedCatalogue::bind($origin,$item),'Duplicate 
 $matches=[90];$products[90]->meta['_bl_catalog_source']['origin']='http://127.0.0.1:9449';reject(fn()=>SelectedCatalogue::bind($origin,$item),'Cross-origin match rejected');
 $products[42]->sku='OTHER';reject(fn()=>SelectedCatalogue::snapshot($entry),'Changed SKU blocks reservation');
 $products[42]->sku='SKU1';$products[42]->backorders=true;reject(fn()=>SelectedCatalogue::snapshot($entry),'Backorder item rejected');
+$products[42]->backorders = false;
+$options = ['barberland_poc_selected_items'=>[$entry]];
+check(StagingLink::catalogue()['items'] === [], 'Hosting does not export the local workbook selection');
+$options[StagingLink::CATALOGUE_OPTION] = [$entry];
+$staging = StagingLink::catalogue();
+check($staging['source_id'] === StagingLink::SOURCE && count($staging['items']) === 1
+    && $staging['items']['BLITEM-nishman-staging-42']['quantity'] === 6, 'Hosting exports only the explicitly selected Woo item');
 echo json_encode(['passed'=>$count,'scope'=>'selected Woo catalogue boundary']).PHP_EOL;
