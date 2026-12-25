@@ -6,6 +6,10 @@ Barberland je planirana WordPress/WooCommerce trgovina frizerskim i barber proiz
 
 Ažurirano: **11. prosinca 2026.**, Europe/Zagreb.
 
+## 1.0.0-rc.5 — potvrđena HTTPS veza i čitanje staging kataloga
+
+Hub na Barberlandu provjerio je potpisanu vezu i očitao odobreni katalog na Nishman stagingu. Provjera je prošla s praznim odabirom. [Nalazi s hostinga i otvoreni uvjeti za produkciju](reports/hosted-staging-1.0.0-rc.5.json)
+
 ## 1.0.0-rc.4 — lokalni tok i provjera HTTPS veze
 
 Hub i Supplier dobili su kontroliranu provjeru potpisanog HTTPS zahtjeva između Barberlanda i Nishman staginga. Lokalni radnik ima rotaciju ključeva, odvojene kodove sukoba rezervacija i podršku za veće odabrane Woo košarice. [Opseg i postavke](docs/engineering/access-and-deployment.md#potpisana-provjera-https-veze) · [Lokalne provjere i sažeci ZIP-ova](reports/pilot-1.0.0-rc.4-local.json)

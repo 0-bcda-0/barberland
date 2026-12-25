@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-25",
+  "version": "1.0.0-rc.5",
+  "release_ready": false,
+  "deployments": [
+    {
+      "origin": "https://barberland.hr",
+      "active_plugins": ["Hub 1.0.0-rc.5", "Supplier 1.0.0-rc.5", "Barberland HTTPS konfiguracija (hub)"],
+      "woocommerce": "11.3.2"
+    },
+    {
+      "origin": "https://staging.nishman.hr",
+      "active_plugins": ["Supplier 1.0.0-rc.5", "Barberland HTTPS konfiguracija (supplier)"],
+      "woocommerce": "11.2.3"
+    }
+  ],
+  "hosted_checks": {
+    "signed_health_response": "Nishman staging je potvrdio potpisanu HTTPS vezu.",
+    "signed_catalogue_response": "Broj odobrenih artikala na Nishman stagingu: 0.",
+    "unsigned_catalogue_http_status": 401,
+    "unsigned_catalogue_error": "bl_auth",
+    "test_orders_created": 0,
+    "gls_requests": 0,
+    "staging_backup_created": false
+  },
+  "local_checks": 254,
+  "artifact_sha256": {
+    "barberland-hub-poc-1.0.0-rc.5.zip": "ac591f1c2fa5478b52c07732f48ef9d29b73b280393cfac5cac3c3b3f675d0a5",
+    "barberland-supplier-poc-1.0.0-rc.5.zip": "b2e253b62fa7a93730a80badb60bb730717dbbae66d238829ead77a650cb466c"
+  },
+  "release_gaps": [
+    "Sinkronizacija stvarno odobrenih artikala i cijena te konkurentne rezervacije između instalacija",
+    "Sigurna probna obrada narudžbi uz naslijeđene staging integracije",
+    "GLS adresnice u radnom redu, otkazi, povrati i dokaz obrade doznaka",
+    "Migracija operativne pohrane, povrat migracije i provjera opterećenja"
+  ]
+}
