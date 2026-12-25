@@ -18,6 +18,12 @@ Provjera zdravlja radi samo između potvrđenih URL-ova Barberland i Nishman sta
 
 Na gostovanim instalacijama 25.12.2026. instalirani su Hub i Supplier 1.0.0-rc.5. Barberlandov administratorski zahtjev dobio je potvrdu potpisane HTTPS veze. Potpisano čitanje staging kataloga vratilo je nula artikala jer nijedan nije odobren za izvoz. Nepotpisano čitanje odbijeno je s `401 bl_auth`. Konfiguracija veze na svakoj je strani u zasebnom dodatku specifičnom za tu instalaciju. Isključi konfiguracijski dodatak za povrat. Time se gasi veza bez vraćanja ostatka WordPress instalacije. Postojeći checkout, Catalog Bridge i vanjske integracije ostali su aktivni. [Dokaz s hostinga](../../reports/hosted-staging-1.0.0-rc.5.json)
 
+## Povrat i proba Woo narudžbe
+
+JetBackup je 25.12.2026. dovršio punu lokalnu kopiju instalacije Barberland, pokrenutu u 12:40, prije nadogradnje i pokretanja probnih narudžbi. Kopija je u Barberlandovu WordPressu pod **JetBackup → Backups**. Vraćanje nije pokretano. Za povrat samo koda dostupan je i prethodni instalacijski ZIP. Prije vraćanja cijele baze provjeri treba li sačuvati kasnije zapise.
+
+Administratorska proba u **Alati → Barberland staging veza** koristi odobrene staging artikle i stvarne probne Woo naloge. Za probu su rezerva i potvrda ponovljene s istom referencom, a dostava je simulirana. Zatvaranje probe na stagingu otpušta samo probnu količinu. Ciljani opseg i ishodi zabilježeni su u [izvještaju probe](../../reports/hosted-order-pilot-1.0.0-rc.7.json).
+
 ## Preporučena radna kombinacija
 
 | Kanal | Namjena | Što prvo provjeriti |

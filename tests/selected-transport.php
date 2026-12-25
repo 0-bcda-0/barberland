@@ -41,7 +41,8 @@ function wp_remote_request(string $url, array $args): array {
     }
     return ['status' => 200, 'body' => '{"role":"supplier"}'];
 }
-function is_wp_error($response): bool { return false; }
+class WP_Error {}
+function is_wp_error($response): bool { return $response instanceof WP_Error; }
 function wp_remote_retrieve_response_code(array $response): int { return $response['status']; }
 function wp_remote_retrieve_body(array $response): string { return $response['body']; }
 
@@ -67,18 +68,25 @@ foreach ([
 function home_url(string $path): string { return $GLOBALS['home'] . $path; }
 function site_url(string $path): string { return $GLOBALS['site'] . $path; }
 function is_ssl(): bool { return $GLOBALS['tls']; }
-function wp_safe_remote_request(string $url, array $args): array {
+function wp_safe_remote_request(string $url, array $args): array|WP_Error {
     $base = StagingLink::SUPPLIER . '/wp-json/barberland-supplier/v1/';
     $expectedLimit = [
         $base . 'health' => 4096,
         $base . 'catalog' => 1048576,
         $base . 'pilot/reserve' => 4096,
+        $base . 'pilot/commit' => 4096,
     ][$url] ?? null;
-    $method = str_ends_with($url, '/pilot/reserve') ? 'POST' : 'GET';
+    $method = str_contains($url, '/pilot/') ? 'POST' : 'GET';
     if ($expectedLimit === null || $args['method'] !== $method
         || $args['redirection'] !== 0 || $args['sslverify'] !== true || $args['limit_response_size'] !== $expectedLimit
         || $args['headers']['X-BL-Key-Id'] !== 'hub-staging') {
         throw new LogicException('Staging did not use the bounded HTTPS transport.');
+    }
+    if (str_ends_with($url, '/pilot/commit')) {
+        $GLOBALS['commitAttempts'][] = $args;
+        if (count($GLOBALS['commitAttempts']) === 1) {
+            return new WP_Error();
+        }
     }
     return $GLOBALS['stagingResponse'];
 }
@@ -127,6 +135,15 @@ $stagingResponse['body'] = json_encode($reply, JSON_THROW_ON_ERROR);
 if ($client->stagingPilot('reserve', ['reference'=>$reference]) !== $reply) {
     throw new LogicException('Expected an HTTPS reservation response.');
 }
+$reply['status'] = 'committed';
+$stagingResponse['body'] = json_encode($reply, JSON_THROW_ON_ERROR);
+$commitAttempts = [];
+$commit = ['reference'=>$reference, 'cod_minor'=>3100];
+if ($client->stagingPilot('commit', $commit) !== $reply || count($commitAttempts) !== 2
+    || $commitAttempts[0]['body'] !== $commitAttempts[1]['body']
+    || $commitAttempts[0]['headers']['X-BL-Nonce'] === $commitAttempts[1]['headers']['X-BL-Nonce']) {
+    throw new LogicException('A lost commit response must retry the same reference with a fresh nonce.');
+}
 try {
     $client->stagingPilot('fixture-adjust', ['reference'=>$reference]);
     throw new LogicException('An unrestricted staging write route was accepted.');
@@ -136,4 +153,4 @@ $site = $home = StagingLink::SUPPLIER;
 if (!StagingLink::role('supplier') || StagingLink::role('hub')) {
     throw new LogicException('Supplier staging identity must be distinct from Hub.');
 }
-echo json_encode(['passed'=>25,'scope'=>'supplier profiles, key rotation and staged HTTPS transport']).PHP_EOL;
+echo json_encode(['passed'=>26,'scope'=>'supplier profiles, key rotation and staged HTTPS transport']).PHP_EOL;

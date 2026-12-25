@@ -11,6 +11,10 @@ final class LocalSupplierConflict extends \RuntimeException
     }
 }
 
+final class LocalSupplierTransportFailure extends \RuntimeException
+{
+}
+
 final class LocalSupplierClient
 {
     public const ORIGIN = 'http://127.0.0.1:9448';
@@ -136,7 +140,13 @@ final class LocalSupplierClient
         if (!in_array($operation, ['reserve', 'commit', 'cancel'], true)) {
             throw new \InvalidArgumentException('Unknown staging operation.');
         }
-        return $this->stagingRequest('pilot/' . $operation, 4096, $body);
+        $endpoint = 'pilot/' . $operation;
+        try {
+            return $this->stagingRequest($endpoint, 4096, $body);
+        } catch (LocalSupplierTransportFailure) {
+            // Staging writes use stable references. A lost response can follow a committed Woo write.
+            return $this->stagingRequest($endpoint, 4096, $body);
+        }
     }
 
     private function stagingRequest(string $endpoint, int $responseLimit, ?array $payload = null): array
@@ -171,7 +181,9 @@ final class LocalSupplierClient
             ? wp_safe_remote_request($url, $args + ['sslverify' => true, 'limit_response_size' => $httpsResponseLimit])
             : wp_remote_request($url, $args);
         if (is_wp_error($response)) {
-            throw new \RuntimeException('Local supplier transport failed.');
+            throw new LocalSupplierTransportFailure($httpsResponseLimit === null
+                ? 'Local supplier transport failed.'
+                : 'Dobavljačev odgovor nije stigao preko HTTPS-a.');
         }
         $status = wp_remote_retrieve_response_code($response);
         $data = json_decode(wp_remote_retrieve_body($response), true, 512, JSON_THROW_ON_ERROR);

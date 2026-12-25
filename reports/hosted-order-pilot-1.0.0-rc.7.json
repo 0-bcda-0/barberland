@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-25",
+  "scope": "Administratorska WooCommerce proba između barberland.hr i staging.nishman.hr",
+  "barberland_backup": {
+    "job": "JetBackup Default Job",
+    "type": "Full",
+    "storage": "Local",
+    "started_local": "2026-12-25 12:40",
+    "status": "Backup Completed",
+    "restore_executed": false
+  },
+  "catalogue": {
+    "staging_woo_product_id": 8275,
+    "hub_woo_draft_id": 50958,
+    "repeated_sync_created_duplicate": false,
+    "temporary_selection_removed": true,
+    "hub_selection_after_cleanup": 0
+  },
+  "orders": [
+    {
+      "hub_version": "1.0.0-rc.6",
+      "supplier_version": "1.0.0-rc.6",
+      "hub_woo_order_id": 50959,
+      "supplier_woo_order_id": 8421,
+      "stock_before_reserved_committed_released": [11, 10, 10, 11],
+      "cod_minor": 3100,
+      "simulated_delivery": true,
+      "cancelled": true,
+      "transport_incident": "Potvrda je upisana na stagingu iako odgovor nije stigao Hubu na vrijeme. Ručni nastavak iste reference zadržao je Woo ID-eve."
+    },
+    {
+      "hub_version": "1.0.0-rc.7",
+      "supplier_version": "1.0.0-rc.6",
+      "hub_woo_order_id": 50961,
+      "supplier_woo_order_id": 8422,
+      "stock_before_reserved_committed_released": [11, 10, 10, 11],
+      "cod_minor": 3100,
+      "simulated_delivery": true,
+      "cancelled": true,
+      "manual_retry_needed": false
+    }
+  ],
+  "retry_regression": {
+    "local_injected_transport_failure": true,
+    "same_body_and_fresh_nonce": true
+  },
+  "local_checks_passed": 257,
+  "release_ready": false,
+  "excluded": ["Javna blagajna", "Stvarni kupci i naplata", "Stvarne GLS pošiljke", "Produkcijski Nishman"]
+}
