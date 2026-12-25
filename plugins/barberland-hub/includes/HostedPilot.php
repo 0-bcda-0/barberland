@@ -6,7 +6,7 @@ namespace Barberland\Poc;
 /** Administratorski prolaz s pravim Woo zapisima i simuliranom isporukom. */
 final class HostedPilot
 {
-    private const PRODUCT_KEY = '_bl_staging_pilot_source';
+    public const PRODUCT_KEY = '_bl_staging_pilot_source';
     private Repository $repository;
 
     public function __construct(private LocalSupplierClient $client = new LocalSupplierClient())
@@ -165,7 +165,76 @@ final class HostedPilot
                 $this->save($order);
             });
             return $order;
-        });
+        }, $reference);
+    }
+
+    public function checkout(\WC_Order $woo, array $invite): array
+    {
+        $reference = $invite['reference'];
+        self::reference($reference);
+        return $this->repository->exclusive(function () use ($woo, $reference, $invite): array {
+            $record = $this->state()['orders'][$reference] ?? null;
+            $sku = $invite['sku'];
+            if ($record === null) {
+                $entry = $this->state()['catalogue'][$sku] ?? throw new \DomainException('Artikl više nije odobren za probu.');
+                $items = array_values($woo->get_items());
+                if (count($items) !== 1 || $items[0]->get_product_id() !== $entry['hub_id']
+                    || (int)$items[0]->get_quantity() !== 1) {
+                    throw new \DomainException('Probni nalog ne odgovara odobrenom artiklu.');
+                }
+                $sale = Money::parse((string)$items[0]->get_total());
+                $plan = Planner::quote([array_merge($entry, ['sku'=>$sku, 'quantity'=>1, 'price_minor'=>$sale])], Fixtures::config());
+                if (Money::parse((string)$woo->get_total()) !== $plan['total_minor']) {
+                    throw new \DomainException('Iznos blagajne ne odgovara planu pouzeća.');
+                }
+                $record = ['reference'=>$reference, 'sku'=>$sku, 'quantity'=>1, 'plan'=>$plan,
+                    'hub_order_id'=>$woo->get_id(), 'cost_minor'=>$entry['cost_minor'], 'stock_before'=>$entry['quantity'],
+                    'stage'=>'created', 'channel'=>'checkout'];
+                $this->save($record);
+            }
+            if ($record['hub_order_id'] !== $woo->get_id() || ($record['channel'] ?? '') !== 'checkout') {
+                throw new \DomainException('Ova proba već pripada drugom Woo nalogu.');
+            }
+            if (in_array($record['stage'], ['cancelled', 'rejected'], true)) {
+                throw new \DomainException('Ova probna kupnja je zatvorena.');
+            }
+            if ($record['stage'] === 'created') {
+                try {
+                    $reserve = $this->client->stagingPilot('reserve', [
+                        'reference'=>$reference, 'cart'=>[$sku=>1], 'expected_costs'=>[$sku=>$record['cost_minor']],
+                    ]);
+                } catch (LocalSupplierConflict $error) {
+                    if ($error->reason !== ReservationConflict::STOCK) {
+                        throw $error;
+                    }
+                    $record['stage'] = 'rejected';
+                    $this->save($record);
+                    $woo->update_status('failed', 'Dobavljač je odbio probu zbog raspoloživosti.');
+                    throw new \DomainException('Zadnji komad više nije raspoloživ.');
+                }
+                $record['supplier_order_id'] = self::verifyRemote($reserve, $reference, ['reserved','committed']);
+                $record['stage'] = 'reserved';
+                $record['stock_reserved'] = $this->client->stagingCatalogue()[$sku]['quantity'] ?? null;
+                $this->save($record);
+            }
+            if ($record['stage'] === 'reserved') {
+                $commit = ['reference'=>$reference, 'cod_minor'=>$record['plan']['total_minor']];
+                $remote = $this->client->stagingPilot('commit', $commit);
+                if ($record['supplier_order_id'] !== self::verifyRemote($remote, $reference, ['committed'])
+                    || ($remote['instruction']['cod_minor'] ?? null) !== $commit['cod_minor']) {
+                    throw new \RuntimeException('Dobavljački nalog ili pouzeće ne odgovaraju potvrdi.');
+                }
+                if ($invite['interrupt'] && empty($record['interrupted'])) {
+                    $record['interrupted'] = true;
+                    $this->save($record);
+                    throw new \RuntimeException('Simuliran prekid nakon dobavljačke potvrde. Ponovi istu kupnju.');
+                }
+                $record['stage'] = 'checkout_confirmed';
+                $record['stock_committed'] = $this->client->stagingCatalogue()[$sku]['quantity'] ?? null;
+                $this->save($record);
+            }
+            return $record;
+        }, $reference);
     }
 
     private function create(string $reference, string $sku, int $quantity, array $entry): array

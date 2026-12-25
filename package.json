@@ -1,7 +1,7 @@
 {
   "name": "barberland-local-poc",
   "private": true,
-  "version": "1.0.0-rc.7",
+  "version": "1.0.0-rc.8",
   "description": "Izolirani WooCommerce POC; nikad produkcijski deploy.",
   "scripts": {
     "test": "node tools/run-php.mjs tests/domain.php",

@@ -21,12 +21,18 @@ final class StagingLinkAdmin
         }
         $status = '';
         $catalogue = null;
+        $invites = [];
         $pilot = new HostedPilot();
         if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             check_admin_referer(self::PAGE);
             try {
                 $client = new LocalSupplierClient();
-                if (isset($_POST['sync_pilot'])) {
+                if (isset($_POST['invite_checkout'])) {
+                    $sku = self::field('pilot_sku');
+                    $invites = [HostedCheckout::invite($sku, false), HostedCheckout::invite($sku, false),
+                        HostedCheckout::invite($sku, true)];
+                    $status = 'Pripremljene su tri odvojene pozivnice za gostujuću probnu blagajnu.';
+                } elseif (isset($_POST['sync_pilot'])) {
                     $synced = $pilot->synchronize();
                     $status = sprintf('Sinkronizirano probnih Woo skica: %d.', count($synced));
                 } elseif (isset($_POST['run_pilot'])) {
@@ -65,6 +71,14 @@ final class StagingLinkAdmin
             echo '</tbody></table>';
         }
         self::pilot($pilot->state());
+        if ($invites) {
+            echo '<ol id="bl-checkout-invites">';
+            foreach ($invites as $index => $invite) {
+                printf('<li><a href="%s" rel="noreferrer">%s</a></li>', esc_url($invite),
+                    esc_html($index === 2 ? 'Proba prekida' : 'Odvojena proba ' . ($index + 1)));
+            }
+            echo '</ol>';
+        }
         echo '</div>';
     }
 
@@ -88,6 +102,7 @@ final class StagingLinkAdmin
             }
             echo '</select> <label for="pilot_quantity">Količina</label> <input type="number" min="1" max="5" id="pilot_quantity" name="pilot_quantity" value="1" required>';
             submit_button('Pokreni probnu narudžbu', 'secondary', 'run_pilot');
+            submit_button('Pripremi pozivnice za probnu blagajnu', 'secondary', 'invite_checkout');
             echo '</form>';
         }
         foreach (array_reverse($state['orders']) as $order) {
@@ -99,7 +114,7 @@ final class StagingLinkAdmin
             printf('<p>Zaliha prije %d · rezervirano %s · potvrđeno %s · nakon otpuštanja %s</p>',
                 $order['stock_before'], esc_html((string) ($order['stock_reserved'] ?? '—')),
                 esc_html((string) ($order['stock_committed'] ?? '—')), esc_html((string) ($order['stock_released'] ?? '—')));
-            if ($order['stage'] === 'cancelled') {
+            if (in_array($order['stage'], ['cancelled','rejected'], true)) {
                 continue;
             }
             echo '<form method="post">';

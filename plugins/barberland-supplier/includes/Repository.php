@@ -29,10 +29,11 @@ final class Repository
     }
 
     /** Serialize hosted pilot operations independently of how Woo stores posts and orders. */
-    public function exclusive(callable $change): mixed
+    public function exclusive(callable $change, string $scope = ''): mixed
     {
         global $wpdb;
-        $lock = 'bl_pilot_' . substr(hash('sha256', DB_NAME . ':' . $this->table), 0, 40);
+        $identity = DB_NAME . ':' . $this->table . ($scope === '' ? '' : ':' . $scope);
+        $lock = 'bl_pilot_' . substr(hash('sha256', $identity), 0, 40);
         if ((int) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 5)', $lock)) !== 1) {
             throw new \RuntimeException('Druga probna radnja je u tijeku. Pokušaj ponovo.');
         }
