@@ -91,7 +91,10 @@ with ThreadPoolExecutor(max_workers=2) as pool:
     outcomes = [request.result() for request in requests]
 accepted = [i for i, (result, _) in enumerate(outcomes) if result.get("result") == "success"]
 if len(accepted) != 1:
-    print(json.dumps({"race": [result for result, _ in outcomes]}, ensure_ascii=False))
+    print(json.dumps({"race": [
+        {"result": result.get("result"), "pilot_receipt": result.get("redirect") == RECEIPT,
+         "messages": result.get("messages", "")[:400]} for result, _ in outcomes
+    ]}, ensure_ascii=False))
     raise AssertionError("Exactly one purchase should be accepted.")
 winner = accepted[0]
 try:

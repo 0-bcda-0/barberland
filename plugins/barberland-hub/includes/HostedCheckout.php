@@ -30,6 +30,9 @@ final class HostedCheckout
             self::active() ? add_query_arg('bl_test_checkout', '1', home_url('/')) : $url);
         add_filter('woocommerce_is_checkout', static fn($value) => self::active() || $value);
         add_filter('woocommerce_coupons_enabled', static fn($enabled) => self::active() ? false : $enabled);
+        add_filter('woocommerce_cart_needs_payment', static fn($needs) => self::active() || $needs);
+        add_filter('woocommerce_order_needs_payment', static fn($needs, $order) =>
+            self::active() && $order->get_payment_method() === self::GATEWAY ? true : $needs, 10, 2);
         add_filter('pre_option_woocommerce_enable_guest_checkout', static fn($value) => self::active() ? 'yes' : $value);
         add_filter('woocommerce_cart_needs_shipping', static fn($needs) => self::active() ? false : $needs);
         add_action('woocommerce_cart_calculate_fees', static function ($cart): void {

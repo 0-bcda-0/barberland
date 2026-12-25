@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Barberland Supplier — lokalni POC
  * Description: Dobavljački lokalni POC, potpisana HTTPS provjera i odabrani katalog Nishman staginga.
- * Version: 1.0.0-rc.8
+ * Version: 1.0.0-rc.9
  * Requires PHP: 8.1
  * Requires Plugins: woocommerce
  */
