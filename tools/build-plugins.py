@@ -12,6 +12,11 @@ def add(archive, name, data):
     info.compress_type = ZIP_STORED
     archive.writestr(info, data)
 
+def source_bytes(path):
+    if path.suffix == '.php':
+        return path.read_text(encoding='utf-8').encode('utf-8')
+    return path.read_bytes()
+
 
 root = Path(__file__).resolve().parents[1]
 version = json.loads((root / 'package.json').read_text(encoding='utf-8'))['version']
@@ -23,7 +28,7 @@ for name in ['barberland-supplier', 'barberland-hub']:
     with ZipFile(target, 'w', compression=ZIP_STORED) as archive:
         for path in sorted(source.rglob('*')):
             if path.is_file() and not path.is_symlink():
-                add(archive, name + '/' + path.relative_to(source).as_posix(), path.read_bytes())
+                add(archive, name + '/' + path.relative_to(source).as_posix(), source_bytes(path))
     print(f'{target.name}: {target.stat().st_size} bytes')
 
 pilot = 'barberland-site-pilot'
@@ -39,7 +44,7 @@ shared = {
 with ZipFile(target, 'w', compression=ZIP_STORED) as archive:
     for path in sorted(source.rglob('*.php')):
         if path.is_file() and not path.is_symlink():
-            add(archive, pilot + '/' + path.relative_to(source).as_posix(), path.read_bytes())
+            add(archive, pilot + '/' + path.relative_to(source).as_posix(), source_bytes(path))
     for filename, plugin in shared.items():
         text = (root / 'plugins' / plugin / 'includes' / filename).read_text(encoding='utf-8')
         text = text.replace('namespace Barberland\\Poc;', 'namespace Barberland\\SitePilot;', 1)
@@ -55,5 +60,5 @@ target = output / f'{bridge}-{bridge_version}.zip'
 with ZipFile(target, 'w', compression=ZIP_STORED) as archive:
     for path in sorted(source.rglob('*.php')):
         if path.is_file() and not path.is_symlink():
-            add(archive, bridge + '/' + path.relative_to(source).as_posix(), path.read_bytes())
+            add(archive, bridge + '/' + path.relative_to(source).as_posix(), source_bytes(path))
 print(f'{target.name}: {target.stat().st_size} bytes')

@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-25",
+  "version": "1.0.0-rc.4",
+  "release_ready": false,
+  "php": "8.2.0",
+  "checks": {
+    "domain": 136,
+    "mygls_fixture": 49,
+    "catalogue_contract": 20,
+    "selected_catalogue_boundary": 8,
+    "transport_and_rotation": 20,
+    "selected_catalogue_admin": 8,
+    "tracking_safety": 4,
+    "reproducible_packages": 4
+  },
+  "artifacts": {
+    "barberland-hub-poc-1.0.0-rc.4.zip": {
+      "bytes": 263202,
+      "sha256": "67a4c5eb4eb7fe1728de0b19cad96cd719482472f5fc1de38f0fab1cdfabb048"
+    },
+    "barberland-supplier-poc-1.0.0-rc.4.zip": {
+      "bytes": 139846,
+      "sha256": "193203ff7d35de7d8e166477700b42b66bb5eb46526f70047eef6592c435fc75"
+    },
+    "barberland-catalog-bridge-0.2.1.zip": {
+      "bytes": 35685,
+      "sha256": "b57aed9cd31c74ac31fddfde18345746b2f709c1a205d7707cb5f802fdabdfd7"
+    }
+  },
+  "hosted_checks": {
+    "staging_admin_and_cpanel_inspection": true,
+    "wordpress_plugins_deployed": false,
+    "signed_https_between_sites": false,
+    "gls_requests": 0,
+    "test_orders": 0
+  },
+  "scope": "Native local PHP checks and reproducible packages. The HTTPS check uses an injected remote response. The hosted inspection verifies staging configuration, not the live transport."
+}

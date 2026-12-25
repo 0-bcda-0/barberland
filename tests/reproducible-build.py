@@ -1,4 +1,4 @@
-"""Rebuilding identical input after filesystem timestamp changes must yield identical archives."""
+"""Timestamps, permissions and source line endings must not change the archives."""
 import hashlib
 from pathlib import Path
 import shutil
@@ -19,6 +19,9 @@ with tempfile.TemporaryDirectory() as work:
     first = build()
     for path in (root / 'plugins').rglob('*'):
         if path.is_file():
+            if path.suffix == '.php':
+                php = path.read_text(encoding='utf-8')
+                path.write_bytes(php.replace('\n', '\r\n').encode('utf-8'))
             os.utime(path, (1700000000, 1700000000))
             path.chmod(0o600)
     second = build()
