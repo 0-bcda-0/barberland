@@ -12,8 +12,18 @@ final class SupplierApi
     private array $catalogue;
     private string $source;
 
-    public function __construct()
+    public function __construct(private bool $staging = false)
     {
+        if ($staging) {
+            if (!StagingLink::role('supplier')) {
+                throw new \RuntimeException('Staging reservations unavailable.');
+            }
+            $this->source = StagingLink::SOURCE;
+            $this->catalogue = CatalogueContract::selection($this->source, get_option(StagingLink::CATALOGUE_OPTION, []));
+            $this->repo = new Repository('barberland_staging_supplier');
+            $this->repo->install(['reservations' => []]);
+            return;
+        }
         $this->source = defined('BARBERLAND_POC_SUPPLIER_ID') ? BARBERLAND_POC_SUPPLIER_ID : 'local-supplier';
         $this->catalogue = CatalogueContract::enabled()
             ? CatalogueContract::selection($this->source, get_option('barberland_poc_selected_items', []))
@@ -45,7 +55,7 @@ final class SupplierApi
     private function product(string $sku): \WC_Product
     {
         $source = $this->catalogue[$sku] ?? throw new \InvalidArgumentException('SKU does not belong to this supplier.');
-        if (CatalogueContract::enabled()) return SelectedCatalogue::product($source);
+        if ($this->staging || CatalogueContract::enabled()) return SelectedCatalogue::product($source);
         $id = wc_get_product_id_by_sku('SOURCE-' . $sku);
         if ($id) {
             $product = wc_get_product($id);
@@ -125,13 +135,13 @@ final class SupplierApi
 
     public function reserve(array $body): array
     {
-        return $this->repo->atomic(fn() => $this->reserveOrder($body));
+        return $this->repo->atomic(fn() => $this->reserveOrder($body), $this->staging);
     }
 
     private function reserveOrder(array $body): array
     {
         $ref = Protocol::reference($body['reference'] ?? null);
-        $cart = Protocol::cart($body['cart'] ?? null);
+        $cart = Protocol::cart($body['cart'] ?? null, $this->staging ? true : null);
         $expected = $body['expected_costs'] ?? null;
         if (!is_array($expected)) {
             throw new \InvalidArgumentException('Expected costs must be an object.');
@@ -154,7 +164,7 @@ final class SupplierApi
             $purchase = 0;
             foreach ($cart as $sku => $quantity) {
                 $line = $this->catalogue[$sku] ?? throw new \InvalidArgumentException('SKU does not belong to this supplier.');
-                if (CatalogueContract::enabled()) {
+                if ($this->staging || CatalogueContract::enabled()) {
                     $line = SelectedCatalogue::snapshot($line);
                     if ($line['quantity'] < $quantity) {
                         throw new ReservationConflict(ReservationConflict::STOCK, 'Insufficient supplier inventory.');
@@ -192,11 +202,11 @@ final class SupplierApi
         $lines = $record['lines'];
         $supplier = $record['supplier_id'];
         $order = new \WC_Order();
-        $order->set_created_via('barberland-remote-poc');
+        $order->set_created_via($this->staging ? 'barberland-staging-test' : 'barberland-remote-poc');
         $order->set_status('pending');
         $order->set_currency('EUR');
         $order->set_payment_method('cod');
-        $order->set_billing_company('Hogar — lokalni POC');
+        $order->set_billing_company($this->staging ? 'Barberland — staging test' : 'Hogar — lokalni POC');
         foreach ($cart as $sku => $quantity) {
             $order->add_product($this->product($sku), $quantity, [
                 'subtotal' => Money::decimal($lines[$sku]['cost_minor'] * $quantity),
@@ -227,7 +237,7 @@ final class SupplierApi
 
     public function commit(array $body): array
     {
-        return $this->repo->atomic(fn() => $this->commitOrder($body));
+        return $this->repo->atomic(fn() => $this->commitOrder($body), $this->staging);
     }
 
     private function commitOrder(array $body): array
@@ -303,7 +313,7 @@ final class SupplierApi
 
     public function cancel(array $body): array
     {
-        return $this->repo->atomic(fn() => $this->cancelOrder($body));
+        return $this->repo->atomic(fn() => $this->cancelOrder($body), $this->staging);
     }
 
     private function cancelOrder(array $body): array

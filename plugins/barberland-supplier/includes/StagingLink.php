@@ -31,6 +31,10 @@ final class StagingLink
             'mode' => 'staging-health',
         ], [Protocol::class, 'stagingPermission']);
         Protocol::route(self::NAMESPACE, '/catalog', 'GET', [self::class, 'catalogue'], [Protocol::class, 'stagingPermission']);
+        foreach (['reserve', 'commit', 'cancel'] as $operation) {
+            Protocol::route(self::NAMESPACE, '/pilot/' . $operation, 'POST',
+                static fn(array $body) => self::pilotOperation($operation, $body), [Protocol::class, 'stagingPermission']);
+        }
     }
 
     public static function catalogue(): array
@@ -41,5 +45,54 @@ final class StagingLink
             'source_id' => self::SOURCE,
             'items' => array_map([SelectedCatalogue::class, 'snapshot'], $selected),
         ];
+    }
+
+    public static function pilotOperation(string $operation, array $body): array
+    {
+        $reference = Protocol::reference($body['reference'] ?? null);
+        if (!preg_match('/^bl-stage-[a-f0-9]{32}$/D', $reference)) {
+            throw new \InvalidArgumentException('Invalid staging order reference.');
+        }
+        if ($operation === 'reserve') {
+            $cart = Protocol::cart($body['cart'] ?? null, true);
+            if (count($cart) !== 1 || reset($cart) > 5) {
+                throw new \InvalidArgumentException('Staging test permits one selected article and up to five units.');
+            }
+        }
+        if ($operation === 'commit') {
+            $cod = $body['cod_minor'] ?? null;
+            if (!is_int($cod) || $cod < 1 || $cod > Money::MAX_ORDER_MINOR) {
+                throw new \InvalidArgumentException('Invalid staging COD amount.');
+            }
+            $body = ['reference' => $reference, 'instruction' => ['mode' => 'DIRECT_TO_CUSTOMER', 'cod_minor' => $cod]];
+        }
+        $record = self::withoutNotifications(static function () use ($operation, $body): array {
+            $api = new SupplierApi(true);
+            return match ($operation) {
+                'reserve' => $api->reserve($body),
+                'commit' => $api->commit($body),
+                'cancel' => $api->cancel($body),
+                default => throw new \InvalidArgumentException('Unknown staging operation.'),
+            };
+        });
+        return array_intersect_key($record, array_flip(['reference', 'status', 'woo_order_id', 'cart', 'instruction']));
+    }
+
+    public static function withoutNotifications(callable $work): mixed
+    {
+        $noMail = static fn() => true;
+        $noIntegration = static fn() => new \WP_Error('bl_staging_offline', 'External HTTP disabled for the staging test.');
+        add_filter('pre_wp_mail', $noMail, PHP_INT_MAX);
+        add_filter('pre_http_request', $noIntegration, PHP_INT_MAX);
+        add_filter('woocommerce_webhook_should_deliver', '__return_false', PHP_INT_MAX);
+        add_filter('woocommerce_defer_transactional_emails', '__return_false', PHP_INT_MAX);
+        try {
+            return $work();
+        } finally {
+            remove_filter('pre_wp_mail', $noMail, PHP_INT_MAX);
+            remove_filter('pre_http_request', $noIntegration, PHP_INT_MAX);
+            remove_filter('woocommerce_webhook_should_deliver', '__return_false', PHP_INT_MAX);
+            remove_filter('woocommerce_defer_transactional_emails', '__return_false', PHP_INT_MAX);
+        }
     }
 }

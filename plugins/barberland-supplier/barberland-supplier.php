@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Barberland Supplier — lokalni POC
  * Description: Dobavljački lokalni POC, potpisana HTTPS provjera i odabrani katalog Nishman staginga.
- * Version: 1.0.0-rc.5
+ * Version: 1.0.0-rc.6
  * Requires PHP: 8.1
  * Requires Plugins: woocommerce
  */
@@ -57,7 +57,7 @@ register_activation_hook(__FILE__, static function (): void {
 });
 
 add_action('plugins_loaded', static function (): void {
-    if (!local_only()) {
+    if (!local_only() && !StagingLink::role('supplier') && !StagingLink::role('hub')) {
         add_action('admin_notices', static function (): void {
             echo '<div class="notice notice-error"><p>Barberland Supplier POC je neaktivan: ova instalacija nije potvrđena lokalna kopija.</p></div>';
         });
@@ -66,8 +66,8 @@ add_action('plugins_loaded', static function (): void {
 });
 
 add_action('init', static function (): void {
- if (!Protocol::role('supplier')) return;
+ if (!Protocol::role('supplier') && !StagingLink::role('supplier') && !StagingLink::role('hub')) return;
  register_post_status('wc-bl-poc',['label'=>'Barberland POC','public'=>false,'show_in_admin_all_list'=>true,'show_in_admin_status_list'=>true]);
  add_filter('wc_order_statuses',static function(array $s):array{$s['wc-bl-poc']='Barberland POC';return $s;});
- SupplierDesk::register();
+ if (Protocol::role('supplier')) SupplierDesk::register();
 });

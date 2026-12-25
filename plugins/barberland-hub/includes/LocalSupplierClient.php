@@ -131,13 +131,22 @@ final class LocalSupplierClient
         return $catalogue['items'];
     }
 
-    private function stagingRequest(string $endpoint, int $responseLimit): array
+    public function stagingPilot(string $operation, array $body): array
+    {
+        if (!in_array($operation, ['reserve', 'commit', 'cancel'], true)) {
+            throw new \InvalidArgumentException('Unknown staging operation.');
+        }
+        return $this->stagingRequest('pilot/' . $operation, 4096, $body);
+    }
+
+    private function stagingRequest(string $endpoint, int $responseLimit, ?array $payload = null): array
     {
         if (!StagingLink::role('hub') || !is_ssl() || !defined('BARBERLAND_STAGING_LINK_KEY')
             || !is_array(BARBERLAND_STAGING_LINK_KEY)) {
             throw new \RuntimeException('Staging transport unavailable.');
         }
-        return $this->send(StagingLink::SUPPLIER, 'GET', self::PREFIX . $endpoint, null, BARBERLAND_STAGING_LINK_KEY, $responseLimit);
+        return $this->send(StagingLink::SUPPLIER, $payload === null ? 'GET' : 'POST',
+            self::PREFIX . $endpoint, $payload, BARBERLAND_STAGING_LINK_KEY, $responseLimit);
     }
 
     private function send(string $origin, string $method, string $route, ?array $payload, mixed $configuration, ?int $httpsResponseLimit = null): array

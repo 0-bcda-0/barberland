@@ -161,9 +161,9 @@ final class Protocol
         return $value;
     }
 
-    public static function cart(mixed $value): array
+    public static function cart(mixed $value, ?bool $selected = null): array
     {
-        $selected = CatalogueContract::enabled();
+        $selected ??= CatalogueContract::enabled();
         if (!is_array($value) || !$value || (!$selected && count($value) > 5)) {
             throw new \InvalidArgumentException('Invalid cart.');
         }

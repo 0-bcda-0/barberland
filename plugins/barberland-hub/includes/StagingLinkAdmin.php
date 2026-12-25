@@ -21,19 +21,29 @@ final class StagingLinkAdmin
         }
         $status = '';
         $catalogue = null;
+        $pilot = new HostedPilot();
         if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             check_admin_referer(self::PAGE);
             try {
                 $client = new LocalSupplierClient();
-                if (isset($_POST['read_catalogue'])) {
+                if (isset($_POST['sync_pilot'])) {
+                    $synced = $pilot->synchronize();
+                    $status = sprintf('Sinkronizirano probnih Woo skica: %d.', count($synced));
+                } elseif (isset($_POST['run_pilot'])) {
+                    $order = $pilot->run(self::field('pilot_reference'), self::field('pilot_sku'), (int) self::field('pilot_quantity'));
+                    $status = sprintf('Proba je zabilježena u Woo nalozima Hub #%d i Supplier #%d.', $order['hub_order_id'], $order['supplier_order_id'] ?? 0);
+                } elseif (isset($_POST['cancel_pilot'])) {
+                    $order = $pilot->cancel(self::field('pilot_reference'));
+                    $status = sprintf('Proba za Hub #%d je zatvorena.', $order['hub_order_id']);
+                } elseif (isset($_POST['read_catalogue'])) {
                     $catalogue = $client->stagingCatalogue();
                     $status = sprintf('Broj odobrenih artikala na Nishman stagingu: %d.', count($catalogue));
                 } else {
                     $client->stagingHealth();
                     $status = 'Nishman staging je potvrdio potpisanu HTTPS vezu.';
                 }
-            } catch (\Exception $error) {
-                $status = 'Provjera staging veze nije prošla. Provjerite adresu, TLS i ključeve na objema instalacijama.';
+            } catch (\Throwable $error) {
+                $status = 'Radnja nije dovršena. ' . $error->getMessage();
             }
         }
         echo '<div class="wrap"><h1>Barberland staging veza</h1>';
@@ -44,6 +54,7 @@ final class StagingLinkAdmin
         wp_nonce_field(self::PAGE);
         submit_button('Provjeri Nishman staging vezu', 'primary', 'check_health');
         submit_button('Prikaži odobreni staging katalog', 'secondary', 'read_catalogue');
+        submit_button('Sinkroniziraj probne Woo skice', 'secondary', 'sync_pilot');
         echo '</form>';
         if ($catalogue) {
             echo '<table class="widefat"><thead><tr><th>Artikl</th><th>Woo ID</th><th>Raspoloživo</th><th>Nabava (EUR)</th></tr></thead><tbody>';
@@ -53,6 +64,53 @@ final class StagingLinkAdmin
             }
             echo '</tbody></table>';
         }
+        self::pilot($pilot->state());
         echo '</div>';
+    }
+
+    private static function field(string $name): string
+    {
+        $value = $_POST[$name] ?? '';
+        return is_string($value) ? wp_unslash($value) : '';
+    }
+
+    private static function pilot(array $state): void
+    {
+        echo '<h2>Probne narudžbe na hostingu</h2>';
+        if ($state['catalogue']) {
+            echo '<form method="post">';
+            wp_nonce_field(self::PAGE);
+            echo '<input type="hidden" name="pilot_reference" value="bl-stage-' . esc_attr(bin2hex(random_bytes(16))) . '">';
+            echo '<label for="pilot_sku">Odobreni artikl</label> <select id="pilot_sku" name="pilot_sku">';
+            foreach ($state['catalogue'] as $sku => $item) {
+                printf('<option value="%s">%s — %d raspoloživo (skica #%d)</option>',
+                    esc_attr($sku), esc_html($item['name']), $item['quantity'], $item['hub_id']);
+            }
+            echo '</select> <label for="pilot_quantity">Količina</label> <input type="number" min="1" max="5" id="pilot_quantity" name="pilot_quantity" value="1" required>';
+            submit_button('Pokreni probnu narudžbu', 'secondary', 'run_pilot');
+            echo '</form>';
+        }
+        foreach (array_reverse($state['orders']) as $order) {
+            printf('<h3>Hub #%d · Supplier #%s</h3>', $order['hub_order_id'],
+                isset($order['supplier_order_id']) ? esc_html((string) $order['supplier_order_id']) : '—');
+            printf('<p>Referenca %s · stanje %s · pouzeće %s EUR · simulacija dostave %s</p>',
+                esc_html($order['reference']), esc_html($order['stage']), esc_html(Money::decimal($order['plan']['total_minor'])),
+                esc_html($order['shipment']['status'] ?? '—'));
+            printf('<p>Zaliha prije %d · rezervirano %s · potvrđeno %s · nakon otpuštanja %s</p>',
+                $order['stock_before'], esc_html((string) ($order['stock_reserved'] ?? '—')),
+                esc_html((string) ($order['stock_committed'] ?? '—')), esc_html((string) ($order['stock_released'] ?? '—')));
+            if ($order['stage'] === 'cancelled') {
+                continue;
+            }
+            echo '<form method="post">';
+            wp_nonce_field(self::PAGE);
+            printf('<input type="hidden" name="pilot_reference" value="%s"><input type="hidden" name="pilot_sku" value="%s"><input type="hidden" name="pilot_quantity" value="%d">',
+                esc_attr($order['reference']), esc_attr($order['sku']), $order['quantity']);
+            if ($order['stage'] !== 'simulated') {
+                submit_button('Nastavi obradu iste probe', 'secondary', 'run_pilot', false);
+            }
+            submit_button('Zatvori probu i otpusti staging zalihu', 'secondary', 'cancel_pilot', false);
+            echo '</form>';
+        }
     }
 }

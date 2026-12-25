@@ -72,14 +72,17 @@ function wp_safe_remote_request(string $url, array $args): array {
     $expectedLimit = [
         $base . 'health' => 4096,
         $base . 'catalog' => 1048576,
+        $base . 'pilot/reserve' => 4096,
     ][$url] ?? null;
-    if ($expectedLimit === null || $args['method'] !== 'GET'
+    $method = str_ends_with($url, '/pilot/reserve') ? 'POST' : 'GET';
+    if ($expectedLimit === null || $args['method'] !== $method
         || $args['redirection'] !== 0 || $args['sslverify'] !== true || $args['limit_response_size'] !== $expectedLimit
         || $args['headers']['X-BL-Key-Id'] !== 'hub-staging') {
         throw new LogicException('Staging did not use the bounded HTTPS transport.');
     }
     return $GLOBALS['stagingResponse'];
 }
+function wp_json_encode($value, $flags = 0): string { return json_encode($value, $flags); }
 function stagingRejected(callable $fn): void {
     try { $fn(); } catch (RuntimeException $error) { return; }
     throw new LogicException('An invalid staging configuration or response was accepted.');
@@ -118,8 +121,19 @@ $catalogue['source_id'] = StagingLink::SOURCE;
 $catalogue['items']['BLITEM-nishman-staging-42']['id'] = 1;
 $stagingResponse['body'] = json_encode($catalogue, JSON_THROW_ON_ERROR);
 stagingRejected(fn() => $client->stagingCatalogue());
+$reference = 'bl-stage-' . str_repeat('a', 32);
+$reply = ['reference'=>$reference, 'status'=>'reserved', 'woo_order_id'=>17];
+$stagingResponse['body'] = json_encode($reply, JSON_THROW_ON_ERROR);
+if ($client->stagingPilot('reserve', ['reference'=>$reference]) !== $reply) {
+    throw new LogicException('Expected an HTTPS reservation response.');
+}
+try {
+    $client->stagingPilot('fixture-adjust', ['reference'=>$reference]);
+    throw new LogicException('An unrestricted staging write route was accepted.');
+} catch (InvalidArgumentException $expected) {
+}
 $site = $home = StagingLink::SUPPLIER;
 if (!StagingLink::role('supplier') || StagingLink::role('hub')) {
     throw new LogicException('Supplier staging identity must be distinct from Hub.');
 }
-echo json_encode(['passed'=>23,'scope'=>'supplier profiles, key rotation and staged HTTPS transport']).PHP_EOL;
+echo json_encode(['passed'=>25,'scope'=>'supplier profiles, key rotation and staged HTTPS transport']).PHP_EOL;

@@ -11,7 +11,7 @@ final class Repository
     public function __construct(string $suffix = 'barberland_poc_state')
     {
         global $wpdb;
-        if (!in_array($suffix, ['barberland_poc_state','barberland_poc_supplier_v2','barberland_poc_supplier_v3','barberland_poc_hub_v2','barberland_site_pilot'], true)) throw new \InvalidArgumentException('Invalid POC table.');
+        if (!in_array($suffix, ['barberland_poc_state','barberland_poc_supplier_v2','barberland_poc_supplier_v3','barberland_poc_hub_v2','barberland_site_pilot','barberland_staging_supplier','barberland_staging_hub'], true)) throw new \InvalidArgumentException('Invalid POC table.');
         $this->table = $wpdb->prefix . $suffix;
     }
 
@@ -44,9 +44,9 @@ final class Repository
     }
 
     /** Group local Woo writes with their journal on a disposable InnoDB peer. */
-    public function atomic(callable $change): mixed
+    public function atomic(callable $change, bool $requireTransaction = false): mixed
     {
-        if (!defined('BARBERLAND_POC_WP_QUEUE') || !BARBERLAND_POC_WP_QUEUE) {
+        if (!$requireTransaction && (!defined('BARBERLAND_POC_WP_QUEUE') || !BARBERLAND_POC_WP_QUEUE)) {
             return $change();
         }
         global $wpdb;
