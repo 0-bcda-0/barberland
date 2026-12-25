@@ -2,6 +2,20 @@
 declare(strict_types=1);
 namespace Barberland\Poc;
 
+final class ReservationConflict extends \DomainException
+{
+    public const STOCK = 'insufficient_stock';
+    public const PRICE = 'purchase_price_changed';
+    public const INACTIVE = 'reservation_inactive';
+    public const UNKNOWN = 'reservation_unknown';
+    public const REFERENCE = 'reservation_reference_conflict';
+
+    public function __construct(public readonly string $reason, string $message, ?\Throwable $previous = null)
+    {
+        parent::__construct($message, 0, $previous);
+    }
+}
+
 /** Local POC protocol. These endpoints are deliberately unavailable outside loopback. */
 final class Protocol
 {
@@ -117,6 +131,7 @@ final class Protocol
                 if (!is_array($body)) throw new \InvalidArgumentException('JSON object required.');
                 return rest_ensure_response($handler($body,$r));
             } catch (\InvalidArgumentException|\JsonException $e) {return new \WP_Error('bl_input',$e->getMessage(),['status'=>400]);}
+              catch (ReservationConflict $e) {return new \WP_Error('bl_conflict',$e->getMessage(),['status'=>409, 'reason'=>$e->reason]);}
               catch (\DomainException $e) {return new \WP_Error('bl_conflict',$e->getMessage(),['status'=>409]);}
               catch (\Throwable $e) {return new \WP_Error('bl_retry','Local operation interrupted; retry the same reference.',['status'=>503]);}
         }]);

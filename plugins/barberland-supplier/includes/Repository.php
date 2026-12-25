@@ -86,6 +86,28 @@ final class Repository
         return ['revision' => (int) $row['revision'], 'state' => json_decode($row['payload'], true, 512, JSON_THROW_ON_ERROR)];
     }
 
+    public function nextRevision(): int
+    {
+        global $wpdb;
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $current = $wpdb->get_var("SELECT revision FROM {$this->table} WHERE id=1");
+            if ($current === null) {
+                throw new \RuntimeException('Local inventory revision is unavailable.');
+            }
+            $updated = $wpdb->query($wpdb->prepare(
+                "UPDATE {$this->table} SET revision=revision+1 WHERE id=1 AND revision=%d",
+                (int) $current
+            ));
+            if ($updated === 1) {
+                return (int) $current + 1;
+            }
+            if ($updated === false) {
+                throw new \RuntimeException('Local inventory revision could not be recorded.');
+            }
+        }
+        throw new \RuntimeException('Concurrent inventory update; retry the snapshot.');
+    }
+
     public function transact(callable $change): mixed
     {
         global $wpdb;

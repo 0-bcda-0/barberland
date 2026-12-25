@@ -387,11 +387,13 @@ def desk(supplier, action, order_id, *extra):
     ], text=True, encoding='utf-8', timeout=30))
 
 
-def refused(fn, status, message):
+def refused(fn, status, message, *, reason=None):
     try:
         fn()
     except urllib.error.HTTPError as error:
         check(error.code == status, message)
+        if reason is not None:
+            check(json.load(error)['data']['reason'] == reason, message + ' exposes the structured reason')
     else:
         raise AssertionError(message)
 
@@ -1059,6 +1061,10 @@ def selected_catalogue():
     refused(lambda: api('supplier', 'health', nonce=nonce), 409, 'Nonce is shared between active and retiring keys')
     check(api('supplier', 'health')['role'] == 'supplier', 'Supplier accepts retiring key within overlap')
     refused(lambda: api('supplier_b', 'health', **current), 401, 'Rotated key grants no access to another supplier')
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        snapshots = [workers.submit(api, 'supplier', 'catalog', **current) for _ in range(2)]
+        revisions = [snapshot.result()['revision'] for snapshot in snapshots]
+    check(len(set(revisions)) == len(revisions), 'Concurrent catalogue requests receive distinct inventory revisions')
 
     key = secrets.token_hex(32)
     php = os.environ['BARBERLAND_NATIVE_PHP']
@@ -1086,7 +1092,8 @@ def selected_catalogue():
     source = api('supplier','catalog')['items']
     check(all(k in source for k in keys) and [source[k]['quantity'] for k in keys] == [8,4], 'Supplier exports managed simple and variation stock')
     refused(lambda: api('supplier_b','reserve',{'reference':'wrong-peer-' + secrets.token_hex(5),'cart':{keys[0]:1},'expected_costs':{keys[0]:6300}}), 400, 'Other peer cannot reserve selected product')
-    refused(lambda: api('supplier','reserve',{'reference':'wrong-cost-' + secrets.token_hex(5),'cart':{keys[0]:1},'expected_costs':{keys[0]:1}}), 409, 'Changed wholesale price rejected')
+    refused(lambda: api('supplier','reserve',{'reference':'wrong-cost-' + secrets.token_hex(5),'cart':{keys[0]:1},'expected_costs':{keys[0]:1}}),
+            409, 'Changed wholesale price rejected', reason='purchase_price_changed')
     client, html, fields = prepared('hub',[projection[keys[0]]['id'],projection[keys[1]]['id']])
     check('bl_offer' in fields and '180.00' in html, 'Actual Woo guest checkout previews imported articles')
     result = buy('hub',client,fields)
@@ -1094,6 +1101,12 @@ def selected_catalogue():
     job = wait_job('checkout-'+fields['bl_attempt'],'committed')
     check(job['woo_order_id']==result['order_id'] and job['plan']['total_minor']==18000 and len(job['supplier_orders'])==1,
           'Selected products commit on correct supplier and customer order')
+    part = job['parts']['mock-a']
+    refused(lambda: api('supplier', 'reserve', {'reference': part['reference'], 'cart': {**part['cart'], keys[0]: 2},
+                                                'expected_costs': part['expected_costs']}),
+            409, 'Same reservation reference with changed quantity is rejected', reason='reservation_reference_conflict')
+    check(api('supplier', 'reservation/' + part['reference'])['status'] == 'committed',
+          'A conflicting retry leaves the original reservation committed')
     check([api('supplier','catalog')['items'][k]['quantity'] for k in keys] == [7,3], 'Both actual source Woo stocks reduce once')
     response = client.open(result['redirect'],timeout=40)
     nonce = Inputs.parse(response.read().decode())['bl_cancel']

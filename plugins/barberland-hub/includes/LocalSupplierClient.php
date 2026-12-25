@@ -5,6 +5,10 @@ namespace Barberland\Poc;
 
 final class LocalSupplierConflict extends \RuntimeException
 {
+    public function __construct(string $message, public readonly string $reason)
+    {
+        parent::__construct($message);
+    }
 }
 
 final class LocalSupplierClient
@@ -117,7 +121,15 @@ final class LocalSupplierClient
         $status = wp_remote_retrieve_response_code($response);
         $data = json_decode(wp_remote_retrieve_body($response), true, 512, JSON_THROW_ON_ERROR);
         if ($status === 409 && ($data['code'] ?? null) === 'bl_conflict') {
-            throw new LocalSupplierConflict($data['message'] ?? '');
+            $message = is_string($data['message'] ?? null) ? $data['message'] : '';
+            $reason = $data['data']['reason'] ?? match ($message) {
+                'Insufficient supplier inventory.' => ReservationConflict::STOCK,
+                'Purchase price changed.' => ReservationConflict::PRICE,
+                'Reference conflict or inactive reservation.' => ReservationConflict::INACTIVE,
+                'Unknown reservation.' => ReservationConflict::UNKNOWN,
+                default => '',
+            };
+            throw new LocalSupplierConflict($message, is_string($reason) ? $reason : '');
         }
         if ($status !== 200 || !is_array($data)) {
             throw new \RuntimeException('Local supplier returned an invalid response.');

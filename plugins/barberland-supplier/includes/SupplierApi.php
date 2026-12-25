@@ -89,6 +89,8 @@ final class SupplierApi
 
     public function catalog(): array
     {
+        // Allocate before sampling stock so a delayed response cannot get a newer revision.
+        $revision = $this->repo->nextRevision();
         $items = [];
         foreach ($this->catalogue as $sku => $item) {
             if (CatalogueContract::enabled()) {
@@ -108,15 +110,13 @@ final class SupplierApi
                 $items[$sku]['inventory_paused'] = true;
             }
         }
-        // Every snapshot advances, including changes made by native Woo checkout.
-        $this->repo->transact(static fn(array &$state) => null);
-        return ['source_id' => $this->source, 'revision' => $this->repo->read()['revision'], 'items' => $items] + (CatalogueContract::enabled() ? ['origin'=>untrailingslashit(home_url('/'))] : []);
+        return ['source_id' => $this->source, 'revision' => $revision, 'items' => $items] + (CatalogueContract::enabled() ? ['origin'=>untrailingslashit(home_url('/'))] : []);
     }
 
     public function find(string $ref): array
     {
         $ref = Protocol::reference($ref);
-        $record = $this->repo->read()['state']['reservations'][$ref] ?? throw new \DomainException('Unknown reservation.');
+        $record = $this->repo->read()['state']['reservations'][$ref] ?? throw new ReservationConflict(ReservationConflict::UNKNOWN, 'Unknown reservation.');
         if ($record['status'] === 'reserved' && $record['expires_at'] <= time()) {
             return $this->cancel(['reference' => $ref]);
         }
@@ -141,8 +141,11 @@ final class SupplierApi
         $record = $this->repo->transact(function (array &$state) use ($ref, $hash, $cart, $expected) {
             if (isset($state['reservations'][$ref])) {
                 $record = $state['reservations'][$ref];
-                if ($record['hash'] !== $hash || in_array($record['status'], ['cancelled', 'expired'], true)) {
-                    throw new \DomainException('Reference conflict or inactive reservation.');
+                if ($record['hash'] !== $hash) {
+                    throw new ReservationConflict(ReservationConflict::REFERENCE, 'Reservation reference already has a different request.');
+                }
+                if (in_array($record['status'], ['cancelled', 'expired'], true)) {
+                    throw new ReservationConflict(ReservationConflict::INACTIVE, 'Reference conflict or inactive reservation.');
                 }
                 return $record + ['existing' => true];
             }
@@ -156,7 +159,7 @@ final class SupplierApi
                 }
                 $supplier = $line['supplier_id'];
                 if (($expected[$sku] ?? null) !== $line['cost_minor']) {
-                    throw new \DomainException('Purchase price changed.');
+                    throw new ReservationConflict(ReservationConflict::PRICE, 'Purchase price changed.');
                 }
                 $lines[$sku] = $line;
             }
@@ -168,13 +171,10 @@ final class SupplierApi
         });
         if (isset($record['existing'])) {
             if ($record['status'] === 'reserved' && $record['expires_at'] <= time()) {
-                throw new \DomainException('Reference conflict or inactive reservation.');
+                throw new ReservationConflict(ReservationConflict::INACTIVE, 'Reference conflict or inactive reservation.');
             }
             if ($record['status'] === 'creating' && $this->completedOrderExists($record)) {
                 return $this->setStatus($ref, 'committed');
-            }
-            if (in_array($record['status'], ['cancelled', 'expired'], true)) {
-                throw new \DomainException('Reference conflict or inactive reservation.');
             }
             if (!in_array($record['status'], ['reserved', 'committed'], true)) {
                 throw new \DomainException('Reservation unavailable; recover existing reference.');
@@ -213,7 +213,7 @@ final class SupplierApi
         } catch (ReserveStockException $error) {
             $order->update_status('cancelled', 'WooCommerce nije mogao rezervirati robu.');
             $this->setStatus($ref, 'cancelled');
-            throw new \DomainException('Insufficient supplier inventory.', 0, $error);
+            throw new ReservationConflict(ReservationConflict::STOCK, 'Insufficient supplier inventory.', $error);
         }
         return $this->setStatus($ref, 'reserved');
     }
@@ -242,7 +242,7 @@ final class SupplierApi
             $instruction['delivery_hash'] = hash('sha256', wp_json_encode($delivery, JSON_THROW_ON_ERROR));
         }
         $record = $this->repo->transact(static function (array &$state) use ($ref, $instruction) {
-            $current = $state['reservations'][$ref] ?? throw new \DomainException('Unknown reservation.');
+            $current = $state['reservations'][$ref] ?? throw new ReservationConflict(ReservationConflict::UNKNOWN, 'Unknown reservation.');
             if ($current['status'] === 'committed' && $current['instruction'] === $instruction) {
                 return $current;
             }
@@ -250,7 +250,7 @@ final class SupplierApi
                 return $current + ['recover_existing' => true];
             }
             if ($current['status'] === 'cancelled' || ($current['status'] === 'reserved' && $current['expires_at'] <= time())) {
-                throw new \DomainException('Reference conflict or inactive reservation.');
+                throw new ReservationConflict(ReservationConflict::INACTIVE, 'Reference conflict or inactive reservation.');
             }
             if ($current['status'] !== 'reserved') {
                 throw new \DomainException('Reservation unavailable; recover existing reference.');
@@ -276,7 +276,7 @@ final class SupplierApi
         } catch (ReserveStockException $error) {
             $order->update_status('cancelled', 'WooCommerce nije mogao obnoviti rezervaciju.');
             $this->setStatus($ref, 'cancelled');
-            throw new \DomainException('Insufficient supplier inventory.', 0, $error);
+            throw new ReservationConflict(ReservationConflict::STOCK, 'Insufficient supplier inventory.', $error);
         }
         $order->update_meta_data('_barberland_poc_instruction', $instruction);
         if ($delivery !== null) {
@@ -303,7 +303,7 @@ final class SupplierApi
     {
         $ref = Protocol::reference($body['reference'] ?? null);
         $record = $this->repo->transact(static function (array &$state) use ($ref) {
-            $record = $state['reservations'][$ref] ?? throw new \DomainException('Unknown reservation.');
+            $record = $state['reservations'][$ref] ?? throw new ReservationConflict(ReservationConflict::UNKNOWN, 'Unknown reservation.');
             if ($record['status'] === 'cancelled') {
                 return $record;
             }

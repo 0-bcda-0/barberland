@@ -4,6 +4,12 @@
 
 Status 2026-12-09: sigurna prijava u Barberland WordPress uspješno je provjerena u pregledniku; prikazana je autentificirana administracija s WooCommerceom, stranicama i dodacima. Nije izvršena instalacija ili sadržajna promjena. Zaseban SSH par pripremljen je za korisnikov uvoz javnog dijela; SSH veza i API pristup još nisu uspostavljeni. Korisnik potvrđuje MyDataKnox i cPanel; Barberland, Nishman i Echosline na istom su hosting paketu. Naziv „barberhood” u poruci tumačimo kao Barberland, ne novu domenu.
 
+## Izolacija Nishman staginga za 1.0.0
+
+WordPress administracija na `staging.nishman.hr` potvrđuje staging domenu za Home URL i Site URL te staging putanje WordPressa, dodataka i učitanih datoteka. WordPress prijavljuje vrstu okruženja `production`, a `WP_ENVIRONMENT_TYPE` nije definiran. Baza je vidljiva u Site Healthu, ali odvojenost baze od izvora klona tek treba potvrditi iz cPanel metapodataka.
+
+Na stagingu su aktivni GoSMTP, MailPoet, Nishman Order Copy i Google for WooCommerce. U Woo redu postoje poslovi na čekanju, uključujući MailPoet daemon. Prisutnost dodataka i poslova ne dokazuje da vanjski računi imaju aktivne vjerodajnice. Prije zahvata provjeri staging konfiguraciju naplate, GLS-a, Synesisa, e-pošte i izlaznih poslova. Testne zahtjeve usmjeri na simulirane adaptere i sintetičke zapise tek nakon utvrđene izolacije. Pregled nije mijenjao staging postavke niti je ručno pokretao poslove.
+
 ## Preporučena radna kombinacija
 
 | Kanal | Namjena | Što prvo provjeriti |

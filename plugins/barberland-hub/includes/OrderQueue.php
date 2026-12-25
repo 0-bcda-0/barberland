@@ -154,9 +154,8 @@ final class OrderQueue
                 self::checkpoint($hub, $ref, $id, $result);
             }
         } catch (LocalSupplierConflict $error) {
-            if (!in_array($error->getMessage(), [
-                'Insufficient supplier inventory.', 'Purchase price changed.',
-                'Reference conflict or inactive reservation.',
+            if (!in_array($error->reason, [
+                ReservationConflict::STOCK, ReservationConflict::PRICE, ReservationConflict::INACTIVE,
             ], true)) {
                 throw $error;
             }
@@ -183,7 +182,7 @@ final class OrderQueue
                 $cancelled = $supplier->request('POST', 'cancel', ['reference' => $part['reference']], $id);
                 self::checkpoint($hub, $job['reference'], $id, $cancelled);
             } catch (LocalSupplierConflict $error) {
-                if ($error->getMessage() !== 'Unknown reservation.') {
+                if ($error->reason !== ReservationConflict::UNKNOWN) {
                     throw $error;
                 }
             }

@@ -50,6 +50,8 @@ Obavezno: protocol_version, event_id, tenant_id, supplier_id, source_site_id, ag
 
 Revizije su po određenom agregatu/fondu, ne proizvoljno globalni timestamp. Događaji smiju stići izvan redoslijeda. Isto event_id s drukčijim tijelom je sukob za audit, ne nova promjena. Stara stock revizija ne može vratiti već prodanu količinu.
 
+Lokalni Supplier dodjeljuje jedinstvenu reviziju kataloga prije očitanja Woo zalihe. Tako odgovor koji je počeo ranije, a stigao kasnije, ne dobiva prednost samo zato što je zadnji dovršen. Dodjela revizije ne prepisuje JSON rezervacija. Katalog prikazuje presliku, a raspoloživost se potvrđuje rezervacijom u WooCommerceu.
+
 ## Rezervacija
 
 Zahtjev: client_reservation_reference, hub_order_reference, quote_version, location_id, line_items s source product/variation, stock_pool_id, quantity i očekivanim pricing_revision. Odgovor: accepted, reservation_id, expires_at, state, potvrđene cijene/verzije i stavke ili strukturirana odbijenica.
@@ -77,6 +79,8 @@ Adresa/kontakt kupca samo za izravnu isporuku i ovlaštene dokumente. Za preuzim
 - 409: neusklađena revizija, drukčiji payload za isti ključ ili stanje koje ne dopušta prijelaz.
 - 422: stvarni poslovni razlog poput nedovoljne količine, isteka rezerve ili nemoguće pripreme; definirati konačnu podjelu s 409 u prototipu.
 - 429/5xx: privremeno; backoff i kontrolirani ponovni pokušaj.
+
+Lokalni Supplier u odgovoru `409 bl_conflict` može vratiti `data.reason`. Radnik sigurno pokreće poništavanje neposlanih dijelova za `insufficient_stock`, `purchase_price_changed` i `reservation_inactive`. Za `reservation_reference_conflict` ostavlja postojeću rezervaciju kakva jest, a `reservation_unknown` u postupku poništavanja označava da za taj dio nema rezervacije. Prijelazno razdoblje zadržava prepoznavanje postojećih odgovora starijih lokalnih dobavljača.
 
 Timeout nije dokaz neuspjeha: prvo dohvat postojeće operacije/rezervacije/narudžbe. Trajni retry red, ograničeni pokušaji, alarm i alat za oporavak. Ponovno slanje istog događaja koristi istu poslovnu referencu.
 
