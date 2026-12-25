@@ -99,6 +99,7 @@ try:
         time.sleep(0.2)
     else:
         raise RuntimeError(f'MariaDB startup failed. See {db_log.name}.')
+    rotated_supplier_key = secrets.token_hex(32) if args.selected_catalogue else None
 
     config_path = peer_root / 'local-peers.json'
     peers = json.loads(config_path.read_text())
@@ -132,6 +133,14 @@ try:
             shutil.copytree(repo / 'plugins/barberland-catalog-bridge', site / 'wp-content/plugins/barberland-catalog-bridge')
             if role == 'hub':
                 queue_settings += "define('BARBERLAND_POC_SUPPLIER_ORIGINS', ['mock-a'=>'http://127.0.0.1:9448','mock-b'=>'http://127.0.0.1:9449','mock-c'=>'http://127.0.0.1:9450']);\n"
+            if role == 'supplier':
+                previous = peers[role]['secret']
+                queue_settings += (
+                    "define('BARBERLAND_POC_INCOMING_KEYS', ["
+                    f"'local-peer' => ['secret' => '{previous}', 'expires_at' => {int(time.time()) + 1800}], "
+                    f"'rotated-a' => ['secret' => '{rotated_supplier_key}', 'expires_at' => null]]);\n"
+                )
+                env['BL_TEST_ROTATED_SUPPLIER_KEY'] = rotated_supplier_key
 
         if args.erp_guard and role == ('supplier_b' if args.split_suppliers else 'supplier'):
             queue_settings += "define('BARBERLAND_POC_ERP_SKU', 'POC-B-CLIPPER');\n"
@@ -139,6 +148,8 @@ try:
             if args.split_suppliers:
                 pairs = [f"'{supplier}' => '{peers[peer]['secret']}'" for supplier, peer in
                          [('mock-a', 'supplier'), ('mock-b', 'supplier_b'), ('mock-c', 'supplier_c')]]
+                if rotated_supplier_key is not None:
+                    pairs[0] = f"'mock-a' => ['key_id' => 'rotated-a', 'secret' => '{rotated_supplier_key}']"
                 queue_settings += f"define('BARBERLAND_POC_SUPPLIER_KEYS', [{', '.join(pairs)}]);\n"
             else:
                 queue_settings += f"define('BARBERLAND_POC_SUPPLIER_SECRET', '{peers['supplier']['secret']}');\n"

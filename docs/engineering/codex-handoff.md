@@ -12,6 +12,10 @@ Kandidat 1.0.0-rc.2 je na grani `pilot/kandidat-1.0`. Sadrži oba ZIP-a, okruže
 
 RC.3 radna grana polazi od kandidata 8048070. [Aktualne promjene i otvoreni gateovi](rc3-status.md). Nastavi s te grane; nemoj pretpostaviti da je kandidat spreman za produkciju.
 
+## Nastavak prema izdanju 1.0.0
+
+Razvoj nastavi od PR-a #2 i potvrđenog RC.3 commita `15790aa`. Cilj je spremnost svih ključnih tokova, lokalne provjere na klasičnoj Woo pohrani i HPOS-u, provjera izoliranog HTTPS para, povrat migracija, reproducibilni ZIP-ovi i završna odluka o objavi. Prvo se provjeravaju autentikacija, ponovni pokušaji i izolacija partnera. [Opseg testnog okruženja](../project/decisions.md#odobreni-staging-za-pripremu-izdanja-100)
+
 ## Cilj i kriteriji isporuke
 
 Dovrši prvi kandidat za ograničeni Barberland pilot. Isporuči kod, instalacijske ZIP-ove Hub i Supplier dodataka, ponovljiv postupak pokretanja, izvještaj testova i postupak isključenja ili povratka prethodne verzije u jednom PR-u.

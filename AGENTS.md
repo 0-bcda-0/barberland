@@ -16,6 +16,8 @@
 
 ## Početak svake nove sesije
 
+Iznimka prema korisnikovoj uputi za pripremu izdanja 1.0.0: `staging.nishman.hr` odobren je kao testni Supplier nakon što se potvrde odvojena baza, datoteke i konfiguracija te da su stvarni Synesis, GLS, naplata i automatizirana e-pošta isključeni. Prije zahvata osiguraj kopiju i postupak povrata samo za ciljanu instalaciju. Sva ograničenja za produkcijski Nishman, Echosline i zajednički hosting i dalje vrijede. [Odluka](docs/project/decisions.md#odobreni-staging-za-pripremu-izdanja-100)
+
 Za nastavak razvoja u novom Codex razgovoru pročitaj [predaju zadatka](docs/engineering/codex-handoff.md).
 
 1. Pročitaj README.md i docs/project/decisions.md.

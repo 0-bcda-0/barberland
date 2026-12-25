@@ -32,14 +32,16 @@ final class LocalSupplierClient
             || array_diff_key($origins, $keys) || array_diff_key($keys, $origins)) {
             throw new \InvalidArgumentException('Local supplier profiles and keys must match.');
         }
+        $secrets = [];
         foreach ($origins as $id=>$origin) {
             CatalogueContract::key($id, 1);
             if (!is_string($origin) || !preg_match('~^http://127[.]0[.]0[.]1:([1-9][0-9]{0,4})$~D', $origin, $match)
-                || (int)$match[1] > 65535 || !is_string($keys[$id]) || strlen($keys[$id]) < 32) {
+                || (int)$match[1] > 65535) {
                 throw new \InvalidArgumentException('Only isolated loopback supplier profiles are supported.');
             }
+            $secrets[] = self::credentials($keys[$id])['secret'];
         }
-        if (count(array_unique($origins)) !== count($origins) || count(array_unique($keys)) !== count($keys)) {
+        if (count(array_unique($origins)) !== count($origins) || count(array_unique($secrets)) !== count($secrets)) {
             throw new \InvalidArgumentException('Supplier origins and keys must be distinct.');
         }
         return $origins;
@@ -90,24 +92,20 @@ final class LocalSupplierClient
 
     public function request(string $method, string $endpoint, ?array $payload = null, string $supplier = ''): array
     {
-        $secret = defined('BARBERLAND_POC_SUPPLIER_KEYS')
+        $configuration = defined('BARBERLAND_POC_SUPPLIER_KEYS')
             ? BARBERLAND_POC_SUPPLIER_KEYS[$supplier] ?? null
             : (defined('BARBERLAND_POC_SUPPLIER_SECRET') ? BARBERLAND_POC_SUPPLIER_SECRET : null);
-        if (!is_string($secret) || strlen($secret) < 32) {
-            throw new \RuntimeException('Local supplier key is missing.');
-        }
+        ['key_id' => $keyId, 'secret' => $secret] = self::credentials($configuration);
         $route = self::PREFIX . $endpoint;
         $body = $payload === null ? '' : wp_json_encode($payload, JSON_THROW_ON_ERROR);
         $timestamp = (string) time();
         $nonce = bin2hex(random_bytes(16));
-        $signature = hash_hmac('sha256', implode("\n", [
-            $method, $route, hash('sha256', $body), $timestamp, $nonce, 'local-peer',
-        ]), $secret);
+        $signature = Protocol::signature($method, $route, $body, $timestamp, $nonce, $keyId, $secret);
         $response = wp_remote_request(self::origin($supplier) . '/wp-json' . $route, [
             'method' => $method, 'body' => $body, 'redirection' => 0, 'timeout' => 12,
             'headers' => [
                 'Content-Type' => 'application/json',
-                'X-BL-Key-Id' => 'local-peer',
+                'X-BL-Key-Id' => $keyId,
                 'X-BL-Timestamp' => $timestamp,
                 'X-BL-Nonce' => $nonce,
                 'X-BL-Signature' => $signature,
@@ -125,5 +123,17 @@ final class LocalSupplierClient
             throw new \RuntimeException('Local supplier returned an invalid response.');
         }
         return $data;
+    }
+
+    private static function credentials(mixed $configuration): array
+    {
+        if (is_string($configuration)) {
+            $configuration = ['key_id' => 'local-peer', 'secret' => $configuration];
+        }
+        if (!is_array($configuration) || !Protocol::validKeyId($configuration['key_id'] ?? null)
+            || !Protocol::validSecret($configuration['secret'] ?? null)) {
+            throw new \InvalidArgumentException('Invalid local supplier credentials.');
+        }
+        return $configuration;
     }
 }

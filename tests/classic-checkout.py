@@ -176,17 +176,18 @@ def check(value, label):
     print(json.dumps({'check': label}, ensure_ascii=False), flush=True)
 
 
-def api(role, endpoint, payload=None, *, signer=None):
+def api(role, endpoint, payload=None, *, signer=None, key_id='local-peer', signing_key=None, nonce=None):
     namespace = 'hub' if role == 'hub' else 'supplier'
     route = f'/barberland-{namespace}/v1/{endpoint}'
     body = json.dumps(payload).encode() if payload is not None else b''
     method = 'POST' if payload is not None else 'GET'
     stamp = str(int(time.time()))
-    nonce = secrets.token_hex(16)
-    canonical = '\n'.join([method, route, hashlib.sha256(body).hexdigest(), stamp, nonce, 'local-peer'])
-    signature = hmac.new(config[signer or role]['secret'].encode(), canonical.encode(), hashlib.sha256).hexdigest()
+    nonce = nonce or secrets.token_hex(16)
+    canonical = '\n'.join([method, route, hashlib.sha256(body).hexdigest(), stamp, nonce, key_id])
+    secret = signing_key or config[signer or role]['secret']
+    signature = hmac.new(secret.encode(), canonical.encode(), hashlib.sha256).hexdigest()
     headers = {'Cookie': 'playground_auto_login_already_happened=1', 'Content-Type': 'application/json',
-               'X-BL-Key-Id': 'local-peer', 'X-BL-Timestamp': stamp, 'X-BL-Nonce': nonce, 'X-BL-Signature': signature}
+               'X-BL-Key-Id': key_id, 'X-BL-Timestamp': stamp, 'X-BL-Nonce': nonce, 'X-BL-Signature': signature}
     request = urllib.request.Request(origins[role] + '/wp-json' + route, body if payload is not None else None, headers, method=method)
     return json.load(browser().open(request, timeout=40))
 
@@ -1052,6 +1053,13 @@ def native_race(ref, product_id):
 
 
 def selected_catalogue():
+    current = {'key_id': 'rotated-a', 'signing_key': os.environ['BL_TEST_ROTATED_SUPPLIER_KEY']}
+    nonce = secrets.token_hex(16)
+    check(api('supplier', 'health', nonce=nonce, **current)['role'] == 'supplier', 'Supplier accepts active rotation key')
+    refused(lambda: api('supplier', 'health', nonce=nonce), 409, 'Nonce is shared between active and retiring keys')
+    check(api('supplier', 'health')['role'] == 'supplier', 'Supplier accepts retiring key within overlap')
+    refused(lambda: api('supplier_b', 'health', **current), 401, 'Rotated key grants no access to another supplier')
+
     key = secrets.token_hex(32)
     php = os.environ['BARBERLAND_NATIVE_PHP']
     def phase(role, phase, **extra):
