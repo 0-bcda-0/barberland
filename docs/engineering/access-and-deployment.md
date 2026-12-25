@@ -24,6 +24,12 @@ JetBackup je 25.12.2026. dovršio punu lokalnu kopiju instalacije Barberland, po
 
 Administratorska proba u **Alati → Barberland staging veza** koristi odobrene staging artikle i stvarne probne Woo naloge. Za probu su rezerva i potvrda ponovljene s istom referencom, a dostava je simulirana. Zatvaranje probe na stagingu otpušta samo probnu količinu. Ciljani opseg i ishodi zabilježeni su u [izvještaju probe](../../reports/hosted-order-pilot-1.0.0-rc.7.json).
 
+## Proba gostujuće Woo blagajne
+
+Privatna klasična Barberland blagajna provjerena je s Nishman stagingom 25.12.2026. Dvije gostujuće sesije istodobno su pokušale kupiti zadnji komad. Dobavljač je prihvatio jednu narudžbu, a blagajna drugoj prikazala da artikl više nije raspoloživ. Nakon simuliranog prekida između potvrde dobavljača i zapisa potvrde u Hubu, ponovljena predaja dovršila je istu narudžbu. Oba otkaza kroz probnu potvrdu kupnje vratila su zalihu na jedan komad.
+
+Prvi pokušaj otkrio je da klasična Woo blagajna može prikazati uspjeh i preskočiti obradu rezervacije. Hub 1.0.0-rc.9 zahtijeva obradu provjere dobavljača u probnoj blagajni prije prikaza potvrde. Po završetku je uklonjen privremeni odabir artikla za probu. [Izvještaj s narudžbama i stanjem zalihe](../../reports/hosted-checkout-pilot-1.0.0-rc.9.json)
+
 ## Preporučena radna kombinacija
 
 | Kanal | Namjena | Što prvo provjeriti |
