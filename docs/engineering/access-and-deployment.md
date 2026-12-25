@@ -4,6 +4,32 @@
 
 Status 2026-12-09: sigurna prijava u Barberland WordPress uspješno je provjerena u pregledniku; prikazana je autentificirana administracija s WooCommerceom, stranicama i dodacima. Nije izvršena instalacija ili sadržajna promjena. Zaseban SSH par pripremljen je za korisnikov uvoz javnog dijela; SSH veza i API pristup još nisu uspostavljeni. Korisnik potvrđuje MyDataKnox i cPanel; Barberland, Nishman i Echosline na istom su hosting paketu. Naziv „barberhood” u poruci tumačimo kao Barberland, ne novu domenu.
 
+## Izolacija Nishman staginga za 1.0.0
+
+WordPress administracija na `staging.nishman.hr` potvrđuje staging domenu za Home URL i Site URL te staging putanje WordPressa, dodataka i učitanih datoteka. WordPress prijavljuje vrstu okruženja `production`, a `WP_ENVIRONMENT_TYPE` nije definiran. cPanel WP Toolkit vodi klon kao zasebnu instalaciju i prikazuje istu bazu kao Site Health. cPanelov popis baza potvrđuje jednu podudarnu bazu i da se njezin WordPress korisnik ne pojavljuje uz druge baze. U cPanelu nije pronađen cron koji izričito cilja staging putanju ili domenu. Ta provjera ne obuhvaća izvođenje WordPress i Woo poslova kroz samu aplikaciju.
+
+Na stagingu su aktivni GoSMTP, MailPoet, Nishman Order Copy i Google for WooCommerce. WordPressov Woo red ima zakazane poslove, uključujući MailPoet daemon. WooCommerce ne prikazuje aktivne webhookove. Pronađen je ERP REST ključ s pravom čitanja i pisanja kojemu je posljednja uporaba nepoznata. WooPayments i PayPal ponuđeni su za instalaciju, a pouzeće i bankovni prijenos već su konfigurirani za upravljanje. Aktivnu GLS vezu i konfiguraciju odredišta za kopiranje narudžbi nije bilo moguće potvrditi iz pregledanih stranica.
+
+Jan je odabrao zadržavanje postojećih integracija i ponovni klon kao postupak povrata za staging. Zato testni tok narudžbe mora posebno spriječiti slanje poruka stvarnim kupcima iz Barberlandove probe. Postavke staginga nisu mijenjane, poslovi nisu ručno pokretani, a dodatna sigurnosna kopija je prema korisnikovoj uputi preskočena. [Odluka](../project/decisions.md#odobreni-staging-za-pripremu-izdanja-100)
+
+### Potpisana provjera HTTPS veze
+
+Provjera zdravlja radi samo između potvrđenih URL-ova Barberland i Nishman staging. Instaliraj Supplier na obje strane i Hub na Barberlandu. Koristi zaseban novi ključ za tu provjeru, pohranjen u konfiguraciji svake instalacije izvan repozitorija. Na obje strane postavi `BARBERLAND_STAGING_LINK` na `true`. Na Hubu postavi `BARBERLAND_STAGING_LINK_KEY` kao mapu s `key_id` i `secret`. Na Supplieru postavi `BARBERLAND_STAGING_LINK_KEYS` kao mapu indeksiranu istim `key_id`; unos ima `secret` i `expires_at` postavljen na `null`. Provedi provjeru kroz **Alati → Barberland staging veza** s WooCommerce administratorskim ovlastima. Provjera potvrđuje TLS, potpis i identitet odgovora. Odvojena ručna provjera prikazuje eksplicitno odabrane artikle i njihovu cijenu nabave i raspoloživost bez unosa u Barberlandov Woo katalog. Obje provjere rade bez checkouta, automatskog reda, GLS-a i Synesisa.
+
+Na gostovanim instalacijama 25.12.2026. instalirani su Hub i Supplier 1.0.0-rc.5. Barberlandov administratorski zahtjev dobio je potvrdu potpisane HTTPS veze. Potpisano čitanje staging kataloga vratilo je nula artikala jer nijedan nije odobren za izvoz. Nepotpisano čitanje odbijeno je s `401 bl_auth`. Konfiguracija veze na svakoj je strani u zasebnom dodatku specifičnom za tu instalaciju. Isključi konfiguracijski dodatak za povrat. Time se gasi veza bez vraćanja ostatka WordPress instalacije. Postojeći checkout, Catalog Bridge i vanjske integracije ostali su aktivni. [Dokaz s hostinga](../../reports/hosted-staging-1.0.0-rc.5.json)
+
+## Povrat i proba Woo narudžbe
+
+JetBackup je 25.12.2026. dovršio punu lokalnu kopiju instalacije Barberland, pokrenutu u 12:40, prije nadogradnje i pokretanja probnih narudžbi. Kopija je u Barberlandovu WordPressu pod **JetBackup → Backups**. Vraćanje nije pokretano. Za povrat samo koda dostupan je i prethodni instalacijski ZIP. Prije vraćanja cijele baze provjeri treba li sačuvati kasnije zapise.
+
+Administratorska proba u **Alati → Barberland staging veza** koristi odobrene staging artikle i stvarne probne Woo naloge. Za probu su rezerva i potvrda ponovljene s istom referencom, a dostava je simulirana. Zatvaranje probe na stagingu otpušta samo probnu količinu. Ciljani opseg i ishodi zabilježeni su u [izvještaju probe](../../reports/hosted-order-pilot-1.0.0-rc.7.json).
+
+## Proba gostujuće Woo blagajne
+
+Privatna klasična Barberland blagajna provjerena je s Nishman stagingom 25.12.2026. Dvije gostujuće sesije istodobno su pokušale kupiti zadnji komad. Dobavljač je prihvatio jednu narudžbu, a blagajna drugoj prikazala da artikl više nije raspoloživ. Nakon simuliranog prekida između potvrde dobavljača i zapisa potvrde u Hubu, ponovljena predaja dovršila je istu narudžbu. Oba otkaza kroz probnu potvrdu kupnje vratila su zalihu na jedan komad.
+
+Prvi pokušaj otkrio je da klasična Woo blagajna može prikazati uspjeh i preskočiti obradu rezervacije. Hub 1.0.0-rc.9 zahtijeva obradu provjere dobavljača u probnoj blagajni prije prikaza potvrde. Po završetku je uklonjen privremeni odabir artikla za probu. [Izvještaj s narudžbama i stanjem zalihe](../../reports/hosted-checkout-pilot-1.0.0-rc.9.json)
+
 ## Preporučena radna kombinacija
 
 | Kanal | Namjena | Što prvo provjeriti |

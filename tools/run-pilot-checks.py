@@ -52,6 +52,9 @@ def last_json(command, key=None):
 node = shutil.which('node') or 'node'
 domain = last_json([node, 'tools/run-php.mjs', 'tests/domain.php'], 'passed')
 mygls = last_json([node, 'tools/run-php.mjs', 'tests/mygls-pilot.php'], 'passed')
+for test in ['catalogue-contract', 'selected-catalogue', 'selected-transport', 'selected-admin', 'tracking-safety']:
+    last_json([node, 'tools/run-php.mjs', 'tests/' + test + '.php'], 'passed')
+last_json([sys.executable, 'tests/reproducible-build.py'], 'passed')
 source = work / 'src'
 if not (source / 'wp-config.php').is_file():
     subprocess.run([sys.executable, 'tools/prepare-public-source.py', source, '--cache', work / 'cache'], cwd=repo, check=True)
@@ -65,8 +68,16 @@ for mode in ['legacy', 'hpos']:
                '--mariadb-base', args.mariadb_base, *flags, *(['--hpos'] if mode == 'hpos' else [])],
               'persisted_nonnegative_woo_stock')
     runs[mode] = target
+for mode in ['legacy', 'hpos']:
+    target = work / ('selected-' + mode)
+    if target.exists():
+        shutil.rmtree(target)
+    last_json([sys.executable, 'tools/test-local-mariadb.py', source, target, '--php', args.php,
+               '--mariadb-base', args.mariadb_base, '--split-suppliers', '--selected-catalogue',
+               *(['--hpos'] if mode == 'hpos' else [])], 'selected_catalogue')
 catalog = last_json([sys.executable, 'tools/test-catalog-bridge.py', runs['legacy'], '--php', args.php,
                      '--mariadb-base', args.mariadb_base], 'catalog_bridge')
 subprocess.run([sys.executable, 'tools/build-plugins.py'], cwd=repo, check=True)
 subprocess.run([sys.executable, 'tools/collect-report.py', '--legacy', runs['legacy'], '--hpos', runs['hpos'],
+                '--selected-legacy', work / 'selected-legacy', '--selected-hpos', work / 'selected-hpos',
                 '--domain', domain, '--mygls', mygls, '--catalog', catalog, '--stack', seen['stack']], cwd=repo, check=True)

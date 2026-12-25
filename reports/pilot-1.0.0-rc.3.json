@@ -1,0 +1,202 @@
+{
+  "date": "2026-12-21",
+  "release_ready": false,
+  "scope": "disposable local Woo peers; technical and external gates remain",
+  "hub_supplier_version": "1.0.0-rc.3",
+  "host": "Linux",
+  "native_stack": {
+    "wp": "7.1.5",
+    "woo": "11.3.1",
+    "php": "8.4.27",
+    "database": "11.8.9-MariaDB-0+deb13u1"
+  },
+  "artifacts": {
+    "barberland-hub-poc-1.0.0-rc.3.zip": {
+      "bytes": 259075,
+      "sha256": "64bd138af65a330ec62b7a5dac01c9dd4cee91eb3c78665d781d4173e03f8cc6"
+    },
+    "barberland-supplier-poc-1.0.0-rc.3.zip": {
+      "bytes": 131645,
+      "sha256": "953bbb02baaf624552fd4af2d781c9b85906d66182d7955a69e9ed70931c3562"
+    },
+    "barberland-catalog-bridge-0.2.1.zip": {
+      "bytes": 35685,
+      "sha256": "b57aed9cd31c74ac31fddfde18345746b2f709c1a205d7707cb5f802fdabdfd7"
+    },
+    "barberland-site-pilot-0.1.2.zip": {
+      "bytes": 50737,
+      "sha256": "deeea7e1a273163b1046481deb9c0ae2374be7534982e6eb718490486f44403c"
+    }
+  },
+  "domain": {
+    "passed": 132,
+    "scope": "domain"
+  },
+  "mygls_adapter": {
+    "passed": 49,
+    "mygls_requests": 0,
+    "scope": "injected sandbox adapter and confirmed order package"
+  },
+  "catalog_bridge": {
+    "passed": 33,
+    "phases": {
+      "import": 22,
+      "refresh": 11
+    },
+    "production_requests": 0
+  },
+  "native_end_to_end": {
+    "legacy": {
+      "pilot_candidate": {
+        "reference": "checkout-45b77da8-682d-4a4b-8a94-ffa1325f98cc",
+        "cancelled_package": "P2",
+        "delivered_package": "P1",
+        "statement_period": "2030-01",
+        "contribution_minor": 950,
+        "supplier_payable_minor": 8300,
+        "closed_hash": "f5fee888a1cb399f10e660148bc9026ced552797c2c8dde6f63a934fe9e3f79a"
+      },
+      "scan_during_cancellation": {
+        "reference": "checkout-907b4daf-bac6-4411-aa01-18221fa5b8f2",
+        "package": "P2",
+        "status": "conflict",
+        "supplier_order_status": "bl-poc",
+        "stock_kept": true
+      },
+      "mygls_api_tracking": {
+        "reference": "stock-test-901c70f06549-mygls-api",
+        "in_transit": "P1",
+        "delivered": "P2",
+        "requests": 2,
+        "mygls_production_requests": 0
+      },
+      "race_winner": "hub",
+      "erp_replay": null,
+      "erp_guard": "unversioned_woo_stock_observation_keeps_woo_quantity_and_pauses_until_reconciled",
+      "cod_remittance": true,
+      "invoice_boundary": {
+        "verified": "Woo order records only",
+        "buyer_total_minor": 8500,
+        "supplier_work_totals_minor": {
+          "mock-a": 3570,
+          "mock-b": 2380
+        },
+        "parcel_cod_minor": [
+          3400,
+          5100
+        ]
+      },
+      "invoice_rest": {
+        "status": "on-hold",
+        "shipping": "7.00",
+        "total": "41.00",
+        "sku_prefix": "REMOTE-",
+        "excluded_by_processing_filter": true
+      },
+      "passed": 172,
+      "wordpress_checkout": "classic guest checkout using loopback",
+      "wordpress_peers": 4,
+      "native_stock": true,
+      "hpos": false,
+      "production_requests": 0
+    },
+    "hpos": {
+      "pilot_candidate": {
+        "reference": "checkout-fafa3666-ea6a-4ece-a3e8-e2bef23d2a12",
+        "cancelled_package": "P2",
+        "delivered_package": "P1",
+        "statement_period": "2030-01",
+        "contribution_minor": 950,
+        "supplier_payable_minor": 8300,
+        "closed_hash": "672a598b4ed008305f56a638b9071e81a11e6a6b16dd9cc468c85aa574ed151e"
+      },
+      "scan_during_cancellation": {
+        "reference": "checkout-1b9add39-f64a-4bff-a059-020c81d8004e",
+        "package": "P2",
+        "status": "conflict",
+        "supplier_order_status": "bl-poc",
+        "stock_kept": true
+      },
+      "mygls_api_tracking": {
+        "reference": "stock-test-15e9bb977da5-mygls-api",
+        "in_transit": "P1",
+        "delivered": "P2",
+        "requests": 2,
+        "mygls_production_requests": 0
+      },
+      "race_winner": "hub",
+      "erp_replay": null,
+      "erp_guard": "unversioned_woo_stock_observation_keeps_woo_quantity_and_pauses_until_reconciled",
+      "cod_remittance": true,
+      "invoice_boundary": {
+        "verified": "Woo order records only",
+        "buyer_total_minor": 8500,
+        "supplier_work_totals_minor": {
+          "mock-a": 3570,
+          "mock-b": 2380
+        },
+        "parcel_cod_minor": [
+          3400,
+          5100
+        ]
+      },
+      "invoice_rest": {
+        "status": "on-hold",
+        "shipping": "7.00",
+        "total": "41.00",
+        "sku_prefix": "REMOTE-",
+        "excluded_by_processing_filter": true
+      },
+      "passed": 172,
+      "wordpress_checkout": "classic guest checkout using loopback",
+      "wordpress_peers": 4,
+      "native_stock": true,
+      "hpos": true,
+      "production_requests": 0
+    }
+  },
+  "selected_catalogue_end_to_end": {
+    "legacy": {
+      "passed": 23,
+      "selected_catalogue": true,
+      "hpos": false,
+      "production_requests": 0
+    },
+    "hpos": {
+      "passed": 23,
+      "selected_catalogue": true,
+      "hpos": true,
+      "production_requests": 0
+    }
+  },
+  "technical_pending": [
+    "Production runtime and authenticated HTTPS partner profiles",
+    "Actual order-label integration and confirmed withdrawal",
+    "Selected catalogue shared-stock/ERP concurrency and larger catalogues/carts",
+    "Versioned storage migration, scalability and operations"
+  ],
+  "external_pending": [
+    "MyGLS: stvarna adresnica s Referencom klijenta na Hogarovu računu i povrat kroz SearchExport",
+    "Stvarni izvještaj doznake i veza sa zbirnim bankovnim priljevom (O12)",
+    "Stvarni profili partnera, katalog i HTTPS transport po partneru",
+    "Povratni trošak, dan obračuna i dospijeće (O05, O10); računi u Synesisu"
+  ],
+  "production_requests": 0,
+  "source_code_commit": "d74eccf594e439a54e948a791d97d49cfcb21b55",
+  "base_commit": "80480709939acb6809374489d0b10596a4836252",
+  "test_scope_note": "Puna legacy regresija na drugom RC.3 checkpointu; puna HPOS regresija na prvom (56798b6) prije administratorskog obrasca i TTL zaštite. Odabrani katalog 23 provjere u oba načina, uključujući novi obrazac i TTL zaštitu. Zasebna regresija Bridgea u neodabranom načinu prije proširenja lokalnih origina; odabrani Bridge pokriven novim Woo prolazom. CI puni prolaz još nije potvrđen.",
+  "rc3_checks": {
+    "catalogue_contract": 18,
+    "selected_woo_boundary": 8,
+    "selected_supplier_profiles": 7,
+    "selected_admin_parser": 8,
+    "tracking_safety": 4,
+    "reproducible_packages": 4
+  },
+  "php_runtimes_tested": [
+    "native PHP 8.4.27",
+    "php-wasm CLI 3.1.68"
+  ],
+  "github_pr": "https://github.com/0-bcda-0/barberland/pull/2",
+  "ci_status_at_report": "core checks passed; full workflow in progress"
+}

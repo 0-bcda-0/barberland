@@ -15,9 +15,11 @@ final class RemoteAdmin
     }
     private function preview(array $cart):array
     {
-        $s=(new HubApi())->listing();$lines=[];
-        foreach($cart as $sku=>$qty){$item=$s['catalogue'][$sku]??null;if(!$item||$item['quantity']<$qty)throw new \DomainException('Osvježite dobavljačku raspoloživost.');$lines[]=array_merge($item,['sku'=>$sku,'quantity'=>$qty]);}
-        return Planner::quote($lines,get_option('barberland_poc_config',Fixtures::config()));
+        $state=(new HubApi())->listing();
+        if (CatalogueContract::enabled() && !CatalogueContract::fresh($state,time())) {
+            throw new \DomainException('Dobavljačka raspoloživost nije svježe potvrđena.');
+        }
+        return HubApi::quote($state['catalogue'], $cart);
     }
     public function handle():void
     {

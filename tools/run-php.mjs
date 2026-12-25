@@ -23,5 +23,11 @@ if (process.platform === 'win32') {
 }
 const require = createRequire(import.meta.url);
 const cli = path.join(path.dirname(require.resolve('@php-wasm/cli/package.json')), 'php-wasm.js');
-const run = spawnSync(process.execPath, [cli, script], { stdio: 'inherit' });
-process.exit(run.status ?? 1);
+const run = spawnSync(process.execPath, [cli, script], { encoding: 'utf8' });
+process.stdout.write(run.stdout ?? '');
+process.stderr.write(run.stderr ?? '');
+const output = (run.stdout ?? '') + (run.stderr ?? '');
+const passed = (run.stdout ?? '').split(/\r?\n/).some(line => {
+    try { return Number.isInteger(JSON.parse(line).passed); } catch { return false; }
+});
+process.exit(run.status === 0 && passed && !/Fatal error|Uncaught (?:Error|Exception|\w+Exception)/i.test(output) ? 0 : 1);

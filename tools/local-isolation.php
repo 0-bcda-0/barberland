@@ -2,6 +2,10 @@
 /** Local POC isolation: never copy onto the live website. */
 if (!defined('BARBERLAND_LOCAL_POC') || !BARBERLAND_LOCAL_POC) { exit; }
 add_filter('pre_http_request', static function ($preempt, array $request, string $url) {
+ if (defined('BARBERLAND_POC_SELECTED_CATALOGUE') && BARBERLAND_POC_SELECTED_CATALOGUE
+     && defined('BARBERLAND_POC_ROLE') && BARBERLAND_POC_ROLE === 'hub' && $request['redirection'] === 0
+     && $request['method'] === 'GET'
+     && preg_match('~^http://127[.]0[.]0[.]1:(?:944[89]|9450)/wp-json/barberland-catalog/v1/(products|stock)$~D', $url)) return $preempt;
  if (PHP_SAPI === 'cli' && defined('BARBERLAND_POC_WP_QUEUE') && BARBERLAND_POC_WP_QUEUE
      && defined('BARBERLAND_POC_ROLE') && BARBERLAND_POC_ROLE === 'hub' && $request['redirection'] === 0) {
   $route = match ($request['method']) {
@@ -18,8 +22,13 @@ add_filter('pre_http_request', static function ($preempt, array $request, string
 }, PHP_INT_MAX, 3);
 add_filter('pre_wp_mail', '__return_false', PHP_INT_MAX);
 add_filter('pre_option_active_plugins', function () { if (defined('BARBERLAND_IMPORTING')) return [];
- if (defined('BARBERLAND_POC_ROLE') && BARBERLAND_POC_ROLE === 'supplier') return ['woocommerce/woocommerce.php','barberland-supplier/barberland-supplier.php'];
+ if (defined('BARBERLAND_POC_ROLE') && BARBERLAND_POC_ROLE === 'supplier') {
+   $plugins=['woocommerce/woocommerce.php','barberland-supplier/barberland-supplier.php'];
+   if (defined('BARBERLAND_POC_SELECTED_CATALOGUE') && BARBERLAND_POC_SELECTED_CATALOGUE) $plugins[]='barberland-catalog-bridge/barberland-catalog-bridge.php';
+   return $plugins;
+ }
  $plugins=['woocommerce/woocommerce.php','barberland-supplier/barberland-supplier.php','barberland-hub/barberland-hub.php'];
+ if (defined('BARBERLAND_POC_SELECTED_CATALOGUE') && BARBERLAND_POC_SELECTED_CATALOGUE) $plugins[]='barberland-catalog-bridge/barberland-catalog-bridge.php';
  if (!is_admin() && !getenv('BARBERLAND_NATIVE_PHP')) foreach (['elementor/elementor.php','lte-ext/lte-ext.php','contact-form-7/wp-contact-form-7.php'] as $file) if (is_file(WP_PLUGIN_DIR.'/'.$file)) $plugins[]=$file;
  return $plugins; }, PHP_INT_MAX);
 add_filter('pre_site_option_active_sitewide_plugins', '__return_empty_array', PHP_INT_MAX);

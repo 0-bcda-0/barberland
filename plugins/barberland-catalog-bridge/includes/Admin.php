@@ -20,7 +20,8 @@ final class Admin
         add_action('admin_post_' . self::ACTION, [$this, 'handle']);
         if ($this->connection->role() === 'import') {
             add_filter('woocommerce_is_purchasable', static function (bool $allowed, \WC_Product $product): bool {
-                return $allowed && !$product->get_meta('_bl_catalog_source_key');
+                return $allowed && (!$product->get_meta('_bl_catalog_source_key')
+                    || apply_filters('barberland_catalog_checkout_authorized', false, $product) === true);
             }, 99, 2);
             add_action(self::STOCK_ACTION, [$this, 'runScheduledStockRefresh']);
             add_action('action_scheduler_init', [$this, 'scheduleStock']);

@@ -28,6 +28,10 @@ verify(Money::parse('7,00') === 700 && Money::parse('0.01') === 1, 'Exact cents'
 verify(Money::decimal(-101) === '-1.01', 'Negative correction format');
 rejects(fn() => Money::parse('7.001'), 'Reject fractional cent');
 rejects(fn() => Money::parse('1e3'), 'Reject exponent notation');
+verify(Money::addLine(99, 10, 7) === 169, 'Larger order quantities use exact cents');
+verify(Money::addLine(Money::MAX_ORDER_MINOR - 2, 1, 2) === Money::MAX_ORDER_MINOR, 'Largest checkout amount is accepted');
+rejects(fn() => Money::addLine(Money::MAX_ORDER_MINOR - 2, 1, 3), 'Cumulative total cannot exceed checkout limit');
+rejects(fn() => Money::addLine(0, 10000000, PHP_INT_MAX), 'Overflowing line rejected before multiplication');
 verify(Money::standardCommission(10000) === 4286, 'Nishman reference formula, not 30%');
 $shares = Money::shares(3586, 500);
 verify($shares['ivan_minor'] === 1793 && $shares['jan_after_fee_minor'] === 1293, 'Only Jan pays Hogar fee after split');
@@ -187,7 +191,7 @@ $apiState = ['jobs' => [
 ]];
 $watched = MyGlsApiTracking::watched($apiState['jobs']);
 verify($watched === ['BL-3201-1' => null, 'BL-3201-2' => '0000777002', 'BL-3201-4' => null],
-    'Only open packages and cancelled ones GLS might still move are watched; delivered packages are not asked again');
+    'Only open packages and cancelled ones GLS might still move are watched; delivered packages without a carrier number are excluded');
 $calls = [];
 $history = ['777001' => ['51', '1', '2'], '777002' => ['1', '4', '5'], '777004' => ['51'], '9' => ['5']];
 $gls = static function (string $method, string $body) use (&$calls, &$history): ?array {
@@ -231,14 +235,15 @@ verify(MyGlsTrackingImport::apply($apiState, $apiRows)['updated'] === 0 && $repe
 $calls = [];
 $history['777001'] = ['1', '12', '23'];
 $history['777004'] = ['1'];
+$history['777002'] = ['1', '5', '23'];
 $apiState['jobs']['api']['shipments']['P4']['gls_parcel_number'] = '777004';
 $second = (new MyGlsApiTracking(3311, 'api@example.invalid', 'synthetic-only', $gls))->poll(
     MyGlsApiTracking::watched($apiState['jobs']), new DateTimeImmutable('2026-12-12'));
-verify(array_column($calls, 0) === ['GetParcelListStatuses'] && $calls[0][1]['ParcelNumberList'] === [777001, 777004],
-    'Bound packages skip GetParcelList, and the delivered package is no longer asked about');
-verify(count($second) === 1 && $second[0]['status'] === 'Returned', 'A parcel number reported under another client number is ignored');
+verify(array_column($calls, 0) === ['GetParcelListStatuses'] && $calls[0][1]['ParcelNumberList'] === [777001, 777002, 777004],
+    'Bound packages skip GetParcelList, including delivered packages that may return');
+verify(count($second) === 2 && $second[0]['status'] === 'Returned' && $second[1]['status'] === 'Returned', 'A parcel number reported under another client number is ignored');
 MyGlsTrackingImport::apply($apiState, $second);
-verify($apiState['jobs']['api']['shipments']['P1']['status'] === 'returned', 'GLS codes 23/40 mark the package returned');
+verify($apiState['jobs']['api']['shipments']['P1']['status'] === 'returned' && $apiState['jobs']['api']['shipments']['P2']['status'] === 'returned', 'GLS codes 23/40 mark the package returned');
 $apiState['jobs']['api']['package_cancellations']['P4'] = ['status' => 'cancelled'];
 $late = MyGlsTrackingImport::apply($apiState, [['client_reference' => 'BL-3201-4', 'number' => '777004', 'status' => 'DeliveryInProgress',
     'code' => 1, 'cod_minor' => null, 'currency' => null]]);

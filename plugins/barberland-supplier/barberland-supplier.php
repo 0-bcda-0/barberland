@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Barberland Supplier — lokalni POC
- * Description: Dobavljački lokalni POC: potpisani API, probna zaliha i Woo radni nalozi. Bez produkcijskih veza.
- * Version: 1.0.0-rc.2
+ * Description: Dobavljački lokalni POC, potpisana HTTPS provjera i odabrani katalog Nishman staginga.
+ * Version: 1.0.0-rc.9
  * Requires PHP: 8.1
  * Requires Plugins: woocommerce
  */
@@ -14,15 +14,24 @@ defined('ABSPATH') || exit;
 require_once __DIR__ . '/includes/Domain.php';
 require_once __DIR__ . '/includes/Repository.php';
 require_once __DIR__ . '/includes/Protocol.php';
+require_once __DIR__ . '/includes/StagingLink.php';
 require_once __DIR__ . '/includes/ErpStockGuard.php';
 require_once __DIR__ . '/includes/SupplierApi.php';
 require_once __DIR__ . '/includes/Shop.php';
 require_once __DIR__ . '/includes/SupplierDesk.php';
+require_once __DIR__ . '/includes/SelectedCatalogueAdmin.php';
 add_action('plugins_loaded', static function (): void {
     if (Protocol::role('hub') || Protocol::role('supplier')) Shop::register();
     ErpStockGuard::register();
+    SelectedCatalogueAdmin::register();
 }, 25);
-add_action('rest_api_init', static function (): void { if (Protocol::role('supplier')) (new SupplierApi())->register(); });
+add_action('rest_api_init', static function (): void {
+    if (Protocol::role('supplier')) {
+        (new SupplierApi())->register();
+    } elseif (StagingLink::role('supplier')) {
+        StagingLink::registerSupplier();
+    }
+});
 
 add_action('before_woocommerce_init', static function (): void {
     if (class_exists('\\Automattic\\WooCommerce\\Utilities\\FeaturesUtil')) {
@@ -38,14 +47,17 @@ function local_only(): bool
 }
 
 register_activation_hook(__FILE__, static function (): void {
-    if (!local_only()) {
+    if (StagingLink::role('supplier') || StagingLink::role('hub')) {
+        return;
+    }
+    if (!local_only() && !StagingLink::role('supplier') && !StagingLink::role('hub')) {
         wp_die('Barberland POC smije se aktivirati samo na izoliranoj lokalnoj kopiji.');
     }
     (new Repository())->install();
 });
 
 add_action('plugins_loaded', static function (): void {
-    if (!local_only()) {
+    if (!local_only() && !StagingLink::role('supplier') && !StagingLink::role('hub')) {
         add_action('admin_notices', static function (): void {
             echo '<div class="notice notice-error"><p>Barberland Supplier POC je neaktivan: ova instalacija nije potvrđena lokalna kopija.</p></div>';
         });
@@ -54,8 +66,8 @@ add_action('plugins_loaded', static function (): void {
 });
 
 add_action('init', static function (): void {
- if (!Protocol::role('supplier')) return;
+ if (!Protocol::role('supplier') && !StagingLink::role('supplier') && !StagingLink::role('hub')) return;
  register_post_status('wc-bl-poc',['label'=>'Barberland POC','public'=>false,'show_in_admin_all_list'=>true,'show_in_admin_status_list'=>true]);
  add_filter('wc_order_statuses',static function(array $s):array{$s['wc-bl-poc']='Barberland POC';return $s;});
- SupplierDesk::register();
+ if (Protocol::role('supplier')) SupplierDesk::register();
 });

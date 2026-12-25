@@ -15,6 +15,8 @@ final class MyGlsApiTracking
     public const BATCH = 100;
     /** GLS Appendix G: 51 and 52 mean "data entered", not yet handed over. */
     private const NOT_HANDED_OVER = [51, 52];
+    // Only codes exercised in the local contract; unknown codes are not proof of handover.
+    private const HANDED_OVER = [1, 2, 4];
     private const DELIVERED = [5, 54, 55, 58];
     private const RETURNED = [23, 40];
 
@@ -50,7 +52,8 @@ final class MyGlsApiTracking
                 $open = in_array($shipment['status'], ['prepared', 'in_transit'], true);
                 $cancelled = $shipment['status'] === 'void' && ($cancellation['status'] ?? '') === 'cancelled'
                     && !isset($cancellation['late_scan']);
-                if ($open || $cancelled) {
+                $delivered = $shipment['status'] === 'delivered' && !empty($shipment['gls_parcel_number']);
+                if ($open || $cancelled || $delivered) {
                     $reference = $shipment['client_reference'] ?? ShipmentSimulation::clientReference($job['woo_order_id'], $suffix);
                     $watched[$reference] = isset($shipment['gls_parcel_number']) ? (string) $shipment['gls_parcel_number'] : null;
                 }
@@ -128,8 +131,11 @@ final class MyGlsApiTracking
         if (array_intersect($codes, self::DELIVERED)) {
             return ['Delivered', $latest];
         }
-        if (array_diff($codes, self::NOT_HANDED_OVER)) {
+        if (array_intersect($codes, self::HANDED_OVER)) {
             return ['DeliveryInProgress', $latest];
+        }
+        if (array_diff($codes, self::NOT_HANDED_OVER)) {
+            return ['Unmapped', $latest];
         }
         return ['BeforeDelivery', $latest];
     }

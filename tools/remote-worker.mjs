@@ -2,6 +2,13 @@ import { readFileSync } from 'node:fs';
 import { createHmac, createHash, randomBytes } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
+const legacyReservationReasons = new Map([
+  ['Insufficient supplier inventory.', 'insufficient_stock'],
+  ['Purchase price changed.', 'purchase_price_changed'],
+  ['Reference conflict or inactive reservation.', 'reservation_inactive'],
+  ['Unknown reservation.', 'reservation_unknown'],
+]);
+
 export class Peer {
   constructor(url, secret, namespace) {
     const parsed = new URL(url);
@@ -21,7 +28,13 @@ export class Peer {
     const response = await fetch(this.url+'/wp-json'+route, { method, redirect:'manual', signal:AbortSignal.timeout(12000), headers:{'Cookie':'playground_auto_login_already_happened=1','Content-Type':'application/json','X-BL-Key-Id':'local-peer','X-BL-Timestamp':timestamp,'X-BL-Nonce':nonce,'X-BL-Signature':signature}, ...(body?{body}:{}) });
     if(response.status>=300 && response.status<400){const u=new URL(response.headers.get('location'),this.url);throw Error('Peer redirect refused: '+response.status+' '+u.origin+u.pathname+' keys='+[...u.searchParams.keys()].join(',')+' by='+response.headers.get('x-redirect-by'));}
     const value = await response.json();
-    if (!response.ok) { const e = Error(value.message || `Peer HTTP ${response.status}`); e.status = response.status; e.code = value.code; throw e; }
+    if (!response.ok) {
+      const error = Error(value.message || `Peer HTTP ${response.status}`);
+      error.status = response.status;
+      error.code = value.code;
+      error.reason = value.data?.reason ?? legacyReservationReasons.get(error.message);
+      throw error;
+    }
     return value;
   }
   async retry(method, endpoint, payload) {
@@ -78,10 +91,8 @@ export async function resume(p, reference) {
   } catch (error) {
     // Definitive business conflicts unwind all unshipped parts. For a network
     // failure or an ambiguous write leave dispatching in place and retry.
-    if (error.status === 409 && [
-      'Insufficient supplier inventory.', 'Purchase price changed.',
-      'Reference conflict or inactive reservation.',
-    ].includes(error.message)) {
+    if (error.status === 409 && error.code === 'bl_conflict'
+      && ['insufficient_stock', 'purchase_price_changed', 'reservation_inactive'].includes(error.reason)) {
       await cancel(p, reference);
     }
     throw error;
@@ -92,7 +103,13 @@ export async function cancel(p,reference) {
   let job=await p.hub.retry('GET',`jobs/${reference}`);if(job.status==='cancelled')return job;
   job=await p.hub.retry('POST','event',{reference,event:'cancelling'});
   for(const part of Object.values(job.parts)) {
-    let r;try {r=await p.supplier.retry('GET',`reservation/${part.reference}`);}catch(e){if(e.code==='bl_conflict'&&e.message==='Unknown reservation.')continue;throw e;}
+    let r;
+    try {
+      r = await p.supplier.retry('GET', `reservation/${part.reference}`);
+    } catch (error) {
+      if (error.code === 'bl_conflict' && error.reason === 'reservation_unknown') continue;
+      throw error;
+    }
     if(r.status!=='expired')await p.supplier.retry('POST','cancel',{reference:part.reference});
   }
   const result=await p.hub.retry('POST','event',{reference,event:'cancelled'});await sync(p);return result;

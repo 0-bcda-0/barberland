@@ -11,7 +11,7 @@ final class Repository
     public function __construct(string $suffix = 'barberland_poc_state')
     {
         global $wpdb;
-        if (!in_array($suffix, ['barberland_poc_state','barberland_poc_supplier_v2','barberland_poc_supplier_v3','barberland_poc_hub_v2','barberland_site_pilot'], true)) throw new \InvalidArgumentException('Invalid POC table.');
+        if (!in_array($suffix, ['barberland_poc_state','barberland_poc_supplier_v2','barberland_poc_supplier_v3','barberland_poc_hub_v2','barberland_site_pilot','barberland_staging_supplier','barberland_staging_hub'], true)) throw new \InvalidArgumentException('Invalid POC table.');
         $this->table = $wpdb->prefix . $suffix;
     }
 
@@ -29,10 +29,11 @@ final class Repository
     }
 
     /** Serialize hosted pilot operations independently of how Woo stores posts and orders. */
-    public function exclusive(callable $change): mixed
+    public function exclusive(callable $change, string $scope = ''): mixed
     {
         global $wpdb;
-        $lock = 'bl_pilot_' . substr(hash('sha256', DB_NAME . ':' . $this->table), 0, 40);
+        $identity = DB_NAME . ':' . $this->table . ($scope === '' ? '' : ':' . $scope);
+        $lock = 'bl_pilot_' . substr(hash('sha256', $identity), 0, 40);
         if ((int) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 5)', $lock)) !== 1) {
             throw new \RuntimeException('Druga probna radnja je u tijeku. Pokušaj ponovo.');
         }
@@ -44,9 +45,9 @@ final class Repository
     }
 
     /** Group local Woo writes with their journal on a disposable InnoDB peer. */
-    public function atomic(callable $change): mixed
+    public function atomic(callable $change, bool $requireTransaction = false): mixed
     {
-        if (!defined('BARBERLAND_POC_WP_QUEUE') || !BARBERLAND_POC_WP_QUEUE) {
+        if (!$requireTransaction && (!defined('BARBERLAND_POC_WP_QUEUE') || !BARBERLAND_POC_WP_QUEUE)) {
             return $change();
         }
         global $wpdb;
@@ -84,6 +85,28 @@ final class Repository
             throw new \RuntimeException('Nedostaje lokalno POC stanje; aktivirajte Supplier dodatak.');
         }
         return ['revision' => (int) $row['revision'], 'state' => json_decode($row['payload'], true, 512, JSON_THROW_ON_ERROR)];
+    }
+
+    public function nextRevision(): int
+    {
+        global $wpdb;
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $current = $wpdb->get_var("SELECT revision FROM {$this->table} WHERE id=1");
+            if ($current === null) {
+                throw new \RuntimeException('Local inventory revision is unavailable.');
+            }
+            $updated = $wpdb->query($wpdb->prepare(
+                "UPDATE {$this->table} SET revision=revision+1 WHERE id=1 AND revision=%d",
+                (int) $current
+            ));
+            if ($updated === 1) {
+                return (int) $current + 1;
+            }
+            if ($updated === false) {
+                throw new \RuntimeException('Local inventory revision could not be recorded.');
+            }
+        }
+        throw new \RuntimeException('Concurrent inventory update; retry the snapshot.');
     }
 
     public function transact(callable $change): mixed

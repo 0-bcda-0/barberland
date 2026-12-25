@@ -104,4 +104,53 @@ $mode = 'ok';
 $pilot->prepare('BLTEST-NOCOD1', array_replace($input, ['cod_minor'=>0]), []);
 $parcel = end($history)[1]['ParcelList'][0];
 check(!isset($parcel['CODAmount']) && !isset($parcel['ServiceList']) && !isset($parcel['CODReference']), 'Zero COD excludes cash collection');
+// Order-aware adapter: immutable committed plan, never trust caller-provided COD.
+$job=['status'=>'committed','woo_order_id'=>3201,'plan'=>['total_minor'=>4101,'packages'=>[
+    ['reference_suffix'=>'P1','cod_minor'=>4101],
+]],'shipments'=>['P1'=>['client_reference'=>'BL-3201-1','cod_minor'=>4101,'status'=>'prepared']]];
+$before=count($history);
+rejects(fn() => $pilot->prepareOrderPackage($job,'P1',array_replace($input,['cod_minor'=>999]),[]), 'Operator cannot override planned COD');
+rejects(fn() => $pilot->prepareOrderPackage(array_replace($job,['status'=>'queued']),'P1',$input,[]), 'Only committed customer orders may create labels');
+$cancelled=$job;
+$cancelled['package_cancellations']['P1']=['status'=>'pending'];
+rejects(fn() => $pilot->prepareOrderPackage($cancelled,'P1',$input,[]), 'Cancellation blocks label creation');
+$bad=$job;
+$bad['shipments']['P1']['client_reference']='BL-3202-1';
+rejects(fn() => $pilot->prepareOrderPackage($bad,'P1',$input,[]), 'Wrong order reference blocked');
+check(count($history)===$before,'Invalid order package does not contact the carrier');
+$prepared=$pilot->prepareOrderPackage($job,'P1',$input,[]);
+check($prepared['reference']==='BL-3201-1' && $prepared['cod_minor']===4101 && $prepared['status']==='prepared',
+      'Committed package is bound to the exact Hub reference and COD');
+check($pilot->prepareOrderPackage($job,'P1',$input,$prepared)===$prepared && count($history)===$before+1,
+      'Retry of committed package preserves carrier ID and does not create another label');
+rejects(fn() => $pilot->prepare('BL-3201-1',$input,[]),'Manual sandbox route cannot create an order reference');
+$orderState=[]; $orderCalls=[];
+$orderPilot=new MyGlsPilot(3311,'sandbox@example.invalid','synthetic-only',
+    static function($method,$body)use(&$orderCalls,&$orderState,$pdf){
+        $request=json_decode($body,true,32,JSON_THROW_ON_ERROR);
+        $orderCalls[]=$method;
+        if($method==='PrepareLabels'){
+            if($orderState['status']!=='prepare_pending') throw new RuntimeException('Prepare intent missing');
+            return ['PrepareLabelsError'=>[],'ParcelInfoList'=>[['ClientReference'=>$request['ParcelList'][0]['ClientReference'],'ParcelId'=>501]]];
+        }
+        if($method==='GetPrintedLabels'){
+            if($request['ParcelIdList']!==[501]) throw new RuntimeException('Parcel identifier changed');
+            return ['GetPrintedLabelsErrorList'=>[],'PrintDataInfoList'=>[['ClientReference'=>'BL-3201-1','ParcelId'=>501,'ParcelNumber'=>123456789]],'Labels'=>base64_encode($pdf)];
+        }
+        if($method==='DeleteLabels'){
+            if($orderState['status']!=='withdrawal_pending') throw new RuntimeException('Withdrawal intent missing');
+            return ['DeleteLabelsErrorList'=>[],'SuccessfullyDeletedList'=>[['ParcelId'=>501]]];
+        }
+        throw new LogicException('Unexpected operation');
+    },
+    static function($state)use(&$orderState){$orderState=$state;});
+$orderPilot->prepareOrderPackage($job,'P1',$input,$orderState);
+foreach([1,2,3,4] as $position) check($orderPilot->pdf($orderState,$position)===$pdf,'Each A4 position uses same order parcel');
+check($orderState['parcel_number']===123456789 && count($orderState['labels'])===4,'All order label positions share one parcel number');
+$orderPilot->prepareOrderPackage($job,'P1',$input,$orderState);
+foreach([1,2,3,4] as $position) $orderPilot->pdf($orderState,$position);
+check(count($orderCalls)===5,'Cached order label reprints make no carrier calls');
+$orderPilot->withdraw($orderState);
+check($orderState['status']==='withdrawn' && !isset($orderState['labels']) && count($orderCalls)===6,'Confirmed withdrawal invalidates all order PDFs');
+rejects(fn()=>$orderPilot->pdf($orderState,1),'Withdrawn order label cannot print');
 echo json_encode(['passed' => $count, 'mygls_requests' => 0, 'scope' => 'injected fixtures for MyGLS Croatia sandbox workflow'], JSON_THROW_ON_ERROR), PHP_EOL;

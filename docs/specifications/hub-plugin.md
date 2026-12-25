@@ -20,6 +20,8 @@ Status: produkcijski naziv i dizajn; lokalni podskup je implementiran. Instalira
 
 ## Konfiguracija
 
+Za provjeru HTTPS veze Barberland je Hub, a Nishman staging testni Supplier nakon potvrde izolacije. [Opseg i prethodne provjere](../project/decisions.md#odobreni-staging-za-pripremu-izdanja-100)
+
 - legal_entity: Hogarovi potvrđeni registrirani podaci; business_unit BARBERLAND; currency EUR; timezone Europe/Zagreb.
 - outbound_shipping_standard: početno 700 centi; eksplicitna porezna osnovica; verzija i datum primjene.
 - minimum_contribution: predložen POC prag max(500 centi, 8 % robe), čeka potvrdu; vidi [projekciju](../business/contribution-proposal.md).

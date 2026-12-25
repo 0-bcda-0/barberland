@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-25",
+  "scope": {
+    "checkout": "Privatna klasična WooCommerce blagajna na barberland.hr",
+    "supplier": "staging.nishman.hr",
+    "barberland_hub": "1.0.0-rc.9",
+    "barberland_supplier": "1.0.0-rc.8",
+    "nishman_staging_supplier": "1.0.0-rc.6",
+    "barberland_restore_point": "JetBackup 2026-12-25 12:40"
+  },
+  "product": {
+    "barberland_draft_id": 50964,
+    "staging_product_id": 5358,
+    "sku": "8682035081760",
+    "name": "HAIR BUILDING KERATIN FIBER DARK BROWN SET",
+    "initial_stock": 1,
+    "final_stock": 1
+  },
+  "scenarios": [
+    {
+      "name": "Istodobna kupnja zadnjeg komada",
+      "result": "passed",
+      "checkout_requests_overlapped": true,
+      "separate_guest_sessions": true,
+      "accepted_barberland_order": 50965,
+      "accepted_staging_order": 8423,
+      "rejected_barberland_order": 50966,
+      "rejected_staging_order": null,
+      "rejection_message": "Zadnji komad više nije raspoloživ",
+      "stock_before": 1,
+      "stock_after_reservation": 0,
+      "stock_after_confirmation": 0,
+      "stock_after_checkout_cancellation": 1
+    },
+    {
+      "name": "Ponovni pokušaj nakon prekida i otkaz",
+      "result": "passed",
+      "simulated_interruption": "Nakon potvrde dobavljača i prije zapisa potvrde u Hubu.",
+      "retry": "Ista pozivnica dovršila je isti par Woo narudžbi.",
+      "barberland_order": 50968,
+      "staging_order": 8424,
+      "stock_before": 1,
+      "stock_after_reservation": 0,
+      "stock_after_confirmation": 0,
+      "stock_after_checkout_cancellation": 1
+    }
+  ],
+  "fixed": "Prva proba pokazala je da Woo može preskočiti obradu rezervacije i prikazati potvrdu za oba kupca. Hub rc.9 usmjerava privatnu probnu blagajnu kroz provjeru dobavljača prije prikaza potvrde.",
+  "cleanup": {
+    "staging_approved_product_selection_restored": [],
+    "active_imported_checkout_drafts": 0,
+    "public_checkout_enabled": false,
+    "real_charges": 0,
+    "real_customer_emails": 0,
+    "real_shipments": 0
+  }
+}

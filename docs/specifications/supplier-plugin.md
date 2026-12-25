@@ -8,6 +8,8 @@ Status: predloženi naziv/dizajn. Isti dodatak kod svakog podržanog WooCommerce
 
 ## Jednokratno postavljanje
 
+`staging.nishman.hr` predviđen je za test Supplier dodatka s Barberlandom nakon provjere izolacije. [Opseg i prethodne provjere](../project/decisions.md#odobreni-staging-za-pripremu-izdanja-100)
+
 Povezati Hub URL i tenant/supplier identitet sigurnim jednokratnim postupkom. Dodijeliti lokaciju, odobreni asortiman, izvor nabavne cijene i izvor zalihe. Health provjera potvrđuje verziju protokola, sat, HTTPS, komunikaciju u oba smjera i red poslova.
 
 Nema bankovnog API ključa ni centralnog GLS ključa kod partnera. Dobavljač ne mora koristiti Hogarov MyGLS portal ni vidjeti druge kanale.

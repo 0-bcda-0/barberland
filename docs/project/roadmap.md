@@ -4,6 +4,8 @@
 
 ## Trenutačno stanje
 
+Nastavak izdanja 1.0.0 polazi od [RC.3](../engineering/rc3-status.md). Nishman staging odobren je pod uvjetom da se prije promjena potvrdi njegova izolacija. [Odluka i uvjeti](decisions.md#odobreni-staging-za-pripremu-izdanja-100)
+
 Lokalna Woo izvedba od 0.5.0 obuhvaća klasičnu gostujuću blagajnu na dvjema Woo kopijama, paralelni test izvornog Woo fonda na MariaDB-u, WooCommerce Action Scheduler, oporavak tijekom Woo upisa, cijeli otkaz iz potvrde kupnje te simulaciju GLS paketa, naljepnica i praćenja. [Rezultat i pokretanje](../engineering/poc-release.md). U postojećem woo-sales-dashboardu pregledan je kod; korisnik je odabrao **zasad samo specifikaciju, bez izmjene tog repozitorija**.
 
 Verzija 0.6.0 dodaje [odvojeni MyGLS sandbox pilot](../engineering/mygls-sandbox-pilot.md). Izvedba i provjere su lokalne. Prvi poziv testnom GLS-u slijedi s odobrenim testnim računom.

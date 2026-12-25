@@ -50,6 +50,10 @@ Obavezno: protocol_version, event_id, tenant_id, supplier_id, source_site_id, ag
 
 Revizije su po određenom agregatu/fondu, ne proizvoljno globalni timestamp. Događaji smiju stići izvan redoslijeda. Isto event_id s drukčijim tijelom je sukob za audit, ne nova promjena. Stara stock revizija ne može vratiti već prodanu količinu.
 
+Lokalni Supplier dodjeljuje jedinstvenu reviziju kataloga prije očitanja Woo zalihe. Tako odgovor koji je počeo ranije, a stigao kasnije, ne dobiva prednost samo zato što je zadnji dovršen. Dodjela revizije ne prepisuje JSON rezervacija. Katalog prikazuje presliku, a raspoloživost se potvrđuje rezervacijom u WooCommerceu.
+
+Odabrani Woo katalog podržava više od pet stavki i više od pet komada po stavci. Dobavljač provjerava raspoloživost umanjenu za postojeće Woo rezervacije, zatim robu rezervira kroz WooCommerce. Ukupni iznos ostaje u postojećem rasponu blagajne do 999.999,99 EUR. Ograničenja košarice sa starim sintetičkim artiklima i dalje vrijede za tu simulaciju.
+
 ## Rezervacija
 
 Zahtjev: client_reservation_reference, hub_order_reference, quote_version, location_id, line_items s source product/variation, stock_pool_id, quantity i očekivanim pricing_revision. Odgovor: accepted, reservation_id, expires_at, state, potvrđene cijene/verzije i stavke ili strukturirana odbijenica.
@@ -78,6 +82,8 @@ Adresa/kontakt kupca samo za izravnu isporuku i ovlaštene dokumente. Za preuzim
 - 422: stvarni poslovni razlog poput nedovoljne količine, isteka rezerve ili nemoguće pripreme; definirati konačnu podjelu s 409 u prototipu.
 - 429/5xx: privremeno; backoff i kontrolirani ponovni pokušaj.
 
+Lokalni Supplier u odgovoru `409 bl_conflict` može vratiti `data.reason`. Radnik sigurno pokreće poništavanje neposlanih dijelova za `insufficient_stock`, `purchase_price_changed` i `reservation_inactive`. Za `reservation_reference_conflict` ostavlja postojeću rezervaciju kakva jest, a `reservation_unknown` u postupku poništavanja označava da za taj dio nema rezervacije. Prijelazno razdoblje zadržava prepoznavanje postojećih odgovora starijih lokalnih dobavljača.
+
 Timeout nije dokaz neuspjeha: prvo dohvat postojeće operacije/rezervacije/narudžbe. Trajni retry red, ograničeni pokušaji, alarm i alat za oporavak. Ponovno slanje istog događaja koristi istu poslovnu referencu.
 
 ## Pouzeća i obračuni
@@ -93,9 +99,11 @@ Mjesečni obračun: settlement_id, period_start/end, revision, line_events, open
 
 Vidi [izvedbu](../engineering/poc-transport.md). Supplier: GET `/health`, `/catalog`, `/reservation/{reference}`; POST `/reserve`, `/commit`, `/cancel`, `/fixture-adjust`. Hub: GET `/health`, `/projection`, `/jobs`, `/jobs/{reference}`; POST `/sync`, `/jobs`, `/event`. Svi su u gornjim namespaceovima, ali nazivi i schema nisu konačni produkcijski ugovor.
 
-HMAC kanonski niz ima šest redaka: metoda, REST route bez `/wp-json`, SHA256 sirovog tijela, timestamp, nonce, key ID. Upiti nisu dopušteni. Key ID je samo `local-peer`, sat ±60 sekundi, nonce 32 heksadecimalna znaka, HMAC-SHA256. Tajne po servisu generira lokalni pripremni alat; nonce se trajno deduplicira u WordPress options i čisti poslije prozora. Replay nonce i poslovna idempotentnost su odvojeni.
+HMAC kanonski niz ima šest redaka: metoda, REST route bez `/wp-json`, SHA256 sirovog tijela, timestamp, nonce, key ID. Upiti nisu dopušteni. Odstupanje sata je ±60 sekundi, nonce ima 32 heksadecimalna znaka, a potpis je HMAC-SHA256. Nonce se atomski upisuje preko jedinstvenog indeksa WordPress options tablice i čisti nakon cijelog prozora prihvata. Pokvarena pohrana odbija operaciju. Replay nonce i poslovna idempotentnost su odvojeni.
 
-Fiksne lokalne adrese/portovi jedini su dopušteni radniku; redirect se ne slijedi s potpisanim tijelom. HTTP bez TLS-a dopušten je samo za loopback POC; to nije način povezivanja stvarnog partnera. Produkcijska rotacija, tenant ovlasti, paginacija i limitiranje još nisu dovršeni. `fixture-adjust` je isključivo testna simulacija promjene odvojene zalihe, ne API za uređivanje produkcijskog skladišta.
+Lokalni Supplier može primati jedan aktivni i jedan odlazeći ključ preko `BARBERLAND_POC_INCOMING_KEYS`. Mapa je indeksirana identifikatorom ključa, a svaki unos ima `secret` i `expires_at`. Vrijednost `null` označava aktivni ključ, a odlazeći se prihvaća do zadanog Unix timestampa. Na Hubu profil u `BARBERLAND_POC_SUPPLIER_KEYS` može sadržavati `key_id` i `secret`. Prvo postavi novi i odlazeći ključ na Supplieru, zatim prebaci Hub na novi ključ i na kraju ukloni stari unos. Za prelazak sa starog formata odlazeći ključ ima identifikator `local-peer`. Stari formati na instalacijama bez novih postavki i dalje koriste `local-peer`. Ponovna uporaba noncea odbija se i preko dvaju ključeva.
+
+Radnik dopušta isključivo konfigurirane lokalne adrese i portove. Ovaj tok koristi loopback HTTP. Zasebna administratorska provjera na odobrenom paru koristi isti potpisani format za HTTPS rute `GET /barberland-supplier/v1/health` i `GET /barberland-supplier/v1/catalog`. Kataloška ruta vraća samo artikle eksplicitno odabrane na stagingu i provjerava izvor u odgovoru. Očitavanje ne pokreće uvoz ni prodaju. Potpisani zahtjevi ne slijede preusmjeravanja. Udaljene rezervacije, sinkronizacija Woo kataloga, produkcijska rotacija po partneru, tenant ovlasti i paginacija još nisu dovršeni. `fixture-adjust` služi za lokalnu simulaciju promjene odvojene zalihe. [Postavke HTTPS provjere](../engineering/access-and-deployment.md#potpisana-provjera-https-veze)
 
 
 ### Lokalna GLS simulacija 0.4.0

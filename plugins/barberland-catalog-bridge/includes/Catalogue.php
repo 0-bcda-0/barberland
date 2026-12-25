@@ -128,7 +128,8 @@ final class Catalogue
             $localSkus = [];
             foreach ($items as $item) {
                 $sourceKey = $this->sourceKey($config['origin'], $item['id']);
-                $localSku = $item['sku'] ?: $item['identifier'];
+                // The selected pilot must support identical source SKU on independent suppliers.
+                $localSku = Connection::selectedLocal() ? 'BL-' . substr($sourceKey, 0, 40) : ($item['sku'] ?: $item['identifier']);
                 $id = $this->existing('product', self::PRODUCT_KEY, $sourceKey);
                 $product = $id ? wc_get_product($id) : new \WC_Product_Simple();
                 $current = wc_get_product_id_by_sku($localSku);

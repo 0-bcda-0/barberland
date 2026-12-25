@@ -54,9 +54,12 @@ final class MyGlsPilot
         return $address;
     }
 
-    private static function parcel(string $ref, int $client, array $input): array
+    private static function parcel(string $ref, int $client, array $input, bool $orderReference): array
     {
-        if (!preg_match('/^BLTEST-[A-Z0-9]{6,20}$/D', $ref)) {
+        $valid = $orderReference
+            ? strlen($ref) <= 20 && preg_match('/^BL-[1-9][0-9]*-[1-9][0-9]*$/D',$ref)
+            : preg_match('/^BLTEST-[A-Z0-9]{6,20}$/D', $ref);
+        if (!$valid) {
             throw new \InvalidArgumentException('Koristi jedinstvenu referencu oblika BLTEST-ABC123.');
         }
         $cod = $input['cod_minor'] ?? null;
@@ -98,7 +101,35 @@ final class MyGlsPilot
 
     public function prepare(string $ref, array $input, array $state): array
     {
-        [$parcel, $cod] = self::parcel($ref, $this->client, $input);
+        return $this->prepareReference($ref,$input,$state,false);
+    }
+
+    /** Testable boundary for the future Hub label workflow; transport and journal are injected. */
+    public function prepareOrderPackage(array $job, string $suffix, array $input, array $state): array
+    {
+        if (($job['status'] ?? '') !== 'committed' || !is_int($job['woo_order_id'] ?? null)
+            || isset($job['package_cancellations'][$suffix])) {
+            throw new \DomainException('Paket nije dostupan za pripremu GLS adresnice.');
+        }
+        $shipment = $job['shipments'][$suffix] ?? [];
+        $ref = ShipmentSimulation::clientReference($job['woo_order_id'],$suffix);
+        $plan = $job['plan'] ?? [];
+        $packages = $plan['packages'] ?? [];
+        $matching = array_values(array_filter($packages,static fn(array $p): bool => ($p['reference_suffix'] ?? '') === $suffix));
+        if (($shipment['status'] ?? '') !== 'prepared' || ($shipment['client_reference'] ?? '') !== $ref
+            || !is_int($shipment['cod_minor'] ?? null) || count($matching) !== 1
+            || ($matching[0]['cod_minor'] ?? null) !== $shipment['cod_minor']
+            || !is_int($plan['total_minor'] ?? null) || array_sum(array_column($packages,'cod_minor')) !== $plan['total_minor']
+            || (array_key_exists('cod_minor',$input) && $input['cod_minor'] !== $shipment['cod_minor'])) {
+            throw new \DomainException('Referenca ili pouzeće paketa ne odgovaraju potvrđenoj narudžbi.');
+        }
+        $input['cod_minor']=$shipment['cod_minor'];
+        return $this->prepareReference($ref,$input,$state,true);
+    }
+
+    private function prepareReference(string $ref, array $input, array $state, bool $orderReference): array
+    {
+        [$parcel, $cod] = self::parcel($ref, $this->client, $input, $orderReference);
         $serialized = self::json($parcel);
         // Emit the API Decimal from exact cents as a JSON number.
         if ($cod > 0) {

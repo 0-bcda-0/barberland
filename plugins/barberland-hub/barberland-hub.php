@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Barberland Hub — lokalni POC
- * Description: Testne Woo narudžbe, lokalne rezervacije, plan dostave i podjela zarade. Radi samo na lokalnoj kopiji.
- * Version: 1.0.0-rc.2
+ * Description: Lokalni Woo POC i administratorska HTTPS provjera i pregled kataloga Nishman staginga.
+ * Version: 1.0.0-rc.9
  * Requires PHP: 8.1
  * Requires Plugins: woocommerce, barberland-supplier
  */
@@ -19,12 +19,25 @@ add_action('before_woocommerce_init', static function (): void {
 });
 
 register_activation_hook(__FILE__, static function (): void {
+    if (class_exists(StagingLink::class) && StagingLink::role('hub')) {
+        return;
+    }
     if (!function_exists(__NAMESPACE__ . '\\local_only') || !local_only()) {
         wp_die('Hub POC zahtijeva lokalnu kopiju i Barberland Supplier POC.');
     }
 });
 
 add_action('plugins_loaded', static function (): void {
+    if (class_exists(StagingLink::class) && StagingLink::role('hub') && class_exists('WooCommerce')) {
+        require_once __DIR__ . '/includes/LocalSupplierClient.php';
+        require_once __DIR__ . '/includes/ShipmentSimulation.php';
+        require_once __DIR__ . '/includes/HostedPilot.php';
+        require_once __DIR__ . '/includes/HostedCheckout.php';
+        require_once __DIR__ . '/includes/StagingLinkAdmin.php';
+        HostedCheckout::register();
+        StagingLinkAdmin::register();
+        return;
+    }
     if (!function_exists(__NAMESPACE__ . '\\local_only') || !local_only() || !class_exists('WooCommerce')) {
         return;
     }
