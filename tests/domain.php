@@ -28,6 +28,10 @@ verify(Money::parse('7,00') === 700 && Money::parse('0.01') === 1, 'Exact cents'
 verify(Money::decimal(-101) === '-1.01', 'Negative correction format');
 rejects(fn() => Money::parse('7.001'), 'Reject fractional cent');
 rejects(fn() => Money::parse('1e3'), 'Reject exponent notation');
+verify(Money::addLine(99, 10, 7) === 169, 'Larger order quantities use exact cents');
+verify(Money::addLine(Money::MAX_ORDER_MINOR - 2, 1, 2) === Money::MAX_ORDER_MINOR, 'Largest checkout amount is accepted');
+rejects(fn() => Money::addLine(Money::MAX_ORDER_MINOR - 2, 1, 3), 'Cumulative total cannot exceed checkout limit');
+rejects(fn() => Money::addLine(0, 10000000, PHP_INT_MAX), 'Overflowing line rejected before multiplication');
 verify(Money::standardCommission(10000) === 4286, 'Nishman reference formula, not 30%');
 $shares = Money::shares(3586, 500);
 verify($shares['ivan_minor'] === 1793 && $shares['jan_after_fee_minor'] === 1293, 'Only Jan pays Hogar fee after split');

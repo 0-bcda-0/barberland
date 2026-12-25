@@ -1091,6 +1091,16 @@ def selected_catalogue():
           'Selected catalogue preserves local sale price and description')
     source = api('supplier','catalog')['items']
     check(all(k in source for k in keys) and [source[k]['quantity'] for k in keys] == [8,4], 'Supplier exports managed simple and variation stock')
+    bulk = 'bulk-quantity-' + secrets.token_hex(5)
+    held = api('supplier', 'reserve', {'reference': bulk, 'cart': {keys[0]: 6}, 'expected_costs': {keys[0]: 6300}})
+    check(held['status'] == 'reserved' and api('supplier', 'catalog')['items'][keys[0]]['quantity'] == 2,
+          'Selected Woo inventory can hold more than five units when available')
+    refused(lambda: api('supplier', 'reserve', {'reference': bulk + '-over', 'cart': {keys[0]: 3},
+                                                'expected_costs': {keys[0]: 6300}}),
+            409, 'Selected stock check includes existing Woo holds', reason='insufficient_stock')
+    check(api('supplier', 'cancel', {'reference': bulk})['status'] == 'cancelled'
+          and api('supplier', 'catalog')['items'][keys[0]]['quantity'] == 8,
+          'Cancelling the larger Woo hold restores availability')
     refused(lambda: api('supplier_b','reserve',{'reference':'wrong-peer-' + secrets.token_hex(5),'cart':{keys[0]:1},'expected_costs':{keys[0]:6300}}), 400, 'Other peer cannot reserve selected product')
     refused(lambda: api('supplier','reserve',{'reference':'wrong-cost-' + secrets.token_hex(5),'cart':{keys[0]:1},'expected_costs':{keys[0]:1}}),
             409, 'Changed wholesale price rejected', reason='purchase_price_changed')

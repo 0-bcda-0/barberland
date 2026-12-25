@@ -6,6 +6,17 @@ namespace Barberland\Poc;
 /** Local proof of concept. No HTTP, WordPress globals or production inventory. */
 final class Money
 {
+    public const MAX_ORDER_MINOR = 99999999;
+
+    public static function addLine(int $total, int $unit, int $quantity): int
+    {
+        if ($unit < 0 || $quantity < 1 || $total < 0 || $total > self::MAX_ORDER_MINOR
+            || ($unit > 0 && $quantity > intdiv(self::MAX_ORDER_MINOR - $total, $unit))) {
+            throw new \DomainException('Iznos narudžbe prelazi raspon koji podržava blagajna.');
+        }
+        return $total + $unit * $quantity;
+    }
+
     public static function decimal(int $cents): string
     {
         return ($cents < 0 ? '-' : '') . intdiv(abs($cents), 100) . '.' . str_pad((string) (abs($cents) % 100), 2, '0', STR_PAD_LEFT);
@@ -242,12 +253,13 @@ final class Planner
         $locations = [];
         $goods = $cost = 0;
         foreach ($lines as $line) {
-            $goods += $line['price_minor'] * $line['quantity'];
-            $cost += $line['cost_minor'] * $line['quantity'];
+            $goods = Money::addLine($goods, $line['price_minor'], $line['quantity']);
+            $cost = Money::addLine($cost, $line['cost_minor'], $line['quantity']);
             $locations[$line['location_id']][] = $line;
         }
         ksort($locations);
         $shipping = $goods > $config['free_above_minor'] ? 0 : $config['shipping_minor'];
+        Money::addLine($goods, $shipping, 1);
         $minimum = max($config['minimum_minor'], intdiv($goods * $config['minimum_bps'] + 9999, 10000));
         $packages = [];
         foreach ($locations as $id => $items) {

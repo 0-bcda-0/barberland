@@ -151,9 +151,15 @@ final class SupplierApi
             }
             $lines = [];
             $supplier = null;
+            $purchase = 0;
             foreach ($cart as $sku => $quantity) {
                 $line = $this->catalogue[$sku] ?? throw new \InvalidArgumentException('SKU does not belong to this supplier.');
-                if (CatalogueContract::enabled()) $line = SelectedCatalogue::snapshot($line);
+                if (CatalogueContract::enabled()) {
+                    $line = SelectedCatalogue::snapshot($line);
+                    if ($line['quantity'] < $quantity) {
+                        throw new ReservationConflict(ReservationConflict::STOCK, 'Insufficient supplier inventory.');
+                    }
+                }
                 if ($supplier !== null && $supplier !== $line['supplier_id']) {
                     throw new \InvalidArgumentException('One supplier per reservation.');
                 }
@@ -161,6 +167,7 @@ final class SupplierApi
                 if (($expected[$sku] ?? null) !== $line['cost_minor']) {
                     throw new ReservationConflict(ReservationConflict::PRICE, 'Purchase price changed.');
                 }
+                $purchase = Money::addLine($purchase, $line['cost_minor'], $quantity);
                 $lines[$sku] = $line;
             }
 

@@ -6,9 +6,11 @@ Status 2026-12-09: sigurna prijava u Barberland WordPress uspješno je provjeren
 
 ## Izolacija Nishman staginga za 1.0.0
 
-WordPress administracija na `staging.nishman.hr` potvrđuje staging domenu za Home URL i Site URL te staging putanje WordPressa, dodataka i učitanih datoteka. WordPress prijavljuje vrstu okruženja `production`, a `WP_ENVIRONMENT_TYPE` nije definiran. Baza je vidljiva u Site Healthu, ali odvojenost baze od izvora klona tek treba potvrditi iz cPanel metapodataka.
+WordPress administracija na `staging.nishman.hr` potvrđuje staging domenu za Home URL i Site URL te staging putanje WordPressa, dodataka i učitanih datoteka. WordPress prijavljuje vrstu okruženja `production`, a `WP_ENVIRONMENT_TYPE` nije definiran. cPanel WP Toolkit vodi klon kao zasebnu instalaciju i prikazuje istu bazu kao Site Health. cPanelov popis baza potvrđuje jednu podudarnu bazu i da se njezin WordPress korisnik ne pojavljuje uz druge baze. U cPanelu nije pronađen cron koji izričito cilja staging putanju ili domenu. Ta provjera ne obuhvaća izvođenje WordPress i Woo poslova kroz samu aplikaciju.
 
-Na stagingu su aktivni GoSMTP, MailPoet, Nishman Order Copy i Google for WooCommerce. U Woo redu postoje poslovi na čekanju, uključujući MailPoet daemon. Prisutnost dodataka i poslova ne dokazuje da vanjski računi imaju aktivne vjerodajnice. Prije zahvata provjeri staging konfiguraciju naplate, GLS-a, Synesisa, e-pošte i izlaznih poslova. Testne zahtjeve usmjeri na simulirane adaptere i sintetičke zapise tek nakon utvrđene izolacije. Pregled nije mijenjao staging postavke niti je ručno pokretao poslove.
+Na stagingu su aktivni GoSMTP, MailPoet, Nishman Order Copy i Google for WooCommerce. WordPressov Woo red ima zakazane poslove, uključujući MailPoet daemon. WooCommerce ne prikazuje aktivne webhookove. Pronađen je ERP REST ključ s pravom čitanja i pisanja kojemu je posljednja uporaba nepoznata. WooPayments i PayPal ponuđeni su za instalaciju, a pouzeće i bankovni prijenos već su konfigurirani za upravljanje. Aktivnu GLS vezu i konfiguraciju odredišta za kopiranje narudžbi nije bilo moguće potvrditi iz pregledanih stranica.
+
+Staging je **NO-GO za pokuse s narudžbama** dok se ne utvrdi izolacija vanjskih integracija. Za nastavak je potreban staging-only postupak povrata, onemogućavanje kopiranih integracija u granicama ovlasti i provjera konfiguracije na sintetičkim zapisima. Pregled nije mijenjao staging postavke niti je ručno pokretao poslove.
 
 ## Preporučena radna kombinacija
 

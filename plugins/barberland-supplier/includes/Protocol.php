@@ -145,9 +145,19 @@ final class Protocol
 
     public static function cart(mixed $value): array
     {
-        if (!is_array($value)||!$value||count($value)>5) throw new \InvalidArgumentException('Invalid cart.');
-        foreach($value as $sku=>$qty) if(!is_string($sku)||(!isset(Fixtures::catalogue()[$sku])&&!CatalogueContract::validKey($sku))||!is_int($qty)||$qty<1||$qty>5) throw new \InvalidArgumentException('Invalid fixture or quantity.');
-        ksort($value);return $value;
+        $selected = CatalogueContract::enabled();
+        if (!is_array($value) || !$value || (!$selected && count($value) > 5)) {
+            throw new \InvalidArgumentException('Invalid cart.');
+        }
+        $fixtures = $selected ? [] : Fixtures::catalogue();
+        foreach ($value as $sku => $qty) {
+            if (!is_string($sku) || ($selected ? !CatalogueContract::validKey($sku) : !isset($fixtures[$sku]))
+                || !is_int($qty) || $qty < 1 || (!$selected && $qty > 5)) {
+                throw new \InvalidArgumentException('Invalid product or quantity.');
+            }
+        }
+        ksort($value);
+        return $value;
     }
 
     public static function deliveryAddress(mixed $value): array

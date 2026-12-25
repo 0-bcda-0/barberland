@@ -52,6 +52,8 @@ Revizije su po određenom agregatu/fondu, ne proizvoljno globalni timestamp. Dog
 
 Lokalni Supplier dodjeljuje jedinstvenu reviziju kataloga prije očitanja Woo zalihe. Tako odgovor koji je počeo ranije, a stigao kasnije, ne dobiva prednost samo zato što je zadnji dovršen. Dodjela revizije ne prepisuje JSON rezervacija. Katalog prikazuje presliku, a raspoloživost se potvrđuje rezervacijom u WooCommerceu.
 
+Odabrani Woo katalog podržava više od pet stavki i više od pet komada po stavci. Dobavljač provjerava raspoloživost umanjenu za postojeće Woo rezervacije, zatim robu rezervira kroz WooCommerce. Ukupni iznos ostaje u postojećem rasponu blagajne do 999.999,99 EUR. Ograničenja košarice sa starim sintetičkim artiklima i dalje vrijede za tu simulaciju.
+
 ## Rezervacija
 
 Zahtjev: client_reservation_reference, hub_order_reference, quote_version, location_id, line_items s source product/variation, stock_pool_id, quantity i očekivanim pricing_revision. Odgovor: accepted, reservation_id, expires_at, state, potvrđene cijene/verzije i stavke ili strukturirana odbijenica.
